@@ -1,6 +1,6 @@
 [gd_scene format=3]
-[ext_resource type="Script" path="res://cenas/CreatureSheet.cs" id="sheet"]
-[ext_resource type="Texture2D" path="res://art/criaturas.png" id="sprites"]
+[ext_resource type="Script" path="res://scenes/CreatureSheet.cs" id="sheet"]
+[ext_resource type="Texture2D" path="res://art/creatures.png" id="sprites"]
 
 [sub_resource type="AtlasTexture" id="retrato"]
 atlas = ExtResource("sprites")
@@ -9,13 +9,13 @@ region = Rect2(0,0,64,64)
 [sub_resource type="SystemFont" id="serif"]
 font_names = PackedStringArray("Georgia","Cambria","serif")
 
-[node name="Ficha" type="Control"]
+[node name="CreatureSheet" type="Control"]
 script = ExtResource("sheet")
 offset_right = 372
 offset_bottom = 395
 mouse_filter = 2
 
-[node name="Fundo" type="ColorRect" parent="."]
+[node name="Backdrop" type="ColorRect" parent="."]
 offset_left = 0
 offset_top = 0
 offset_right = 372
@@ -23,7 +23,7 @@ offset_bottom = 395
 mouse_filter = 2
 color = Color(0.098,0.133,0.192,0.77)
 
-[node name="Filete" type="ColorRect" parent="."]
+[node name="Border" type="ColorRect" parent="."]
 offset_left = 0
 offset_top = 0
 offset_right = 372
@@ -31,7 +31,7 @@ offset_bottom = 1
 mouse_filter = 2
 color = Color(0.53,0.44,0.34,0.67)
 
-[node name="Retrato" type="TextureRect" parent="."]
+[node name="Portrait" type="TextureRect" parent="."]
 offset_left = 12
 offset_top = 5
 offset_right = 96
@@ -42,28 +42,28 @@ texture_filter = 1
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Legenda" type="Label" parent="."]
+[node name="Caption" type="Label" parent="."]
 offset_left = 102
 offset_top = 13
 offset_right = 312
 offset_bottom = 35
 mouse_filter = 2
-text = "FICHA DA CRIATURA"
+text = "CREATURE SHEET"
 theme_override_font_sizes/font_size = 12
 vertical_alignment = 1
 
-[node name="Nome" type="Label" parent="."]
+[node name="Name" type="Label" parent="."]
 offset_left = 102
 offset_top = 37
 offset_right = 332
 offset_bottom = 74
 mouse_filter = 2
-text = "Bastião"
+text = "Bastion"
 theme_override_font_sizes/font_size = 24
 theme_override_fonts/font = SubResource("serif")
 vertical_alignment = 1
 
-[node name="Origem" type="HBoxContainer" parent="."]
+[node name="Tags" type="HBoxContainer" parent="."]
 offset_left = 26
 offset_top = 84
 offset_right = 360
@@ -71,7 +71,7 @@ offset_bottom = 110
 mouse_filter = 2
 theme_override_constants/separation = 14
 
-[node name="Fechar" type="Button" parent="."]
+[node name="Close" type="Button" parent="."]
 offset_left = 321
 offset_top = 8
 offset_right = 361
@@ -80,43 +80,43 @@ mouse_default_cursor_shape = 2
 text = "×"
 theme_override_font_sizes/font_size = 16
 
-[node name="Atributos" type="Label" parent="."]
+[node name="Stats" type="Label" parent="."]
 offset_left = 22
 offset_top = 107
 offset_right = 358
 offset_bottom = 236
 mouse_filter = 2
-text = "Vida    88 / 88       Custo    2 mana\nAtaque    9.0\nIntervalo    1.45 s       Alcance    0.9 casas\nMovimento    0.65 casa/s\nRedução de dano frontal    15%"
+text = "Health    88 / 88       Cost    2 mana\nAttack    9.0\nInterval    1.45 s       Range    0.9 cells\nMovement    0.65 cells/s\nFrontline damage reduction    15%"
 theme_override_font_sizes/font_size = 15
 vertical_alignment = 1
 
-[node name="Traco" type="Label" parent="."]
+[node name="Trait" type="Label" parent="."]
 offset_left = 22
 offset_top = 246
 offset_right = 346
 offset_bottom = 272
 mouse_filter = 2
-text = "Traço comum"
+text = "Common trait"
 theme_override_font_sizes/font_size = 17
 theme_override_fonts/font = SubResource("serif")
 vertical_alignment = 1
 
-[node name="Descricao" type="Label" parent="."]
+[node name="Description" type="Label" parent="."]
 offset_left = 22
 offset_top = 272
 offset_right = 357
 offset_bottom = 299
 mouse_filter = 2
-text = "Sem marca especial."
+text = "No special mark."
 theme_override_font_sizes/font_size = 14
 vertical_alignment = 1
 
-[node name="Efeito" type="Label" parent="."]
+[node name="Effect" type="Label" parent="."]
 offset_left = 22
 offset_top = 312
 offset_right = 360
 offset_bottom = 370
 mouse_filter = 2
-text = "Um aliado próximo da mesma raça ou classe\nativa o vínculo."
+text = "A nearby ally of the same race or class\nactivates the synergy."
 theme_override_font_sizes/font_size = 14
 vertical_alignment = 1

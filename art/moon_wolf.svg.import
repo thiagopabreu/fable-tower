@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dfm7to5apbywh"
-path="res://.godot/imported/oraculo.svg-5c00dc40c99c88485d584990f77b8238.ctex"
+uid="uid://bkpxkp624xkg1"
+path="res://.godot/imported/moon_wolf.svg-d0524aa543be288a9f23f27b747de129.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/oraculo.svg"
-dest_files=["res://.godot/imported/oraculo.svg-5c00dc40c99c88485d584990f77b8238.ctex"]
+source_file="res://art/moon_wolf.svg"
+dest_files=["res://.godot/imported/moon_wolf.svg-d0524aa543be288a9f23f27b747de129.ctex"]
 
 [params]
 

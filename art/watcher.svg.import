@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bkpxkp624xkg1"
-path="res://.godot/imported/lobo.svg-477c8c9073eacd88880c6249e7eadfe4.ctex"
+uid="uid://bo0y8cw35hnk1"
+path="res://.godot/imported/watcher.svg-f83638d836a9f5024af92934b38fee85.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/lobo.svg"
-dest_files=["res://.godot/imported/lobo.svg-477c8c9073eacd88880c6249e7eadfe4.ctex"]
+source_file="res://art/watcher.svg"
+dest_files=["res://.godot/imported/watcher.svg-f83638d836a9f5024af92934b38fee85.ctex"]
 
 [params]
 

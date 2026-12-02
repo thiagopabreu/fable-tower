@@ -18,19 +18,42 @@ public partial class Arena : Node2D
     private Vector2 groundOrigin, origin;
     private int paintedFloor;
     private readonly Dictionary<Vector2I, Vector2I> tiles = [];
-    private readonly Texture2D atlas = GD.Load<Texture2D>("res://art/criaturas.png");
+    private readonly Texture2D atlas = GD.Load<Texture2D>("res://art/creatures.png");
     private Vector2 LiftOffset => new(0, -18 * Mathf.Sin(Ascent * Mathf.Pi));
-    /// <summary>Recorta a coluna da espécie no atlas e reutiliza o retrato nas cartas e na ficha.</summary>
-    public AtlasTexture Portrait(int kind)
+    /// <summary>Confere as poses do atlas e as casas jogáveis antes de apresentar a expedição.</summary>
+    public void ValidateAssets(ExpeditionRun run)
     {
-        if (!portraits.TryGetValue(kind, out var texture))
-            portraits[kind] = texture = new AtlasTexture { Atlas = atlas, Region = new Rect2(kind * 64, 0, 64, 64) };
+        int size = CreatureDefinition.AtlasCellSize;
+        if (atlas == null || atlas.GetHeight() < 2 * size)
+            throw new InvalidOperationException("The creature atlas must contain at least two rows.");
+        foreach (var definition in run.Species)
+            if (definition.AtlasColumn >= atlas.GetWidth() / size)
+                throw new InvalidOperationException($"Atlas column is out of range for '{definition.SpeciesId}'.");
+        var toGround = Ground.Transform.AffineInverse();
+        for (int y = 0; y < run.Layout.Size.Y; y++)
+            for (int x = 0; x < run.Layout.Size.X; x++)
+                if (Ground.GetCellSourceId(Ground.LocalToMap(toGround * Screen(new Vector2(x, y)))) == -1)
+                    throw new InvalidOperationException($"The arena is missing a floor tile at ({x}, {y}).");
+    }
+
+    /// <summary>Recorta a coluna da espécie no atlas e reutiliza o retrato nas cartas e na ficha.</summary>
+    public AtlasTexture Portrait(CreatureDefinition definition)
+    {
+        int column = definition.AtlasColumn;
+        if (!portraits.TryGetValue(column, out var texture))
+            portraits[column] = texture = new AtlasTexture { Atlas = atlas, Region = SpriteRegion(column, 0) };
         return texture;
     }
+    private static Rect2 SpriteRegion(int column, int frame)
+    {
+        int size = CreatureDefinition.AtlasCellSize;
+        return new Rect2(column * size, frame * size, size, size);
+    }
+
     public override void _Ready()
     {
         TextureFilter = TextureFilterEnum.Nearest;
-        StartingCell.GetNode<Sprite2D>("Previa").Hide();
+        StartingCell.GetNode<Sprite2D>("Preview").Hide();
         groundOrigin = Ground.Position;
         origin = groundOrigin + Ground.MapToLocal(Vector2I.Zero);
         foreach (var c in Ground.GetUsedCells())
@@ -73,15 +96,15 @@ public partial class Arena : Node2D
         DrawSetTransform(p, 0, new Vector2(1, 0.31f));
         DrawCircle(Vector2.Zero, 23, new Color("252736"));
         DrawSetTransform(Vector2.Zero);
-        float bob = Math.Abs(Mathf.Sin(Clock * 2.1f + a.Kind)) * 2;
-        float side = a.Kind == 9 ? 94.4f : 80;
+        float bob = Math.Abs(Mathf.Sin(Clock * 2.1f + a.Definition.AtlasColumn)) * 2;
+        float side = a.Definition.SpriteSize;
         var box = new Rect2(p - new Vector2(side / 2, side - 5 + bob + lift), Vector2.One * side);
         int frame = Phase == ExpeditionPhase.Combat && a.Hits > 0 && a.Cooldown > a.AttackInterval - 0.28f ? 1 : 0;
-        DrawTextureRectRegion(atlas, box, new Rect2(a.Kind * 64, frame * 64, 64, 64), a.Flash > 0 ? new Color(1.45f, 1.32f, 1.21f) : Colors.White);
+        DrawTextureRectRegion(atlas, box, SpriteRegion(a.Definition.AtlasColumn, frame), a.Flash > 0 ? new Color(1.45f, 1.32f, 1.21f) : Colors.White);
         if (a.Mark != 0) DrawColoredPolygon(Diamond(p + new Vector2(22, -15 - lift), 3, 5), new Color("ffe3ab"));
     }
     /// <summary>Ordena as peças vivas pela profundidade de desenho, preservando a ordem da formação nos empates.</summary>
-    private void CollectVisibleUnits(Godot.Collections.Array<CreatureState> team)
+    private void CollectVisibleUnits(IReadOnlyList<CreatureState> team)
     {
         foreach (var unit in team)
         {
@@ -98,16 +121,17 @@ public partial class Arena : Node2D
     {
         if (Run == null) return;
         if (Phase == ExpeditionPhase.Preparation)
-            for (int y = 2; y < 4; y++)
-                for (int x = 0; x < 4; x++)
-                {
-                    Vector2 c = new(x, y);
-                    if (CellAt(GetLocalMousePosition()) != c && Dragged?.Home != c) continue;
-                    var outline = Diamond(Screen(c), 67.5f, 31.2f);
-                    DrawColoredPolygon(outline, new Color(.6f, .89f, .79f, .14f));
-                    DrawPolyline([.. outline, outline[0]], new Color("a4dac3"), 2, true);
-                }
-        float height = Screen(new(1.5f, 1.5f)).Y;
+        {
+            var hoveredCell = CellAt(GetLocalMousePosition());
+            foreach (var cell in Run.Layout.AlliedCells)
+            {
+                if (hoveredCell != cell && Dragged?.Home != cell) continue;
+                var outline = Diamond(Screen(cell), 67.5f, 31.2f);
+                DrawColoredPolygon(outline, new Color(.6f, .89f, .79f, .14f));
+                DrawPolyline([.. outline, outline[0]], new Color("a4dac3"), 2, true);
+            }
+        }
+        float height = Screen(Run.Layout.Center).Y;
         foreach (int side in new[] { -1, 1 })
         {
             Vector2 tip = new(origin.X + side * 284, height), anchor = new(origin.X + side * 299, height - 27);
@@ -126,7 +150,7 @@ public partial class Arena : Node2D
         usedBars.Clear();
         foreach (var a in visibleUnits)
         {
-            var bar = new Rect2((PiecePosition(a) + new Vector2(-24, a.Kind == 9 ? -95 : -82)).Round(), new Vector2(48, 8));
+            var bar = new Rect2((PiecePosition(a) + new Vector2(-24, -Mathf.Round(a.Definition.SpriteSize * 0.9f + 10))).Round(), new Vector2(48, 8));
             while (usedBars.Any(r => r.Intersects(bar.Grow(1)))) bar.Position += Vector2.Up * 10;
             usedBars.Add(bar);
             DrawRect(bar, new Color("0d1020"));

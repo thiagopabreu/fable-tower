@@ -7,7 +7,5 @@ public partial class EnemyRoster : CreatureRoster
 	[Export] public int HealthPerFloor { get; set; }
 	[Export] public double DamagePerFloor { get; set; }
 
-	[ExportGroup("Bell Guardian")]
-	[Export] public int AttacksPerBellStrike { get; set; }
-	[Export] public int BellStrikeDamage { get; set; }
+	[Export] public string FinalBossId { get; set; } = string.Empty;
 }

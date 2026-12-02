@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bo0y8cw35hnk1"
-path="res://.godot/imported/vigia.svg-d55362e7e0f6ce396cf0f8b4552df44b.ctex"
+uid="uid://bjesf0yre122"
+path="res://.godot/imported/floors.png-6f33a331f7769301d8c877502121aa7d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/vigia.svg"
-dest_files=["res://.godot/imported/vigia.svg-d55362e7e0f6ce396cf0f8b4552df44b.ctex"]
+source_file="res://art/floors.png"
+dest_files=["res://.godot/imported/floors.png-6f33a331f7769301d8c877502121aa7d.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

@@ -7,17 +7,18 @@ public partial class PrototypeBaseline : Node
 	private ExpeditionController game;
 	private Control hud;
 	private ExpeditionRun Run => game.Run;
-	private Godot.Collections.Array<CreatureState> Army => Run.Army;
+	private IReadOnlyList<CreatureState> Army => Run.Army;
 	private ExpeditionPhase Phase => game.Phase;
 
 	public override async void _Ready()
 	{
 		try
 		{
-			GD.Seed(1711);
 			game = GD.Load<PackedScene>("res://main.tscn").Instantiate<ExpeditionController>();
-			hud = game.GetNode<Control>("Composicao/HUD");
-			var header = hud.GetNode<Control>("Cabecalho");
+			game.ExpeditionSeed = Enumerable.Range(1711, 64).First(seed =>
+				NewRun(seed).Offers.Any(IsMarkedStartingAlly));
+			hud = game.GetNode<Control>("Composition/HUD");
+			var header = hud.GetNode<Control>("Header");
 			header.Position += new Vector2(14, 6);
 			var editorPosition = header.Position;
 			AddChild(game);
@@ -30,8 +31,11 @@ public partial class PrototypeBaseline : Node
 			CheckDefeatAndRestart();
 			CheckCombatGrid();
 			CheckSharedDefinitions();
+			CheckDeterministicCombat();
+			CheckReorderedCatalog();
+			CheckBoardConfiguration();
 			await CheckPointerInput();
-			GD.Print("PASS: shop, synergies, HUD, floor progression, restart, combat grid, shared definitions and pointer input.");
+			GD.Print("PASS: shop, synergies, HUD, progression, restart, combat grid, catalog, replay and pointer input.");
 			GetTree().Quit();
 		}
 		catch (Exception error)
@@ -46,33 +50,30 @@ public partial class PrototypeBaseline : Node
 		Require(Phase == ExpeditionPhase.Preparation && Run.Mana == 2, "Unexpected opening state.");
 		var offers = Run.Offers;
 		Require(offers.Count == 3 && Army.Count == 1, "Unexpected opening hand or formation.");
-		offers[0] = Run.CreateUnit(0, Vector2.Zero, false, 1);
-		game.Refresh();
-		var card = hud.GetNode("Base/Mao").GetChild<Control>(0);
-		Require(card.GetNode<Control>("Brilho").Visible, "The marked card has no glow.");
-		card.GetNode<Button>("Moldura").EmitSignal(BaseButton.SignalName.Pressed);
-		Require(hud.GetNode<Control>("Ficha").Visible &&
-			hud.GetNode("Ficha/Origem").GetChildCount() == 2, "Missing inspection or badges.");
-		hud.GetNode<Button>("Ficha/Fechar").EmitSignal(BaseButton.SignalName.Pressed);
-		card.GetNode<Button>("Invocar").EmitSignal(BaseButton.SignalName.Pressed);
-		Require(offers[0] == null && Army.Count == 2 &&
+		int slot = Enumerable.Range(0, offers.Count).First(i => IsMarkedStartingAlly(offers[i]));
+		var card = hud.GetNode("Base/Hand").GetChild<Control>(slot);
+		Require(card.GetNode<Control>("Glow").Visible, "The marked card has no glow.");
+		card.GetNode<Button>("Frame").EmitSignal(BaseButton.SignalName.Pressed);
+		Require(hud.GetNode<Control>("CreatureSheet").Visible &&
+			hud.GetNode("CreatureSheet/Tags").GetChildCount() == 2, "Missing inspection or badges.");
+		hud.GetNode<Button>("CreatureSheet/Close").EmitSignal(BaseButton.SignalName.Pressed);
+		card.GetNode<Button>("Summon").EmitSignal(BaseButton.SignalName.Pressed);
+		Require(offers[slot] == null && Army.Count == 2 &&
 			Run.Mana == 0 &&
-			hud.GetNode<Label>("Base/Controles/Reserva/Mana").Text == "0", "Purchase failed.");
+			hud.GetNode<Label>("Base/Controls/Reserve/Mana").Text == "0", "Purchase failed.");
 
 		var center = Army[0];
-		var position = center.Position;
-		Army[1].Position = position + Vector2.Right;
-		Army.Add(Run.CreateUnit(0, position + Vector2.Left, false));
+		Require(Run.TryPlaceAlly(Army[1], center.Home + Vector2.Right), "Could not place a matching neighbor.");
 		game.Refresh();
-		var list = hud.GetNode("Sinergias/Lista");
+		var list = hud.GetNode("Synergies/List");
 		Require(list.GetChildCount() == 2 && Mathf.IsEqualApprox(
 			Run.AttackPower(center), center.Damage * 1.25f),
 			"Matching neighbors must grant one attack bonus.");
 		var badge = list.GetChild<Control>(0);
 		badge.EmitSignal(Control.SignalName.MouseEntered);
-		var tooltip = hud.GetNode<Control>("DicaSinergia");
-		Require(tooltip.Visible && tooltip.GetNode<Label>("Margem/Texto").Text.Contains("25%") &&
-			tooltip.GetGlobalRect().End.X < hud.GetNode<Control>("Sinergias").GlobalPosition.X,
+		var tooltip = hud.GetNode<Control>("SynergyTooltip");
+		Require(tooltip.Visible && tooltip.GetNode<Label>("Margin/Text").Text.Contains("25%") &&
+			tooltip.GetGlobalRect().End.X < hud.GetNode<Control>("Synergies").GlobalPosition.X,
 			"Missing or misplaced synergy details.");
 		badge.EmitSignal(Control.SignalName.MouseExited);
 		Require(!tooltip.Visible, "The synergy details stayed open.");
@@ -91,15 +92,15 @@ public partial class PrototypeBaseline : Node
 			"Dropping an ally onto another ally must swap their formation cells.");
 		Require(!Run.TryPlaceAlly(first, Vector2.Zero) && first.Home == destination,
 			"An ally was placed on an enemy cell.");
-		Require(!Run.IsFrontline(Run.CreateUnit(0, new Vector2(0, 2), false)),
+		Require(!Run.IsFrontline(Run.CreateUnit(Run.Rules.StartingAllyId, new Vector2(0, 2), false)),
 			"An unplaced card received a frontline bonus.");
 		game.Restart();
-		var reroll = hud.GetNode<Button>("Base/Controles/Renovar");
+		var reroll = hud.GetNode<Button>("Base/Controls/Reroll");
 		var previousCard = Run.Offers[0];
 		int openingMana = Run.Mana;
 		reroll.EmitSignal(BaseButton.SignalName.Pressed);
 		Require(Run.Mana == openingMana - Run.Rules.RerollCost && Run.Offers[0] != previousCard &&
-			hud.GetNode<Label>("Base/Controles/Reserva/Mana").Text == Run.Mana.ToString(),
+			hud.GetNode<Label>("Base/Controls/Reserve/Mana").Text == Run.Mana.ToString(),
 			"Reroll must draw a new hand and charge mana exactly once.");
 		game.Restart();
 	}
@@ -113,8 +114,8 @@ public partial class PrototypeBaseline : Node
 		var deckSize = deck.Count;
 		for (int floor = 1; floor <= 10; floor++)
 		{
-			hud.GetNode<Button>("Base/Controles/Iniciar").EmitSignal(BaseButton.SignalName.Pressed);
-			Require(Phase == ExpeditionPhase.Combat && !hud.GetNode<Control>("Base/Mao").Visible, "Combat did not start.");
+			hud.GetNode<Button>("Base/Controls/Start").EmitSignal(BaseButton.SignalName.Pressed);
+			Require(Phase == ExpeditionPhase.Combat && !hud.GetNode<Control>("Base/Hand").Visible, "Combat did not start.");
 			// Força a vitória para testar a recompensa e o elevador independentemente da duração do combate.
 			foreach (var enemy in Run.Foes)
 				enemy.Health = 0;
@@ -149,11 +150,12 @@ public partial class PrototypeBaseline : Node
 	{
 		game.Restart();
 		var deck = Run.Deck;
-		int copies = deck.Count(card => card == 0);
+		string starter = Run.Rules.StartingAllyId;
+		int copies = deck.Count(card => card == starter);
 		Army[0].Health = 0;
 		game.StartBattle();
 		game._Process(0.05);
-		Require(Phase == ExpeditionPhase.Defeat && Army.Count == 0 && deck.Count(card => card == 0) == copies - 1,
+		Require(Phase == ExpeditionPhase.Defeat && Army.Count == 0 && deck.Count(card => card == starter) == copies - 1,
 			"A casualty must remove one copy and end an empty formation's run.");
 		var restart = game.Hud.Panel.GetNode<Button>("Restart");
 		Require(restart.IsVisibleInTree(), "Missing defeat restart button.");
@@ -164,7 +166,7 @@ public partial class PrototypeBaseline : Node
 
 	private void CheckCombatGrid()
 	{
-		var floor = game.GetNode<TileMapLayer>("Composicao/Arena/Piso");
+		var floor = game.GetNode<TileMapLayer>("Composition/Arena/Ground");
 		Require(floor.GetUsedCells().Count == 16, "Expected a four-by-four floor.");
 		game.Buy(0);
 		game.StartBattle();
@@ -194,23 +196,118 @@ public partial class PrototypeBaseline : Node
 		Require(definitions.Count == 10, "Expected one definition per atlas column.");
 		for (int index = 0; index < definitions.Count; index++)
 		{
-			bool hostile = index >= 6;
 			var definition = definitions[index];
+			bool hostile = game.Enemies.Species.Contains(definition);
 			for (int mark = 0; mark <= 3; mark++)
 			{
-				var unit = battle.CreateUnit(index, Vector2.Zero, hostile, mark);
+				var unit = battle.CreateUnit(definition.SpeciesId, Vector2.Zero, hostile, mark);
 				Require(unit.Definition == definition && unit.MaxHealth == definition.BaseHealth + (mark == 1 ? battle.Rules.VitalHealthBonus : 0) &&
 					Mathf.IsEqualApprox(unit.Damage, definition.BaseDamage + (mark == 2 ? battle.Rules.AstralDamageBonus : 0) + (hostile ? battle.Enemies.DamagePerFloor : 0)) &&
 					Mathf.IsEqualApprox(unit.AttackInterval, definition.AttackInterval * (mark == 3 ? battle.Rules.SwiftIntervalMultiplier : 1)),
-					$"Creature attributes differ for atlas column {index}, mark {mark}.");
+					$"Creature attributes differ for {definition.SpeciesId}, mark {mark}.");
 			}
 		}
 
-		var first = battle.CreateUnit(0, Vector2.Zero, false);
-		var second = battle.CreateUnit(0, Vector2.Right, false);
+		var first = battle.CreateUnit(battle.Rules.StartingAllyId, Vector2.Zero, false);
+		var second = battle.CreateUnit(battle.Rules.StartingAllyId, Vector2.Right, false);
 		first.Health -= 1;
 		Require(second.Health == second.MaxHealth && first.Definition.BaseHealth == second.MaxHealth,
 			"Changing one unit's health modified shared data.");
+	}
+
+	private ExpeditionRun NewRun(long seed) => new(game.Rules, game.Allies, game.Enemies, seed);
+
+	private bool IsMarkedStartingAlly(CreatureState offer) =>
+		offer.Definition.SpeciesId == game.Rules.StartingAllyId && offer.Mark > 0;
+
+	/// <summary>Verifica que o estado da luta independe do agrupamento dos passos em quadros.</summary>
+	private void CheckDeterministicCombat()
+	{
+		var first = NewRun(1711);
+		GD.Randi();
+		var second = NewRun(first.Seed);
+		Require(first.Offers.Select(card => (card.Definition.SpeciesId, card.Mark))
+			.SequenceEqual(second.Offers.Select(card => (card.Definition.SpeciesId, card.Mark))),
+			"The opening hand depends on random calls outside the run.");
+		first.Buy(0);
+		second.Buy(0);
+		for (int frame = 0; frame < 200; frame++)
+		{
+			first.AdvanceCombat(0.1);
+			for (int step = 0; step < 3; step++)
+				second.AdvanceCombat(1.0 / 30);
+			Require(Snapshot(first).SequenceEqual(Snapshot(second)),
+				"Identical combat diverged when frames were split.");
+		}
+	}
+
+	private static IEnumerable<(Vector2 Position, double Health, int Hits, double Cooldown)> Snapshot(ExpeditionRun run) =>
+		run.Army.Concat(run.Foes).Select(unit => (unit.Position, unit.Health, unit.Hits, unit.Cooldown));
+
+	/// <summary>Reordena os catálogos e verifica que a seleção das espécies e a coluna do chefe permanecem estáveis.</summary>
+	private void CheckReorderedCatalog()
+	{
+		var allies = new CreatureRoster { Species = new(Enumerable.Reverse(game.Allies.Species)) };
+		var enemies = (EnemyRoster)game.Enemies.Duplicate();
+		enemies.Species = new(Enumerable.Reverse(game.Enemies.Species));
+		var original = NewRun(1711);
+		var reordered = new ExpeditionRun(game.Rules, allies, enemies, original.Seed);
+		for (int floor = 1; floor <= game.Rules.FinalFloor; floor++)
+		{
+			Require(original.Foes.Select(unit => unit.Definition.SpeciesId)
+				.SequenceEqual(reordered.Foes.Select(unit => unit.Definition.SpeciesId)),
+				"Reordering the catalog changed the encounter.");
+			if (floor == game.Rules.FinalFloor)
+			{
+				var boss = reordered.Foes[0].Definition;
+				Require(boss.SpeciesId == enemies.FinalBossId && boss.BellStrikeInterval > 0 &&
+					game.Board.Portrait(boss).Region.Position.X == boss.AtlasColumn * CreatureDefinition.AtlasCellSize,
+					"The final encounter lost its configured boss, ability or portrait.");
+				CheckBellStrike(reordered, boss.SpeciesId);
+				break;
+			}
+			original.Advance(false);
+			reordered.Advance(false);
+			Require(original.Deck.SequenceEqual(reordered.Deck), "Reordering the catalog changed a discovery.");
+		}
+	}
+
+	/// <summary>Confere que o golpe do sino afeta o segundo alvo somente na frequência configurada.</summary>
+	private static void CheckBellStrike(ExpeditionRun run, string bossId)
+	{
+		var boss = run.CreateUnit(bossId, new Vector2(0, 1), true);
+		var primary = run.CreateUnit(run.Rules.StartingAllyId, new Vector2(0, 2), false);
+		var secondary = run.CreateUnit(run.Rules.StartingAllyId, new Vector2(3, 3), false);
+		var combat = new CombatSimulation(run.Rules, run.Layout);
+		List<AttackTrace> traces = [];
+		for (int hit = 1; hit <= boss.Definition.BellStrikeInterval; hit++)
+		{
+			boss.Cooldown = 0;
+			combat.Tick(1.0 / 60, [primary, secondary], [boss], traces);
+			int splashDamage = hit == boss.Definition.BellStrikeInterval ? boss.Definition.BellStrikeDamage : 0;
+			Require(secondary.Health == secondary.MaxHealth - splashDamage, "Bell strike triggered at the wrong time.");
+		}
+	}
+
+	/// <summary>Exercita a formação e o limite de invocações em uma grade diferente da cena padrão.</summary>
+	private void CheckBoardConfiguration()
+	{
+		var rules = (GameRules)game.Rules.Duplicate();
+		rules.BoardSize = new Vector2I(2, 2);
+		rules.AlliedRows = 1;
+		rules.EnemySpawnCells = [Vector2.Zero];
+		rules.StartingMana = 10;
+		var run = new ExpeditionRun(rules, game.Allies, game.Enemies, 1711, new Vector2(8, 8));
+		Require(run.Army[0].Home == new Vector2(1, 1) && run.IsFrontline(run.Army[0]) && run.HasFormationSpace,
+			"The starting ally did not follow the configured formation.");
+		run.Buy(0);
+		int mana = run.Mana;
+		run.Buy(1);
+		Require(!run.HasFormationSpace && run.Army.Count == 2 && run.Offers[1] != null && run.Mana == mana,
+			"A full formation consumed another offer or charged mana.");
+		Require(!run.TryPlaceAlly(run.Army[0], new Vector2(2, 1)) &&
+			!run.TryPlaceAlly(run.Army[0], new Vector2(0.5f, 1)),
+			"The formation accepted an invalid cell.");
 	}
 
 	/// <summary>Envia eventos de mouse à cena para verificar a inspeção e a troca de casas com a arena deslocada.</summary>

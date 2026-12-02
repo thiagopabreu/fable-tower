@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cuta3rvmslkae"
-path="res://.godot/imported/espectro.svg-a64b8940f67e206444e81ab35b1637cb.ctex"
+uid="uid://yyrnxlgl0phb"
+path="res://.godot/imported/bell_guardian.svg-760338313994f04bee6782a84ea91ce1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/espectro.svg"
-dest_files=["res://.godot/imported/espectro.svg-a64b8940f67e206444e81ab35b1637cb.ctex"]
+source_file="res://art/bell_guardian.svg"
+dest_files=["res://.godot/imported/bell_guardian.svg-760338313994f04bee6782a84ea91ce1.ctex"]
 
 [params]
 

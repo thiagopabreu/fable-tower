@@ -8,13 +8,13 @@ public partial class CreatureSheet : Control
 
     public override void _Ready()
     {
-        nameLabel = GetNode<Label>("Nome");
-        stats = GetNode<Label>("Atributos");
-        trait = GetNode<Label>("Traco");
-        description = GetNode<Label>("Descricao");
-        effect = GetNode<Label>("Efeito");
-        portrait = GetNode<TextureRect>("Retrato");
-        origin = GetNode<HBoxContainer>("Origem");
+        nameLabel = GetNode<Label>("Name");
+        stats = GetNode<Label>("Stats");
+        trait = GetNode<Label>("Trait");
+        description = GetNode<Label>("Description");
+        effect = GetNode<Label>("Effect");
+        portrait = GetNode<TextureRect>("Portrait");
+        origin = GetNode<HBoxContainer>("Tags");
     }
 
     /// <summary>Monta a ficha da criatura selecionada com retrato, raça, classe, marca e efeito.</summary>
@@ -23,23 +23,23 @@ public partial class CreatureSheet : Control
         Visible = unit != null;
         if (unit == null) return;
         var definition = unit.Definition;
-        portrait.Texture = board.Portrait(unit.Kind);
+        portrait.Texture = board.Portrait(definition);
         nameLabel.Text = definition.DisplayName;
         foreach (Node child in origin.GetChildren())
         {
             origin.RemoveChild(child);
             child.QueueFree();
         }
-        AddBadge(run, unit, definition.Race, "Raça");
-        AddBadge(run, unit, definition.ClassName, "Classe");
-        trait.Text = unit.Mark == 0 ? "Traço comum" : "✦  " + run.MarkNames[unit.Mark];
+        AddBadge(run, unit, definition.Race, "Race");
+        AddBadge(run, unit, definition.ClassName, "Class");
+        trait.Text = unit.Mark == 0 ? "Common trait" : "✦  " + run.MarkNames[unit.Mark];
         description.Text = run.MarkDescriptions[unit.Mark];
         var bonus = Math.Round(100 * (run.Rules.SynergyMultiplier - 1));
-        effect.Text = $"Um aliado próximo da mesma raça ou classe\nativa +{bonus}% de ataque uma única vez.";
-        if (unit.IsEnemy)
-            effect.Text = unit.Kind == 9
-                ? $"A cada {run.Enemies.AttacksPerBellStrike} ataques, o sino causa {run.Enemies.BellStrikeDamage} de\ndano aos demais aliados."
-                : "Ataca o adversário vivo mais próximo.";
+        effect.Text = $"A nearby ally of the same race or class\ngrants a single +{bonus}% attack bonus.";
+        if (definition.BellStrikeInterval > 0)
+            effect.Text = $"Every {definition.BellStrikeInterval} attacks, the bell deals {definition.BellStrikeDamage} damage\nto the other opponents.";
+        else if (unit.IsEnemy)
+            effect.Text = "Attacks the nearest living opponent.";
         UpdateStats(run, unit);
     }
 
@@ -48,7 +48,7 @@ public partial class CreatureSheet : Control
         var badge = new SynergyBadge();
         origin.AddChild(badge);
         badge.Configure(tag, category, 0, unit.IsEnemy
-            ? "Característica desta criatura adversária." : SynergyBadge.Describe(run.Rules, tag));
+            ? "Trait of this enemy creature." : SynergyBadge.Describe(run.Rules, tag));
     }
 
     /// <summary>Exibe os atributos efetivos do momento, incluindo vida, defesa frontal e ataque com sinergia.</summary>
@@ -57,7 +57,7 @@ public partial class CreatureSheet : Control
         var definition = unit.Definition;
         var defense = run.IsFrontline(unit) ? Math.Round(100 * run.Rules.FrontDamageReduction) : 0;
         string cost = unit.IsEnemy ? "—" : $"{definition.ManaCost} mana";
-        string link = run.IsLinked(unit) ? "  (vínculo ativo)" : "";
-        stats.Text = FormattableString.Invariant($"Vida   {Math.Ceiling(unit.Health)} / {unit.MaxHealth}       Custo   {cost}\nAtaque   {run.AttackPower(unit):F1}{link}\nIntervalo   {unit.AttackInterval:F2} s       Alcance   {Math.Max(1, definition.AttackRange):F1} casas\nMovimento   {run.Rules.MovementSpeed:F2} casa/s\nRedução de dano frontal   {defense}%");
+        string link = run.IsLinked(unit) ? "  (synergy active)" : "";
+        stats.Text = FormattableString.Invariant($"Health   {Math.Ceiling(unit.Health)} / {unit.MaxHealth}       Cost   {cost}\nAttack   {run.AttackPower(unit):F1}{link}\nInterval   {unit.AttackInterval:F2} s       Range   {Math.Max(1, definition.AttackRange):F1} cells\nMovement   {run.Rules.MovementSpeed:F2} cells/s\nFrontline damage reduction   {defense}%");
     }
 }

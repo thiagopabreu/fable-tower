@@ -11,6 +11,8 @@ public partial class GameRules : Resource
 	[Export] public int RerollCost { get; set; }
 
 	[ExportGroup("Summoning")]
+	[Export] public string StartingAllyId { get; set; } = string.Empty;
+	[Export] public string[] StartingDeck { get; set; } = [];
 	[Export] public int HandLimit { get; set; }
 	[Export] public double MarkChance { get; set; }
 
@@ -25,4 +27,9 @@ public partial class GameRules : Resource
 	[Export] public double SynergyMultiplier { get; set; }
 	[Export] public double SynergyRadius { get; set; }
 	[Export] public double FrontDamageReduction { get; set; }
+
+	[ExportGroup("Board")]
+	[Export] public Vector2I BoardSize { get; set; } = new(4, 4);
+	[Export] public int AlliedRows { get; set; } = 2;
+	[Export] public Vector2[] EnemySpawnCells { get; set; } = [];
 }

@@ -1,0 +1,38 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  headless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install Godot .NET
+        shell: bash
+        run: |
+          archive="Godot_v${GODOT_VERSION}_mono_linux_x86_64.zip"
+          install_dir="${RUNNER_TEMP}/godot"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/${archive}" \
+            --output "${RUNNER_TEMP}/${archive}"
+          unzip -q "${RUNNER_TEMP}/${archive}" -d "${install_dir}"
+          executable="Godot_v${GODOT_VERSION}_mono_linux.x86_64"
+          ln -s "${install_dir}/${archive%.zip}/${executable}" "${install_dir}/godot"
+          echo "${install_dir}" >> "${GITHUB_PATH}"
+      - name: Build
+        run: dotnet build
+      - name: Import project
+        run: godot --headless --path . --editor --import
+      - name: Run integration tests
+        run: godot --headless --path . res://tests/PrototypeBaseline.tscn

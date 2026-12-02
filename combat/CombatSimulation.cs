@@ -1,7 +1,6 @@
 using Godot;
-using Godot.Collections;
 
-internal sealed class CombatSimulation(GameRules rules, EnemyRoster enemies)
+internal sealed class CombatSimulation(GameRules rules, BoardLayout layout)
 {
 	private static readonly Vector2[] Directions = [Vector2.Up, Vector2.Left, Vector2.Right, Vector2.Down];
 	private readonly HashSet<Vector2> occupied = [];
@@ -11,8 +10,8 @@ internal sealed class CombatSimulation(GameRules rules, EnemyRoster enemies)
 	private readonly List<CreatureState> opponents = [];
 
 	/// <summary>Confere a casa de formação e a presença no exército antes de conceder a defesa frontal.</summary>
-	public static bool IsFrontline(CreatureState unit, IList<CreatureState> army) =>
-		!unit.IsEnemy && unit.Home.Y == 2 && army.Contains(unit);
+	public bool IsFrontline(CreatureState unit, IList<CreatureState> army) =>
+		!unit.IsEnemy && unit.Home.Y == layout.FrontRow && army.Contains(unit);
 
 	/// <summary>Identifica raça e classe compartilhadas com vizinhos vivos. Cada vínculo conta uma vez por criatura.</summary>
 	private (string Race, string Role) MatchingTags(CreatureState unit, IList<CreatureState> army)
@@ -57,7 +56,7 @@ internal sealed class CombatSimulation(GameRules rules, EnemyRoster enemies)
 		unit.Damage * (IsLinked(unit, army) ? rules.SynergyMultiplier : 1);
 
 	/// <summary>Reserva as casas dos dois times antes de processar o movimento e os ataques de cada peça.</summary>
-	public void Tick(double dt, Array<CreatureState> army, Array<CreatureState> foes, Array<AttackTrace> traces)
+	public void Tick(double dt, List<CreatureState> army, List<CreatureState> foes, List<AttackTrace> traces)
 	{
 		for (int i = traces.Count - 1; i >= 0; i--)
 		{
@@ -78,7 +77,7 @@ internal sealed class CombatSimulation(GameRules rules, EnemyRoster enemies)
 	}
 
 	/// <summary>Guarda a ordem das peças e reserva a origem e o destino das que estão em movimento.</summary>
-	private void CollectTeam(Array<CreatureState> source, List<CreatureState> team)
+	private void CollectTeam(List<CreatureState> source, List<CreatureState> team)
 	{
 		team.Clear();
 		foreach (var unit in source)
@@ -93,7 +92,7 @@ internal sealed class CombatSimulation(GameRules rules, EnemyRoster enemies)
 	}
 
 	/// <summary>Seleciona o alvo vivo mais próximo e decide entre esperar, andar ou atacar conforme o alcance e a recarga.</summary>
-	private void UpdateUnit(CreatureState unit, List<CreatureState> targets, Array<AttackTrace> traces, double dt)
+	private void UpdateUnit(CreatureState unit, List<CreatureState> targets, List<AttackTrace> traces, double dt)
 	{
 		unit.Flash = Math.Max(0, unit.Flash - dt);
 		if (!unit.IsAlive)
@@ -143,10 +142,11 @@ internal sealed class CombatSimulation(GameRules rules, EnemyRoster enemies)
 		unit.Hits++;
 		double multiplier = IsFrontline(nearest, allies) ? 1 - rules.FrontDamageReduction : 1;
 		Strike(unit, nearest, AttackPower(unit, allies) * multiplier, traces);
-		if (unit.Kind == 9 && unit.Hits % enemies.AttacksPerBellStrike == 0)
-			foreach (var ally in allies)
-				if (ally != nearest && ally.IsAlive)
-					Strike(unit, ally, enemies.BellStrikeDamage, traces);
+		var ability = unit.Definition;
+		if (ability.BellStrikeInterval > 0 && unit.Hits % ability.BellStrikeInterval == 0)
+			foreach (var target in targets)
+				if (target != nearest && target.IsAlive)
+					Strike(unit, target, ability.BellStrikeDamage, traces);
 	}
 
 	/// <summary>Verifica se a casa permite atacar algum alvo, considerando onde ele terminará seu passo atual.</summary>
@@ -172,7 +172,7 @@ internal sealed class CombatSimulation(GameRules rules, EnemyRoster enemies)
 			foreach (var direction in Directions)
 			{
 				var next = cell + direction;
-				if (!new Rect2(0, 0, 4, 4).HasPoint(next) || occupied.Contains(next))
+				if (!layout.Contains(next) || occupied.Contains(next))
 					continue;
 				if (firstSteps.TryAdd(next, cell == origin ? next : firstSteps[cell]))
 					frontier.Enqueue(next);
@@ -182,7 +182,7 @@ internal sealed class CombatSimulation(GameRules rules, EnemyRoster enemies)
 	}
 
 	/// <summary>Aplica o dano até o limite de zero de vida e registra o efeito visual do golpe.</summary>
-	private static void Strike(CreatureState attacker, CreatureState target, double damage, Array<AttackTrace> traces)
+	private static void Strike(CreatureState attacker, CreatureState target, double damage, List<AttackTrace> traces)
 	{
 		target.Health = Math.Max(0, target.Health - damage);
 		target.Flash = 0.22;

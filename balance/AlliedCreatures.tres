@@ -4,11 +4,13 @@
 [ext_resource type="Script" path="res://balance/CreatureDefinition.cs" id="2_definition"]
 
 [sub_resource type="Resource" id="Species_0"]
-resource_name = "Bastião"
+resource_name = "Bastion"
 script = ExtResource("2_definition")
-DisplayName = "Bastião"
-Race = "Autômato"
-ClassName = "Sentinela"
+SpeciesId = "bastion"
+AtlasColumn = 0
+DisplayName = "Bastion"
+Race = "Automaton"
+ClassName = "Sentinel"
 BaseHealth = 88
 BaseDamage = 9
 AttackInterval = 1.45
@@ -17,11 +19,13 @@ ManaCost = 2
 CardTint = Color(0.8588235294, 0.6980392157, 0.462745098, 1)
 
 [sub_resource type="Resource" id="Species_1"]
-resource_name = "Salamandra"
+resource_name = "Salamander"
 script = ExtResource("2_definition")
-DisplayName = "Salamandra"
+SpeciesId = "salamander"
+AtlasColumn = 1
+DisplayName = "Salamander"
 Race = "Elemental"
-ClassName = "Arcanista"
+ClassName = "Arcanist"
 BaseHealth = 48
 BaseDamage = 11
 AttackInterval = 1.25
@@ -30,11 +34,13 @@ ManaCost = 2
 CardTint = Color(0.9411764706, 0.5764705882, 0.4039215686, 1)
 
 [sub_resource type="Resource" id="Species_2"]
-resource_name = "Lobo lunar"
+resource_name = "Moon Wolf"
 script = ExtResource("2_definition")
-DisplayName = "Lobo lunar"
+SpeciesId = "moon_wolf"
+AtlasColumn = 2
+DisplayName = "Moon Wolf"
 Race = "Bestial"
-ClassName = "Duelista"
+ClassName = "Duelist"
 BaseHealth = 54
 BaseDamage = 7
 AttackInterval = 0.82
@@ -43,11 +49,13 @@ ManaCost = 2
 CardTint = Color(0.6156862745, 0.7333333333, 0.8588235294, 1)
 
 [sub_resource type="Resource" id="Species_3"]
-resource_name = "Oráculo"
+resource_name = "Oracle"
 script = ExtResource("2_definition")
-DisplayName = "Oráculo"
+SpeciesId = "oracle"
+AtlasColumn = 3
+DisplayName = "Oracle"
 Race = "Elemental"
-ClassName = "Arcanista"
+ClassName = "Arcanist"
 BaseHealth = 56
 BaseDamage = 14
 AttackInterval = 1.55
@@ -56,11 +64,13 @@ ManaCost = 3
 CardTint = Color(0.5019607843, 0.8549019608, 0.8, 1)
 
 [sub_resource type="Resource" id="Species_4"]
-resource_name = "Vigia"
+resource_name = "Watcher"
 script = ExtResource("2_definition")
-DisplayName = "Vigia"
-Race = "Autômato"
-ClassName = "Arcanista"
+SpeciesId = "watcher"
+AtlasColumn = 4
+DisplayName = "Watcher"
+Race = "Automaton"
+ClassName = "Arcanist"
 BaseHealth = 94
 BaseDamage = 12
 AttackInterval = 1.35
@@ -71,9 +81,11 @@ CardTint = Color(0.6941176471, 0.6352941176, 0.9215686275, 1)
 [sub_resource type="Resource" id="Species_5"]
 resource_name = "Fenrir"
 script = ExtResource("2_definition")
+SpeciesId = "fenrir"
+AtlasColumn = 5
 DisplayName = "Fenrir"
 Race = "Bestial"
-ClassName = "Duelista"
+ClassName = "Duelist"
 BaseHealth = 67
 BaseDamage = 10
 AttackInterval = 0.78

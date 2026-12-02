@@ -4,22 +4,22 @@ public partial class SynergyBadge : HBoxContainer
 {
     private static readonly Dictionary<string, (string Color, string Pixels)> Glyphs = new()
     {
-        ["Autômato"] = ("deb879", "0011100/0100010/1101011/1000001/1101011/0100010/0011100"),
+        ["Automaton"] = ("deb879", "0011100/0100010/1101011/1000001/1101011/0100010/0011100"),
         ["Elemental"] = ("fb9466", "0001000/0011000/0011010/0111110/1101111/1100111/0111110"),
         ["Bestial"] = ("a7d899", "0100010/1010101/0101010/0001000/0011100/0111110/0110110"),
-        ["Sentinela"] = ("8bcadf", "1111111/1100011/1100011/0100010/0110110/0011100/0001000"),
-        ["Arcanista"] = ("b6a0ed", "0001000/0001000/0011100/1111111/0011100/0001000/0001000"),
-        ["Duelista"] = ("f0c48e", "0000011/0000111/0001110/1011100/0111000/0010100/0100000"),
-        ["Sombra"] = ("bc92d0", "0011100/0110000/1100000/1100000/1110001/0111110/0011100"),
-        ["Executor"] = ("de8879", "0111000/0111100/0001110/0001011/0010011/0100000/1000000"),
-        ["Vidente"] = ("f3ac96", "0000000/0011100/0100010/1001001/0100010/0011100/0000000"),
-        ["Soberano"] = ("f1d38b", "0001000/1001001/1101011/0111110/0111110/0000000/0111110"),
-        ["Chefe"] = ("eea45c", "1000001/1100011/0111110/1101011/1111111/0011100/0010100"),
+        ["Sentinel"] = ("8bcadf", "1111111/1100011/1100011/0100010/0110110/0011100/0001000"),
+        ["Arcanist"] = ("b6a0ed", "0001000/0001000/0011100/1111111/0011100/0001000/0001000"),
+        ["Duelist"] = ("f0c48e", "0000011/0000111/0001110/1011100/0111000/0010100/0100000"),
+        ["Shadow"] = ("bc92d0", "0011100/0110000/1100000/1100000/1110001/0111110/0011100"),
+        ["Executioner"] = ("de8879", "0111000/0111100/0001110/0001011/0010011/0100000/1000000"),
+        ["Seer"] = ("f3ac96", "0000000/0011100/0100010/1001001/0100010/0011100/0000000"),
+        ["Sovereign"] = ("f1d38b", "0001000/1001001/1101011/0111110/0111110/0000000/0111110"),
+        ["Boss"] = ("eea45c", "1000001/1100011/0111110/1101011/1111111/0011100/0010100"),
     };
 
     /// <summary>Gera a descrição do vínculo com o alcance e o multiplicador do balanceamento atual.</summary>
     public static string Describe(GameRules rules, string tag) => FormattableString.Invariant(
-        $"Dois aliados com {tag} a até {rules.SynergyRadius:F1} casas recebem +{Math.Round(100 * (rules.SynergyMultiplier - 1))}% de ataque. O bônus é aplicado uma vez por criatura.");
+        $"Two {tag} allies within {rules.SynergyRadius:F1} cells gain +{Math.Round(100 * (rules.SynergyMultiplier - 1))}% attack. The bonus applies once per creature.");
 
     /// <summary>Combina o símbolo da raça ou classe com o nome e a quantidade de aliados beneficiados.</summary>
     public void Configure(string tag, string category, int count, string description)

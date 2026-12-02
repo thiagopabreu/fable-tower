@@ -1,72 +1,134 @@
 using Godot;
-using Godot.Collections;
 
-public partial class ExpeditionRun : RefCounted
+public sealed class ExpeditionRun
 {
 	public GameRules Rules { get; }
 	public EnemyRoster Enemies { get; }
-	public Array<CreatureDefinition> Species { get; } = [];
-	public Array<CreatureState> Army { get; } = [];
-	public Array<CreatureState> Foes { get; } = [];
-	public Array<CreatureState> Offers { get; } = [];
-	public Array<AttackTrace> Traces { get; } = [];
-	public Array<int> Deck { get; } = [0, 1, 2, 0];
-	public Array<int> Undiscovered { get; } = [3, 4, 5];
-	public string[] MarkNames { get; } = ["", "Vital", "Astral", "Veloz"];
-	public string[] MarkDescriptions { get; }
+	public BoardLayout Layout { get; }
+	public long Seed { get; }
+	public IReadOnlyList<CreatureDefinition> Species { get; }
+	public IReadOnlyList<CreatureState> Army { get; }
+	public IReadOnlyList<CreatureState> Foes { get; }
+	public IReadOnlyList<CreatureState> Offers { get; }
+	public IReadOnlyList<AttackTrace> Traces { get; }
+	public IReadOnlyList<string> Deck { get; }
+	public int UndiscoveredCount => undiscovered.Count;
+	public bool HasFormationSpace => army.Count < Layout.AlliedCapacity;
+	public IReadOnlyList<string> MarkNames { get; } = Array.AsReadOnly(new[] { "", "Vital", "Astral", "Swift" });
+	public IReadOnlyList<string> MarkDescriptions { get; }
 	public int Floor { get; private set; } = 1;
 	public int Mana { get; private set; }
+
+	private const double CombatStep = 1.0 / 60;
 	private readonly CombatSimulation combat;
+	private readonly RandomNumberGenerator random = new();
+	private readonly Dictionary<string, CreatureDefinition> catalog;
+	private readonly CreatureDefinition[] enemySpecies;
+	private readonly List<CreatureState> army = [];
+	private readonly List<CreatureState> foes = [];
+	private readonly List<CreatureState> offers = [];
+	private readonly List<AttackTrace> traces = [];
+	private readonly List<string> deck;
+	private readonly List<string> undiscovered;
+	private double combatTime;
 
-	public ExpeditionRun() : this(GD.Load<GameRules>("res://balance/GameRules.tres"),
-		GD.Load<CreatureRoster>("res://balance/AlliedCreatures.tres"),
-		GD.Load<EnemyRoster>("res://balance/EnemyCreatures.tres")) { }
-
-	public ExpeditionRun(GameRules rules, CreatureRoster allies, EnemyRoster enemies)
+	public ExpeditionRun(GameRules rules, CreatureRoster allies, EnemyRoster enemies, long? seed = null,
+		Vector2? startingCell = null)
 	{
 		Rules = rules;
 		Enemies = enemies;
-		Species.AddRange(allies.Species);
-		Species.AddRange(Enemies.Species);
-		combat = new CombatSimulation(Rules, Enemies);
+		Layout = new BoardLayout(rules);
+		Seed = seed ?? Random.Shared.NextInt64();
+		random.Seed = unchecked((ulong)Seed);
+
+		var definitions = allies.Species.Concat(enemies.Species).ToArray();
+		catalog = ValidateCatalog(definitions);
+		Species = Array.AsReadOnly(definitions);
+		var allyIds = allies.Species.Select(species => species.SpeciesId).ToHashSet(StringComparer.Ordinal);
+		if (!allyIds.Contains(rules.StartingAllyId) || rules.StartingDeck.Any(id => !allyIds.Contains(id)))
+			throw new ArgumentException("The starting ally and deck must reference allied species.");
+		if (!enemies.Species.Any(species => species.SpeciesId == enemies.FinalBossId))
+			throw new ArgumentException("The final boss ID must reference an enemy species.");
+		enemySpecies = enemies.Species.Where(species => species.SpeciesId != enemies.FinalBossId)
+			.OrderBy(species => species.SpeciesId, StringComparer.Ordinal).ToArray();
+		if (!enemySpecies.Any(species => species.FirstEncounterFloor == 1))
+			throw new ArgumentException("At least one regular enemy must be available on the first floor.");
+
+		deck = [.. rules.StartingDeck];
+		undiscovered = allyIds.Except(deck, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+		Army = army.AsReadOnly();
+		Foes = foes.AsReadOnly();
+		Offers = offers.AsReadOnly();
+		Traces = traces.AsReadOnly();
+		Deck = deck.AsReadOnly();
+		MarkDescriptions = Array.AsReadOnly(new[] { "No special mark.", $"+{Rules.VitalHealthBonus} maximum health.",
+			$"+{Rules.AstralDamageBonus} base attack.",
+			FormattableString.Invariant($"Attack interval × {Rules.SwiftIntervalMultiplier:F2}.") });
+
+		combat = new CombatSimulation(Rules, Layout);
 		Mana = Rules.StartingMana;
-		MarkDescriptions = ["Sem marca especial.", $"+{Rules.VitalHealthBonus} de vida máxima.",
-			$"+{Rules.AstralDamageBonus} de ataque base.",
-			FormattableString.Invariant($"Intervalo entre ataques × {Rules.SwiftIntervalMultiplier:F2}.")];
-		Army.Add(CreateUnit(0, new Vector2(1, 2), false));
+		var home = Layout.ClampToFormation(startingCell ?? new Vector2(1, Layout.FrontRow));
+		army.Add(CreateUnit(rules.StartingAllyId, home, false));
 		PrepareFloor();
 	}
 
-	/// <summary>Cria uma criatura com estado próprio e aplica os atributos da marca e do andar.</summary>
-	public CreatureState CreateUnit(int kind, Vector2 cell, bool hostile, int mark = 0)
+	/// <summary>Valida referências únicas e atributos necessários para criar e simular as criaturas.</summary>
+	private static Dictionary<string, CreatureDefinition> ValidateCatalog(IEnumerable<CreatureDefinition> definitions)
 	{
-		var definition = Species[kind];
+		var byId = new Dictionary<string, CreatureDefinition>(StringComparer.Ordinal);
+		var columns = new HashSet<int>();
+		foreach (var definition in definitions)
+		{
+			if (definition == null || string.IsNullOrWhiteSpace(definition.SpeciesId) ||
+				!byId.TryAdd(definition.SpeciesId, definition))
+				throw new ArgumentException("Each creature must have a unique, non-empty species ID.");
+			if (definition.AtlasColumn < 0 || !columns.Add(definition.AtlasColumn))
+				throw new ArgumentException($"Atlas column must be non-negative and unique for '{definition.SpeciesId}'.");
+			if (!float.IsFinite(definition.SpriteSize) || definition.SpriteSize <= 0 ||
+				definition.BaseHealth <= 0 || definition.BaseDamage < 0 || definition.ManaCost < 0 ||
+				!double.IsFinite(definition.AttackInterval) || definition.AttackInterval <= 0 ||
+				!double.IsFinite(definition.AttackRange) || definition.AttackRange <= 0 ||
+				definition.FirstEncounterFloor < 1 || definition.BellStrikeInterval < 0 || definition.BellStrikeDamage < 0 ||
+				(definition.BellStrikeInterval == 0) != (definition.BellStrikeDamage == 0))
+				throw new ArgumentException($"Invalid creature attributes for '{definition.SpeciesId}'.");
+		}
+		return byId;
+	}
+
+	/// <summary>Cria uma criatura com estado próprio e aplica os atributos da marca e do andar.</summary>
+	internal CreatureState CreateUnit(string speciesId, Vector2 cell, bool hostile, int mark = 0)
+	{
+		var definition = catalog[speciesId];
 		int health = definition.BaseHealth + (hostile ? (Floor - 1) * Enemies.HealthPerFloor : 0)
 			+ (mark == 1 ? Rules.VitalHealthBonus : 0);
 		return new CreatureState
 		{
-			Kind = kind, Definition = definition, IsEnemy = hostile, Mark = mark,
+			Definition = definition, IsEnemy = hostile, Mark = mark,
 			Home = cell, Position = cell, StepOrigin = cell,
 			MaxHealth = health, Health = health,
 			Damage = definition.BaseDamage + (mark == 2 ? Rules.AstralDamageBonus : 0)
 				+ (hostile ? Floor * Enemies.DamagePerFloor : 0),
 			AttackInterval = definition.AttackInterval * (mark == 3 ? Rules.SwiftIntervalMultiplier : 1),
-			Cooldown = GD.RandRange(0.2, 0.8)
+			Cooldown = random.RandfRange(0.2f, 0.8f)
 		};
 	}
 
-	/// <summary>Sorteia inimigos e ofertas do novo andar. Os aliados voltam às casas de formação com a vida que restou.</summary>
-	public void PrepareFloor()
+	/// <summary>Sorteia inimigos e ofertas. Os aliados recuperam as posições de formação e mantêm a vida restante.</summary>
+	private void PrepareFloor()
 	{
-		Foes.Clear();
-		Array<Vector2> cells = [new(1, 0), new(3, 1), new(0, 1), new(2, 0)];
-		cells.Shuffle();
-		for (int i = 0; i < Math.Min(4, 1 + Floor / 3); i++)
+		foes.Clear();
+		combatTime = 0;
+		var cells = Layout.EnemySpawnCells.ToList();
+		Shuffle(cells);
+		var available = enemySpecies.Where(species => species.FirstEncounterFloor <= Floor).ToArray();
+		int count = Math.Min(cells.Count, 1 + Floor / 3);
+		for (int i = 0; i < count; i++)
 		{
-			int kind = Floor == Rules.FinalFloor && i == 0 ? 9 : GD.RandRange(6, Math.Min(8, 5 + Floor));
-			Foes.Add(CreateUnit(kind, cells[i], true));
+			string speciesId = Floor == Rules.FinalFloor && i == 0
+				? Enemies.FinalBossId : available[random.RandiRange(0, available.Length - 1)].SpeciesId;
+			foes.Add(CreateUnit(speciesId, cells[i], true));
 		}
-		foreach (var unit in Army)
+		foreach (var unit in army)
 		{
 			unit.Position = unit.Home;
 			unit.IsMoving = false;
@@ -75,35 +137,45 @@ public partial class ExpeditionRun : RefCounted
 		DrawHand();
 	}
 
+	/// <summary>Embaralha com o mesmo gerador usado nos demais sorteios da expedição.</summary>
+	private void Shuffle<T>(List<T> items)
+	{
+		for (int i = items.Count - 1; i > 0; i--)
+		{
+			int j = random.RandiRange(0, i);
+			(items[i], items[j]) = (items[j], items[i]);
+		}
+	}
+
 	/// <summary>Embaralha uma cópia do baralho e sorteia a marca de cada oferta.</summary>
 	private void DrawHand()
 	{
-		var pool = Deck.Duplicate();
-		pool.Shuffle();
-		Offers.Clear();
-		foreach (int kind in pool.Take(Rules.HandLimit))
+		var pool = deck.ToList();
+		Shuffle(pool);
+		offers.Clear();
+		foreach (string speciesId in pool.Take(Rules.HandLimit))
 		{
-			int mark = GD.Randf() < Rules.MarkChance ? GD.RandRange(1, 3) : 0;
-			Offers.Add(CreateUnit(kind, Vector2.Zero, false, mark));
+			int mark = random.Randf() < Rules.MarkChance ? random.RandiRange(1, 3) : 0;
+			offers.Add(CreateUnit(speciesId, Vector2.Zero, false, mark));
 		}
 	}
 
 	/// <summary>Cobra a renovação e substitui a mão quando há mana suficiente e cartas no baralho.</summary>
 	public bool Reroll()
 	{
-		if (Mana < Rules.RerollCost || Deck.Count == 0)
+		if (Mana < Rules.RerollCost || deck.Count == 0)
 			return false;
 		Mana -= Rules.RerollCost;
 		DrawHand();
 		return true;
 	}
 
-	public CreatureState AtCell(Vector2 cell) => Army.FirstOrDefault(unit => unit.Home == cell);
+	public CreatureState AtCell(Vector2 cell) => army.FirstOrDefault(unit => unit.Home == cell);
 
-	/// <summary>Move um aliado para uma casa válida da formação. Se ela estiver ocupada, troca a posição das duas peças.</summary>
+	/// <summary>Move um aliado para uma casa válida. Se ela estiver ocupada, troca as duas peças.</summary>
 	public bool TryPlaceAlly(CreatureState unit, Vector2 cell)
 	{
-		if (!Army.Contains(unit) || cell != cell.Round() || !new Rect2(0, 2, 4, 2).HasPoint(cell))
+		if (!Layout.IsAlliedCell(cell) || !army.Contains(unit))
 			return false;
 		var occupant = AtCell(cell);
 		if (occupant != null)
@@ -115,66 +187,73 @@ public partial class ExpeditionRun : RefCounted
 	/// <summary>Invoca a oferta na primeira casa aliada livre. A compra só consome mana depois de encontrar espaço.</summary>
 	public string Buy(int index)
 	{
-		var card = Offers[index];
+		if (index < 0 || index >= offers.Count)
+			return "This offer is unavailable.";
+		var card = offers[index];
 		if (card == null)
-			return "Esta carta já foi invocada.";
+			return "This card has already been summoned.";
 		if (Mana < card.Definition.ManaCost)
-			return "Mana insuficiente para esta invocação.";
-		for (int y = 2; y < 4; y++)
-			for (int x = 0; x < 4; x++)
-			{
-				var cell = new Vector2(x, y);
-				if (AtCell(cell) != null)
-					continue;
-				Mana -= card.Definition.ManaCost;
-				card.Position = card.Home = cell;
-				Army.Add(card);
-				Offers[index] = null;
-				return $"{card.Definition.DisplayName} entrou na formação.";
-			}
-		return "As oito casas aliadas estão ocupadas.";
+			return "Not enough mana to summon this creature.";
+		foreach (var cell in Layout.AlliedCells)
+		{
+			if (AtCell(cell) != null)
+				continue;
+			Mana -= card.Definition.ManaCost;
+			card.Position = card.Home = cell;
+			army.Add(card);
+			offers[index] = null;
+			return $"{card.Definition.DisplayName} joined the formation.";
+		}
+		return "All allied cells are occupied.";
 	}
 
-	public Godot.Collections.Dictionary<string, int> ActiveSynergies()
+	internal void CountSynergies(IDictionary<string, int> counts) => combat.CountSynergies(army, counts);
+	public bool IsLinked(CreatureState unit) => combat.IsLinked(unit, army);
+	public double AttackPower(CreatureState unit) => combat.AttackPower(unit, army);
+	public bool IsFrontline(CreatureState unit) => combat.IsFrontline(unit, army);
+
+	/// <summary>Acumula o tempo entre quadros e simula passos fixos até decidir o combate.</summary>
+	internal bool AdvanceCombat(double delta)
 	{
-		var result = new Godot.Collections.Dictionary<string, int>();
-		combat.CountSynergies(Army, result);
-		return result;
+		combatTime += delta;
+		while (combatTime + 1e-9 >= CombatStep)
+		{
+			if (!army.Any(unit => unit.IsAlive) || !foes.Any(unit => unit.IsAlive))
+				return true;
+			combatTime -= CombatStep;
+			combat.Tick(CombatStep, army, foes, traces);
+		}
+		return !army.Any(unit => unit.IsAlive) || !foes.Any(unit => unit.IsAlive);
 	}
 
-	internal void CountSynergies(IDictionary<string, int> counts) => combat.CountSynergies(Army, counts);
-	public bool IsLinked(CreatureState unit) => combat.IsLinked(unit, Army);
-	public double AttackPower(CreatureState unit) => combat.AttackPower(unit, Army);
-	public bool IsFrontline(CreatureState unit) => CombatSimulation.IsFrontline(unit, Army);
-	public void Tick(double delta) => combat.Tick(delta, Army, Foes, Traces);
-
-	/// <summary>Remove as baixas e uma cópia da espécie de cada aliado derrotado do baralho. Devolve o número de perdas.</summary>
-	public int Settle()
+	/// <summary>Remove as baixas e uma cópia da espécie de cada aliado derrotado. Devolve o número de perdas.</summary>
+	internal int Settle()
 	{
 		int losses = 0;
-		for (int i = Army.Count - 1; i >= 0; i--)
+		for (int i = army.Count - 1; i >= 0; i--)
 		{
-			var unit = Army[i];
+			var unit = army[i];
 			if (unit.IsAlive)
 				continue;
-			Army.RemoveAt(i);
-			Deck.Remove(unit.Kind);
+			army.RemoveAt(i);
+			deck.Remove(unit.Definition.SpeciesId);
 			losses++;
 		}
-		Traces.Clear();
+		traces.Clear();
 		return losses;
 	}
 
 	/// <summary>Aplica a recompensa e a renda até o limite de mana, depois prepara o andar seguinte.</summary>
-	public string Advance(bool extraMana)
+	internal string Advance(bool extraMana)
 	{
-		string message = "Os sobreviventes chegaram ao próximo andar.";
-		if (!extraMana && Undiscovered.Count > 0)
+		string message = "The survivors reached the next floor.";
+		if (!extraMana && undiscovered.Count > 0)
 		{
-			int kind = Undiscovered.PickRandom();
-			Undiscovered.Remove(kind);
-			Deck.Add(kind);
-			message = $"{Species[kind].DisplayName} entrou no baralho de invocação.";
+			int index = random.RandiRange(0, undiscovered.Count - 1);
+			string speciesId = undiscovered[index];
+			undiscovered.RemoveAt(index);
+			deck.Add(speciesId);
+			message = $"{catalog[speciesId].DisplayName} joined the summon deck.";
 		}
 		Mana = Math.Min(Rules.MaximumMana, Mana + Rules.ManaPerFloor + (extraMana ? Rules.BonusMana : 0));
 		Floor++;

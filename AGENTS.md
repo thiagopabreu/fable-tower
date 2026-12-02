@@ -1,13 +1,34 @@
-# Convenções de código
+# Agent Instructions
 
-Use inglês nos nomes de arquivos, classes, métodos e variáveis. Escreva comentários em português que expliquem a função, as regras que ela preserva e os efeitos relevantes para quem a chama. Prefira `/// <summary>` em C# para que a explicação apareça no editor. Use comentários locais para decisões que não ficam claras pela leitura do código.
+## Project Context
 
-# Arte do jogo
+Jogo desenvolvido utilizando Godot Engine e C#.
 
-Para novas criaturas, use o gerador de imagens do GPT para produzir pixel art. Peça poses da mesma criatura em células regulares e com fundo transparente. Recorte os quadros, alinhe os pés e valide a animação sobre o tabuleiro. O atlas atual usa células de 64 × 64, uma coluna por espécie e uma linha por pose.
+## Development Principles
 
-Monte o piso dos andares com tilesets isométricos. Mantenha os parâmetros ajustáveis nas tabelas de `balance/`.
+- Aplicar SOLID quando pertinente.
+- Priorizar composição sobre herança.
+- Evitar acoplamento desnecessário.
+- Separar regras de negócio da apresentação.
+- Evitar abstrações prematuras.
+- Respeitar as arquiteturas nos respectivos contextos.
 
-# Edição pelo Godot
+## Agent Rules
 
-Mantenha a composição visual em cenas editáveis. A tela de preparação usa `main.tscn`, `cenas/arena.tscn` e `cenas/hud.tscn`. As cartas compartilham `cenas/carta.tscn` e a ficha usa `cenas/ficha.tscn`. Ao atualizar os dados da partida, preserve as posições e os tamanhos definidos no editor.
+- Leia a documentação em /docs antes de iniciar.
+- Trabalhe exclusivamente na tarefa atribuída.
+- Não altere sistemas fora do seu escopo.
+- Não modifique contratos compartilhados sem aprovação.
+- Não adicione dependências sem justificativa.
+- Preserve o comportamento existente durante refatorações.
+- Não realize merge diretamente na main.
+
+## Definition of Done
+
+- Código compilando.
+- Testes existentes passando.
+- Novos testes quando aplicáveis.
+- Nenhuma alteração fora do escopo.
+- Resumo das alterações realizadas.
+- Registro de problemas e riscos identificados.
+

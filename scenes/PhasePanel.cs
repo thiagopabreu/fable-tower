@@ -34,26 +34,26 @@ public partial class PhasePanel : Control
         if (!Visible) return;
         bool lift = phase == ExpeditionPhase.Ascent;
         bool reward = phase == ExpeditionPhase.Reward;
-        eyebrow.Text = lift ? "ELEVADOR" : "RESULTADO";
+        eyebrow.Text = lift ? "LIFT" : "RESULT";
         heading.Text = phase switch
         {
-            ExpeditionPhase.Ascent => $"Rumo ao andar {run.Floor + 1:D2}",
-            ExpeditionPhase.Reward => "Andar conquistado",
-            ExpeditionPhase.Victory => "A torre é sua",
-            _ => "A formação caiu"
+            ExpeditionPhase.Ascent => $"Ascending to floor {run.Floor + 1:D2}",
+            ExpeditionPhase.Reward => "Floor cleared",
+            ExpeditionPhase.Victory => "The tower is yours",
+            _ => "Your formation fell"
         };
-        summary.Text = $"{run.Army.Count} sobreviventes   ·   {losses} baixas";
+        summary.Text = $"{run.Army.Count} survivors   ·   {losses} casualties";
         liftSummary.Visible = lift;
         summary.Visible = !lift;
         detail.Visible = reward;
-        detail.Text = $"Ao subir: +{run.Rules.ManaPerFloor} mana. A vida restante é mantida.\nEscolha sua recompensa.";
+        detail.Text = $"Ascending grants +{run.Rules.ManaPerFloor} mana. Survivors keep their remaining health.\nChoose your reward.";
         ending.Visible = !reward && !lift;
-        ending.Text = phase == ExpeditionPhase.Victory ? "O sino silenciou no último andar." : $"Sua expedição terminou no andar {run.Floor}.";
+        ending.Text = phase == ExpeditionPhase.Victory ? "The bell fell silent on the final floor." : $"Your expedition ended on floor {run.Floor}.";
         progress.Visible = lift;
         if (lift) progress.Value = 0;
-        discover.Visible = reward && run.Undiscovered.Count > 0;
+        discover.Visible = reward && run.UndiscoveredCount > 0;
         mana.Visible = reward;
-        mana.Text = $"Receber +{run.Rules.BonusMana} mana extra e subir";
+        mana.Text = $"Gain +{run.Rules.BonusMana} bonus mana and ascend";
         restart.Visible = !reward && !lift;
     }
 }

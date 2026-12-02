@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjesf0yre122"
-path="res://.godot/imported/pisos.png-0365d17a7f7a06cd239f7b51ad99b38e.ctex"
+uid="uid://drv1qkxnrhfvw"
+path="res://.godot/imported/bastion.svg-55b7f9308a53abf87e56162274662766.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/pisos.png"
-dest_files=["res://.godot/imported/pisos.png-0365d17a7f7a06cd239f7b51ad99b38e.ctex"]
+source_file="res://art/bastion.svg"
+dest_files=["res://.godot/imported/bastion.svg-55b7f9308a53abf87e56162274662766.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

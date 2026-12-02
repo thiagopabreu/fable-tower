@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cm7bbk7c8vxry"
-path="res://.godot/imported/salamandra.svg-d57781a463430f095c40b98c8691c0d8.ctex"
+path="res://.godot/imported/salamander.svg-700e117c9afa783dabe56917011a22f2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/salamandra.svg"
-dest_files=["res://.godot/imported/salamandra.svg-d57781a463430f095c40b98c8691c0d8.ctex"]
+source_file="res://art/salamander.svg"
+dest_files=["res://.godot/imported/salamander.svg-700e117c9afa783dabe56917011a22f2.ctex"]
 
 [params]
 

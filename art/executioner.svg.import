@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drv1qkxnrhfvw"
-path="res://.godot/imported/bastiao.svg-aae5e9eb2fbf68e59be8e5a646e3fb37.ctex"
+uid="uid://cxpua102svn53"
+path="res://.godot/imported/executioner.svg-9f89f0eeafdfd8c59aef86bc422ff106.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/bastiao.svg"
-dest_files=["res://.godot/imported/bastiao.svg-aae5e9eb2fbf68e59be8e5a646e3fb37.ctex"]
+source_file="res://art/executioner.svg"
+dest_files=["res://.godot/imported/executioner.svg-9f89f0eeafdfd8c59aef86bc422ff106.ctex"]
 
 [params]
 

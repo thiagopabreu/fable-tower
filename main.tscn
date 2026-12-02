@@ -1,15 +1,15 @@
 [gd_scene format=3 uid="uid://t0ukbjtdxyes"]
 
 [ext_resource type="Script" uid="uid://dbt6bol1qdar1" path="res://expedition/ExpeditionController.cs" id="1"]
-[ext_resource type="PackedScene" path="res://cenas/arena.tscn" id="2"]
-[ext_resource type="PackedScene" uid="uid://duin1kithgjoi" path="res://cenas/hud.tscn" id="3"]
-[ext_resource type="Script" uid="uid://c74c1uk4clge4" path="res://cenas/ResponsiveLayout.cs" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/Arena.tscn" id="2"]
+[ext_resource type="PackedScene" uid="uid://duin1kithgjoi" path="res://scenes/ExpeditionHud.tscn" id="3"]
+[ext_resource type="Script" uid="uid://c74c1uk4clge4" path="res://scenes/ResponsiveLayout.cs" id="4"]
 
 [ext_resource type="Resource" path="res://balance/GameRules.tres" id="rules"]
 [ext_resource type="Resource" path="res://balance/AlliedCreatures.tres" id="allies"]
 [ext_resource type="Resource" path="res://balance/EnemyCreatures.tres" id="enemies"]
 
-[node name="Torre" type="Control" node_paths=PackedStringArray("Board", "Hud") unique_id=1858390504]
+[node name="Tower" type="Control" node_paths=PackedStringArray("Board", "Hud") unique_id=1858390504]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -21,13 +21,13 @@ offset_bottom = -3.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
-Board = NodePath("Composicao/Arena")
-Hud = NodePath("Composicao/HUD")
+Board = NodePath("Composition/Arena")
+Hud = NodePath("Composition/HUD")
 Rules = ExtResource("rules")
 Allies = ExtResource("allies")
 Enemies = ExtResource("enemies")
 
-[node name="Composicao" type="Control" parent="." unique_id=1921300329]
+[node name="Composition" type="Control" parent="." unique_id=1921300329]
 anchors_preset = 0
 offset_left = 96.0
 offset_right = 1248.0
@@ -36,10 +36,10 @@ scale = Vector2(1.5, 1.5)
 mouse_filter = 2
 script = ExtResource("4")
 
-[node name="Arena" parent="Composicao" unique_id=170034570 instance=ExtResource("2")]
+[node name="Arena" parent="Composition" unique_id=170034570 instance=ExtResource("2")]
 position = Vector2(-2, 4)
 
-[node name="HUD" parent="Composicao" unique_id=1080381340 instance=ExtResource("3")]
+[node name="HUD" parent="Composition" unique_id=1080381340 instance=ExtResource("3")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -47,12 +47,12 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[connection signal="UnitInspected" from="Composicao/Arena/Interaction" to="." method="Inspect"]
-[connection signal="PlacementRequested" from="Composicao/Arena/Interaction" to="." method="PlaceUnit"]
-[connection signal="InspectionClosed" from="Composicao/Arena/Interaction" to="." method="CloseInspection"]
-[connection signal="StartRequested" from="Composicao/HUD" to="." method="StartBattle"]
-[connection signal="RerollRequested" from="Composicao/HUD" to="." method="Reroll"]
-[connection signal="PurchaseRequested" from="Composicao/HUD" to="." method="Buy"]
-[connection signal="InspectRequested" from="Composicao/HUD" to="." method="Inspect"]
-[connection signal="RewardChosen" from="Composicao/HUD/Dinamico" to="." method="ChooseReward"]
-[connection signal="RestartRequested" from="Composicao/HUD/Dinamico" to="." method="Restart"]
+[connection signal="UnitInspected" from="Composition/Arena/Interaction" to="." method="Inspect"]
+[connection signal="PlacementRequested" from="Composition/Arena/Interaction" to="." method="PlaceUnit"]
+[connection signal="InspectionClosed" from="Composition/Arena/Interaction" to="." method="CloseInspection"]
+[connection signal="StartRequested" from="Composition/HUD" to="." method="StartBattle"]
+[connection signal="RerollRequested" from="Composition/HUD" to="." method="Reroll"]
+[connection signal="PurchaseRequested" from="Composition/HUD" to="." method="Buy"]
+[connection signal="InspectRequested" from="Composition/HUD" to="." method="Inspect"]
+[connection signal="RewardChosen" from="Composition/HUD/PhasePanel" to="." method="ChooseReward"]
+[connection signal="RestartRequested" from="Composition/HUD/PhasePanel" to="." method="Restart"]

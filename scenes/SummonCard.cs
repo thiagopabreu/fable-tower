@@ -16,15 +16,15 @@ public partial class SummonCard : Control
     /// <summary>Prepara os controles e uma moldura própria para que a cor de uma carta não altere as demais.</summary>
     public override void _Ready()
     {
-        frame = GetNode<Button>("Moldura");
-        summon = GetNode<Button>("Invocar");
-        nameLabel = GetNode<Label>("Nome");
-        cost = GetNode<Label>("Custo");
-        trait = GetNode<Label>("Traco");
-        etching = GetNode<CardEtching>("Gravura");
-        portrait = GetNode<TextureRect>("Retrato");
-        border = GetNode<ColorRect>("Filete");
-        glow = GetNode<ColorRect>("Brilho");
+        frame = GetNode<Button>("Frame");
+        summon = GetNode<Button>("Summon");
+        nameLabel = GetNode<Label>("Name");
+        cost = GetNode<Label>("Cost");
+        trait = GetNode<Label>("Trait");
+        etching = GetNode<CardEtching>("Etching");
+        portrait = GetNode<TextureRect>("Portrait");
+        border = GetNode<ColorRect>("Border");
+        glow = GetNode<ColorRect>("Glow");
         frameStyle = (StyleBoxFlat)frame.GetThemeStylebox("normal").Duplicate();
         frame.AddThemeStyleboxOverride("normal", frameStyle);
     }
@@ -42,13 +42,13 @@ public partial class SummonCard : Control
         glow.Visible = card != null && card.Mark != 0;
         if (card == null)
         {
-            nameLabel.Text = "Invocada";
+            nameLabel.Text = "Summoned";
             return;
         }
         var species = card.Definition;
         var edge = card.Mark != 0 ? new Color("edc18b") : species.CardTint.Darkened(0.23f);
         frameStyle.BorderColor = edge;
-        frame.TooltipText = $"Examinar {species.DisplayName}";
+        frame.TooltipText = $"Inspect {species.DisplayName}";
         etching.Tint = species.CardTint;
         portrait.Texture = texture;
         border.Color = edge;

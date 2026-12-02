@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://yyrnxlgl0phb"
-path="res://.godot/imported/guardiao.svg-b0fec1f0e98505004f7730d0ce192159.ctex"
+uid="uid://dfm7to5apbywh"
+path="res://.godot/imported/oracle.svg-c94d5bfb4ab1d1dfbbcdfe35134a18d4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/guardiao.svg"
-dest_files=["res://.godot/imported/guardiao.svg-b0fec1f0e98505004f7730d0ce192159.ctex"]
+source_file="res://art/oracle.svg"
+dest_files=["res://.godot/imported/oracle.svg-c94d5bfb4ab1d1dfbbcdfe35134a18d4.ctex"]
 
 [params]
 

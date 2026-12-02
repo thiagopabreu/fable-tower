@@ -23,23 +23,23 @@ public partial class ExpeditionHud : Control
 
     public override void _Ready()
     {
-        hand = GetNode<HBoxContainer>("Base/Mao");
-        pager = GetNode<HBoxContainer>("Base/Controles/Paginas");
-        previous = pager.GetNode<Button>("Anterior");
-        next = pager.GetNode<Button>("Proxima");
-        pageLabel = pager.GetNode<Label>("Indice");
-        floorLabel = GetNode<Label>("Cabecalho/Andar");
-        manaLabel = GetNode<Label>("Base/Controles/Reserva/Mana");
-        message = GetNode<Label>("Mensagem");
-        start = GetNode<Button>("Base/Controles/Iniciar");
-        reroll = GetNode<Button>("Base/Controles/Renovar");
-        sheet = GetNode<CreatureSheet>("Ficha");
-        Panel = GetNode<PhasePanel>("Dinamico");
-        synergyGroup = GetNode<Control>("Sinergias");
-        synergyTitle = synergyGroup.GetNode<Label>("Titulo");
-        badges = synergyGroup.GetNode<VBoxContainer>("Lista");
-        tooltip = GetNode<Control>("DicaSinergia");
-        tooltipText = tooltip.GetNode<Label>("Margem/Texto");
+        hand = GetNode<HBoxContainer>("Base/Hand");
+        pager = GetNode<HBoxContainer>("Base/Controls/Pages");
+        previous = pager.GetNode<Button>("Previous");
+        next = pager.GetNode<Button>("Next");
+        pageLabel = pager.GetNode<Label>("Index");
+        floorLabel = GetNode<Label>("Header/Floor");
+        manaLabel = GetNode<Label>("Base/Controls/Reserve/Mana");
+        message = GetNode<Label>("Message");
+        start = GetNode<Button>("Base/Controls/Start");
+        reroll = GetNode<Button>("Base/Controls/Reroll");
+        sheet = GetNode<CreatureSheet>("CreatureSheet");
+        Panel = GetNode<PhasePanel>("PhasePanel");
+        synergyGroup = GetNode<Control>("Synergies");
+        synergyTitle = synergyGroup.GetNode<Label>("Title");
+        badges = synergyGroup.GetNode<VBoxContainer>("List");
+        tooltip = GetNode<Control>("SynergyTooltip");
+        tooltipText = tooltip.GetNode<Label>("Margin/Text");
         foreach (SummonCard card in hand.GetChildren()) BindCard(card);
     }
 
@@ -52,7 +52,9 @@ public partial class ExpeditionHud : Control
     /// <summary>Converte a posição visível na página em um índice de oferta antes de abrir a ficha.</summary>
     private void InspectSlot(int slot)
     {
-        var offer = run.Offers[page * PageSize + slot];
+        int index = page * PageSize + slot;
+        if (index < 0 || index >= run.Offers.Count) return;
+        var offer = run.Offers[index];
         if (offer != null) EmitSignal(SignalName.InspectRequested, offer);
     }
     private void BuySlot(int slot) => EmitSignal(SignalName.PurchaseRequested, page * PageSize + slot);
@@ -70,7 +72,7 @@ public partial class ExpeditionHud : Control
         run = currentRun;
         board = arena;
         bool preparing = phase == ExpeditionPhase.Preparation;
-        floorLabel.Text = $"Andar {run.Floor:D2} / {run.Rules.FinalFloor:D2}";
+        floorLabel.Text = $"Floor {run.Floor:D2} / {run.Rules.FinalFloor:D2}";
         manaLabel.Text = run.Mana.ToString();
         message.Text = note;
         tooltip.Hide();
@@ -86,7 +88,7 @@ public partial class ExpeditionHud : Control
     /// <summary>Calcula a página válida e reaproveita os controles de carta para apresentar as ofertas disponíveis.</summary>
     private void PresentHand()
     {
-        reroll.Text = $"Renovar  ·  {run.Rules.RerollCost} mana";
+        reroll.Text = $"Reroll  ·  {run.Rules.RerollCost} mana";
         reroll.Disabled = run.Mana < run.Rules.RerollCost || run.Deck.Count == 0;
         int pages = Math.Max(1, (run.Offers.Count + PageSize - 1) / PageSize);
         page = Math.Clamp(page, 0, pages - 1);
@@ -107,9 +109,9 @@ public partial class ExpeditionHud : Control
             card.Visible = slot < count;
             if (!card.Visible) continue;
             var offer = run.Offers[page * PageSize + slot];
-            card.Present(offer, offer == null ? null : board.Portrait(offer.Kind),
+            card.Present(offer, offer == null ? null : board.Portrait(offer.Definition),
                 offer == null ? "" : run.MarkNames[offer.Mark],
-                offer != null && run.Mana >= offer.Definition.ManaCost && run.Army.Count < 8);
+                offer != null && run.Mana >= offer.Definition.ManaCost && run.HasFormationSpace);
         }
     }
 
@@ -134,14 +136,14 @@ public partial class ExpeditionHud : Control
             badges.RemoveChild(child);
             child.QueueFree();
         }
-        synergyTitle.Text = $"Sinergias ativas   ·   {displayed.Count}";
+        synergyTitle.Text = $"Active synergies   ·   {displayed.Count}";
         foreach (string tag in displayed.Keys.Order(StringComparer.Ordinal))
         {
             var badge = new SynergyBadge();
             badges.AddChild(badge);
-            string category = run.Species.Any(species => species.Race == tag) ? "Raça" : "Classe";
+            string category = run.Species.Any(species => species.Race == tag) ? "Race" : "Class";
             badge.Configure(tag, category, displayed[tag],
-                SynergyBadge.Describe(run.Rules, tag) + $"\n{displayed[tag]} aliados vinculados agora.");
+                SynergyBadge.Describe(run.Rules, tag) + $"\n{displayed[tag]} allies currently linked.");
             string text = badge.TooltipText;
             badge.TooltipText = "";
             badge.MouseEntered += () => ShowDetails(badge, text);

@@ -8,6 +8,8 @@ public partial class ExpeditionController : Control
 	[Export] public GameRules Rules { get; set; }
 	[Export] public CreatureRoster Allies { get; set; }
 	[Export] public EnemyRoster Enemies { get; set; }
+	[ExportGroup("Reproducibility")]
+	[Export] public long ExpeditionSeed { get; set; } = -1;
 	public ExpeditionRun Run { get; private set; }
 	public ExpeditionPhase Phase { get; private set; } = ExpeditionPhase.Preparation;
 	public CreatureState Inspected { get; private set; }
@@ -15,7 +17,7 @@ public partial class ExpeditionController : Control
 	private double liftTime;
 	private bool manaReward;
 	private int losses;
-	private string note = "Arraste os aliados para montar sua formação.";
+	private string note = "Drag allies to arrange your formation.";
 
 	public override void _Ready()
 	{
@@ -27,10 +29,10 @@ public partial class ExpeditionController : Control
 	/// <summary>Cria a expedição com os Resources do Inspetor e posiciona o primeiro aliado no marcador da arena.</summary>
 	private void BeginRun()
 	{
-		Run = new ExpeditionRun(Rules, Allies, Enemies);
+		long? seed = ExpeditionSeed < 0 ? null : ExpeditionSeed;
+		Run = new ExpeditionRun(Rules, Allies, Enemies, seed, Board.CellAt(Board.StartingCell.Position));
+		Board.ValidateAssets(Run);
 		Board.Run = Run;
-		var home = Board.CellAt(Board.StartingCell.Position).Clamp(new Vector2(0, 2), new Vector2(3, 3));
-		Run.Army[0].Home = Run.Army[0].Position = home;
 	}
 
 	/// <summary>Apresenta a fase e os dados da partida na arena e na HUD sem recalcular o layout editado.</summary>
@@ -56,7 +58,7 @@ public partial class ExpeditionController : Control
 	private void PlaceUnit(CreatureState unit, Vector2 cell)
 	{
 		if (Phase != ExpeditionPhase.Preparation) return;
-		if (Run.TryPlaceAlly(unit, cell)) note = "Formação atualizada.";
+		if (Run.TryPlaceAlly(unit, cell)) note = "Formation updated.";
 		Refresh();
 	}
 
@@ -66,7 +68,7 @@ public partial class ExpeditionController : Control
 		if (Phase != ExpeditionPhase.Preparation) return;
 		Inspected = null;
 		Phase = ExpeditionPhase.Combat;
-		note = "Combate automático. Clique em uma criatura para ver sua ficha.";
+		note = "Combat is automatic. Click a creature to inspect it.";
 		Refresh();
 	}
 
@@ -84,7 +86,7 @@ public partial class ExpeditionController : Control
 		if (Phase != ExpeditionPhase.Preparation || !Run.Reroll()) return;
 		Hud.ResetPage();
 		Inspected = null;
-		note = "Novas cartas foram sorteadas do seu baralho.";
+		note = "New cards drawn from your deck.";
 		Refresh();
 	}
 
@@ -97,29 +99,29 @@ public partial class ExpeditionController : Control
 			return;
 		}
 		if (Phase != ExpeditionPhase.Combat) return;
-		Run.Tick(Math.Min(delta, 0.1));
+		bool finished = Run.AdvanceCombat(delta);
 		Hud.UpdateCombat(Inspected);
+		if (!finished) return;
 		bool survivors = Run.Army.Any(unit => unit.IsAlive);
-		if (survivors && Run.Foes.Any(unit => unit.IsAlive)) return;
 		losses = Run.Settle();
 		Board.Interaction.ClearDrag();
 		Inspected = null;
 		Phase = !survivors ? ExpeditionPhase.Defeat :
 			Run.Floor == Run.Rules.FinalFloor ? ExpeditionPhase.Victory : ExpeditionPhase.Reward;
-		note = losses > 0 ? "Cada baixa remove uma cópia da espécie do baralho." : "Todas as suas criaturas sobreviveram.";
+		note = losses > 0 ? "Each casualty removes one copy of its species from the deck." : "All your creatures survived.";
 		Refresh();
 	}
 
 	/// <summary>Guarda a escolha e inicia a subida. A mudança de fase impede que outro clique duplique a recompensa.</summary>
 	public void ChooseReward(bool extraMana)
 	{
-		if (Phase != ExpeditionPhase.Reward) return;
+		if (Phase != ExpeditionPhase.Reward || (!extraMana && Run.UndiscoveredCount == 0)) return;
 		Board.Interaction.ClearDrag();
 		Inspected = null;
 		manaReward = extraMana;
 		liftTime = 0;
 		Phase = ExpeditionPhase.Ascent;
-		note = "Subindo para o próximo andar…";
+		note = "Ascending to the next floor…";
 		Refresh();
 	}
 
@@ -148,7 +150,7 @@ public partial class ExpeditionController : Control
 		Inspected = null;
 		Phase = ExpeditionPhase.Preparation;
 		losses = 0;
-		note = "Uma nova expedição começa.";
+		note = "A new expedition begins.";
 		Hud.ResetPage();
 		Refresh();
 	}

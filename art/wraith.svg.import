@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxpua102svn53"
-path="res://.godot/imported/carrasco.svg-2ecd5bfbb76dcd75119cb718647e391b.ctex"
+uid="uid://cuta3rvmslkae"
+path="res://.godot/imported/wraith.svg-44f59ddf734a18b6b279781e670e432b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/carrasco.svg"
-dest_files=["res://.godot/imported/carrasco.svg-2ecd5bfbb76dcd75119cb718647e391b.ctex"]
+source_file="res://art/wraith.svg"
+dest_files=["res://.godot/imported/wraith.svg-44f59ddf734a18b6b279781e670e432b.ctex"]
 
 [params]
 
