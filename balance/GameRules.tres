@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="GameRules" format=3]
+
+[ext_resource type="Script" path="res://balance/GameRules.cs" id="1_rules"]
+
+[resource]
+script = ExtResource("1_rules")
+StartingMana = 2
+MaximumMana = 20
+ManaPerFloor = 2
+BonusMana = 1
+RerollCost = 1
+HandLimit = 3
+MarkChance = 0.25
+VitalHealthBonus = 12
+AstralDamageBonus = 2
+SwiftIntervalMultiplier = 0.85
+FinalFloor = 10
+MovementSpeed = 0.65
+SynergyMultiplier = 1.25
+SynergyRadius = 1.5
+FrontDamageReduction = 0.15

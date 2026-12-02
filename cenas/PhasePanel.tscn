@@ -1,0 +1,236 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://cenas/PhasePanel.cs" id="panel"]
+
+[sub_resource type="SystemFont" id="serif"]
+font_names = PackedStringArray("Georgia","Cambria","serif")
+
+[sub_resource type="StyleBoxFlat" id="primary_normal"]
+bg_color = Color(0.8117647058823529,0.6627450980392157,0.4745098039215686, 1)
+border_color = Color(0.9176470588235294,0.8196078431372549,0.6823529411764706, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+content_margin_left = 10.0
+content_margin_right = 10.0
+
+[sub_resource type="StyleBoxFlat" id="primary_hover"]
+bg_color = Color(0.8343529411764706,0.7032156862745098,0.5375686274509803, 1)
+border_color = Color(0.9341176470588235,0.855686274509804,0.7458823529411764, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+content_margin_left = 10.0
+content_margin_right = 10.0
+
+[sub_resource type="StyleBoxFlat" id="primary_pressed"]
+bg_color = Color(0.7305882352941176,0.5964705882352941,0.42705882352941177, 1)
+border_color = Color(0.9176470588235294,0.8196078431372549,0.6823529411764706, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+content_margin_left = 10.0
+content_margin_right = 10.0
+
+[sub_resource type="StyleBoxFlat" id="secondary_normal"]
+bg_color = Color(0.1568627450980392,0.2,0.25882352941176473, 1)
+border_color = Color(0.2784313725490196,0.33725490196078434,0.396078431372549, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+content_margin_left = 10.0
+content_margin_right = 10.0
+
+[sub_resource type="StyleBoxFlat" id="secondary_hover"]
+bg_color = Color(0.2580392156862745,0.29600000000000004,0.347764705882353, 1)
+border_color = Color(0.42274509803921567,0.4698039215686275,0.5168627450980392, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+content_margin_left = 10.0
+content_margin_right = 10.0
+
+[sub_resource type="StyleBoxFlat" id="secondary_pressed"]
+bg_color = Color(0.1411764705882353,0.18000000000000002,0.23294117647058826, 1)
+border_color = Color(0.2784313725490196,0.33725490196078434,0.396078431372549, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+content_margin_left = 10.0
+content_margin_right = 10.0
+
+[node name="PhasePanel" type="Control"]
+visible = false
+mouse_filter = 2
+script = ExtResource("panel")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+offset_left = 0
+offset_top = 0
+offset_right = 372
+offset_bottom = 395
+mouse_filter = 2
+color = Color(0.09803921568627451, 0.13333333333333333, 0.19215686274509805, 0.7686274509803922)
+
+[node name="Border" type="ColorRect" parent="."]
+offset_left = 0
+offset_top = 0
+offset_right = 372
+offset_bottom = 1
+mouse_filter = 2
+color = Color(0.5333333333333333, 0.4392156862745098, 0.34509803921568627, 0.6666666666666666)
+
+[node name="Eyebrow" type="Label" parent="."]
+offset_left = 22
+offset_top = 17
+offset_right = 337
+offset_bottom = 41
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.9294117647058824, 0.7568627450980392, 0.5450980392156862, 1)
+vertical_alignment = 1
+mouse_filter = 2
+text = "RESULTADO"
+
+[node name="Heading" type="Label" parent="."]
+offset_left = 22
+offset_top = 48
+offset_right = 347
+offset_bottom = 94
+theme_override_font_sizes/font_size = 29
+theme_override_colors/font_color = Color(0.9450980392156862, 0.9333333333333333, 0.8901960784313725, 1)
+theme_override_fonts/font = SubResource("serif")
+vertical_alignment = 1
+mouse_filter = 2
+text = "Andar conquistado"
+
+[node name="Summary" type="Label" parent="."]
+offset_left = 22
+offset_top = 117
+offset_right = 352
+offset_bottom = 147
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.9450980392156862, 0.9333333333333333, 0.8901960784313725, 1)
+vertical_alignment = 1
+mouse_filter = 2
+text = "1 sobrevivente"
+
+[node name="LiftSummary" type="Label" parent="."]
+offset_left = 22
+offset_top = 121
+offset_right = 352
+offset_bottom = 181
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.7333333333333333, 0.7647058823529411, 0.796078431372549, 1)
+vertical_alignment = 1
+mouse_filter = 2
+text = "Os sobreviventes retomam a formação na chegada."
+
+[node name="Detail" type="Label" parent="."]
+offset_left = 22
+offset_top = 160
+offset_right = 357
+offset_bottom = 217
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.7333333333333333, 0.7647058823529411, 0.796078431372549, 1)
+vertical_alignment = 1
+mouse_filter = 2
+text = "Escolha sua recompensa."
+
+[node name="Ending" type="Label" parent="."]
+offset_left = 22
+offset_top = 164
+offset_right = 357
+offset_bottom = 204
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.7333333333333333, 0.7647058823529411, 0.796078431372549, 1)
+vertical_alignment = 1
+mouse_filter = 2
+text = "Sua expedição terminou."
+
+[node name="Progress" type="ProgressBar" parent="."]
+offset_left = 22
+offset_top = 209
+offset_right = 338
+offset_bottom = 218
+max_value = 1.0
+show_percentage = false
+mouse_filter = 2
+
+[node name="Mana" type="Button" parent="."]
+offset_left = 22
+offset_top = 315
+offset_right = 350
+offset_bottom = 365
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("primary_normal")
+theme_override_styles/hover = SubResource("primary_hover")
+theme_override_styles/pressed = SubResource("primary_pressed")
+theme_override_colors/font_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
+theme_override_colors/font_hover_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
+theme_override_colors/font_pressed_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
+text = "Receber mana extra e subir"
+
+[node name="Discover" type="Button" parent="."]
+offset_left = 22
+offset_top = 251
+offset_right = 350
+offset_bottom = 296
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("secondary_normal")
+theme_override_styles/hover = SubResource("secondary_hover")
+theme_override_styles/pressed = SubResource("secondary_pressed")
+theme_override_colors/font_color = Color(0.9450980392156862, 0.9333333333333333, 0.8901960784313725, 1)
+theme_override_colors/font_hover_color = Color(0.9450980392156862, 0.9333333333333333, 0.8901960784313725, 1)
+theme_override_colors/font_pressed_color = Color(0.9450980392156862, 0.9333333333333333, 0.8901960784313725, 1)
+text = "Descobrir espécie para o baralho"
+
+[node name="Restart" type="Button" parent="."]
+offset_left = 22
+offset_top = 321
+offset_right = 350
+offset_bottom = 371
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("primary_normal")
+theme_override_styles/hover = SubResource("primary_hover")
+theme_override_styles/pressed = SubResource("primary_pressed")
+theme_override_colors/font_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
+theme_override_colors/font_hover_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
+theme_override_colors/font_pressed_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
+text = "Nova tentativa"
+
+[connection signal="pressed" from="Mana" to="." method="SelectMana"]
+[connection signal="pressed" from="Discover" to="." method="SelectDiscovery"]
+[connection signal="pressed" from="Restart" to="." method="RequestRestart"]

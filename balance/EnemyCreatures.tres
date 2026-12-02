@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="EnemyRoster" format=3]
+
+[ext_resource type="Script" path="res://balance/EnemyRoster.cs" id="1_roster"]
+[ext_resource type="Script" path="res://balance/CreatureDefinition.cs" id="2_definition"]
+
+[sub_resource type="Resource" id="Species_0"]
+resource_name = "Espectro"
+script = ExtResource("2_definition")
+DisplayName = "Espectro"
+Race = "Sombra"
+ClassName = "Arcanista"
+BaseHealth = 43
+BaseDamage = 6
+AttackInterval = 1.25
+AttackRange = 1.1
+ManaCost = 0
+CardTint = Color(0.7647058824, 0.5450980392, 0.737254902, 1)
+
+[sub_resource type="Resource" id="Species_1"]
+resource_name = "Carrasco"
+script = ExtResource("2_definition")
+DisplayName = "Carrasco"
+Race = "Sombra"
+ClassName = "Executor"
+BaseHealth = 59
+BaseDamage = 8
+AttackInterval = 1.6
+AttackRange = 0.9
+ManaCost = 0
+CardTint = Color(0.7882352941, 0.537254902, 0.5254901961, 1)
+
+[sub_resource type="Resource" id="Species_2"]
+resource_name = "Olho rubro"
+script = ExtResource("2_definition")
+DisplayName = "Olho rubro"
+Race = "Sombra"
+ClassName = "Vidente"
+BaseHealth = 39
+BaseDamage = 8
+AttackInterval = 1.4
+AttackRange = 2.3
+ManaCost = 0
+CardTint = Color(0.862745098, 0.5960784314, 0.462745098, 1)
+
+[sub_resource type="Resource" id="Species_3"]
+resource_name = "Guardião do sino"
+script = ExtResource("2_definition")
+DisplayName = "Guardião do sino"
+Race = "Chefe"
+ClassName = "Soberano"
+BaseHealth = 165
+BaseDamage = 12
+AttackInterval = 1.6
+AttackRange = 1.2
+ManaCost = 0
+CardTint = Color(0.9333333333, 0.7647058824, 0.4980392157, 1)
+
+[resource]
+script = ExtResource("1_roster")
+Species = Array[ExtResource("2_definition")]([SubResource("Species_0"), SubResource("Species_1"), SubResource("Species_2"), SubResource("Species_3")])
+HealthPerFloor = 3
+DamagePerFloor = 0.45
+AttacksPerBellStrike = 3
+BellStrikeDamage = 8

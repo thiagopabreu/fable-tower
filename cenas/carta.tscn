@@ -1,0 +1,223 @@
+[gd_scene format=3 uid="uid://ba1wsmi24r6j6"]
+
+[ext_resource type="Texture2D" uid="uid://b2n77y4ydunqf" path="res://art/criaturas.png" id="1_1acig"]
+[ext_resource type="Script" uid="uid://c4auuooffqn7u" path="res://cenas/CardEtching.cs" id="art"]
+[ext_resource type="Shader" uid="uid://bm2q8plf37rpa" path="res://cenas/CardGlow.gdshader" id="brilho"]
+[ext_resource type="Script" uid="uid://b6j0l3dxxjnnq" path="res://cenas/SummonCard.cs" id="card"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7n1sw"]
+content_margin_left = 10.0
+content_margin_right = 10.0
+bg_color = Color(0.10980392, 0.13333334, 0.2, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.6612941, 0.5374902, 0.3563137, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kpb2g"]
+content_margin_left = 10.0
+content_margin_right = 10.0
+bg_color = Color(0.14117648, 0.17999999, 0.23294118, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2784314, 0.3372549, 0.39607844, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wbn8l"]
+content_margin_left = 10.0
+content_margin_right = 10.0
+bg_color = Color(0.25803924, 0.296, 0.34776473, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4227451, 0.46980393, 0.51686275, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bwo45"]
+atlas = ExtResource("1_1acig")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="SystemFont" id="SystemFont_jwdg6"]
+font_names = PackedStringArray("Georgia", "Cambria", "serif")
+subpixel_positioning = 0
+multichannel_signed_distance_field = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0fk2x"]
+content_margin_left = 10.0
+content_margin_right = 10.0
+bg_color = Color(0.15686275, 0.2, 0.25882354, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2784314, 0.3372549, 0.39607844, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7ochi"]
+content_margin_left = 10.0
+content_margin_right = 10.0
+bg_color = Color(0.14117648, 0.17999999, 0.23294118, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2784314, 0.3372549, 0.39607844, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7trrb"]
+content_margin_left = 10.0
+content_margin_right = 10.0
+bg_color = Color(0.25803924, 0.296, 0.34776473, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4227451, 0.46980393, 0.51686275, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="ShaderMaterial" id="material_brilho"]
+resource_local_to_scene = true
+shader = ExtResource("brilho")
+shader_parameter/progress = 0.0
+
+[node name="Carta" type="Control" unique_id=1841570036]
+editor_description = "Modelo de todas as cartas do altar. Edite a posição e o tamanho dos filhos. Os dados da criatura preenchem os textos e o retrato durante a partida."
+custom_minimum_size = Vector2(159, 202)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 159.0
+offset_bottom = 202.0
+mouse_filter = 2
+script = ExtResource("card")
+
+[node name="Moldura" type="Button" parent="." unique_id=873436573]
+layout_mode = 0
+offset_right = 159.0
+offset_bottom = 202.0
+tooltip_text = "Examinar Bastião"
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
+theme_override_colors/font_pressed_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
+theme_override_colors/font_hover_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_7n1sw")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_kpb2g")
+theme_override_styles/hover = SubResource("StyleBoxFlat_wbn8l")
+
+[node name="Gravura" type="Control" parent="." unique_id=882940648]
+anchors_preset = 0
+offset_left = 7.0
+offset_top = 7.0
+offset_right = 152.0
+offset_bottom = 103.0
+mouse_filter = 2
+script = ExtResource("art")
+
+[node name="Retrato" type="TextureRect" parent="." unique_id=1797639713]
+texture_filter = 1
+layout_mode = 0
+offset_left = 21.0
+offset_top = 7.0
+offset_right = 138.0
+offset_bottom = 102.0
+mouse_filter = 2
+texture = SubResource("AtlasTexture_bwo45")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Custo" type="Label" parent="." unique_id=1431234061]
+layout_mode = 0
+offset_left = 11.0
+offset_top = 7.0
+offset_right = 56.0
+offset_bottom = 32.0
+theme_override_colors/font_color = Color(0.92941177, 0.75686276, 0.54509807, 1)
+theme_override_font_sizes/font_size = 14
+text = "◆ 2"
+vertical_alignment = 1
+
+[node name="Filete" type="ColorRect" parent="." unique_id=2113496405]
+layout_mode = 0
+offset_left = 7.0
+offset_top = 103.0
+offset_right = 152.0
+offset_bottom = 104.0
+mouse_filter = 2
+color = Color(0.6612941, 0.5374902, 0.3563137, 1)
+
+[node name="Nome" type="Label" parent="." unique_id=197123810]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 106.0
+offset_right = 153.0
+offset_bottom = 132.0
+theme_override_colors/font_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
+theme_override_fonts/font = SubResource("SystemFont_jwdg6")
+theme_override_font_sizes/font_size = 18
+text = "Bastião"
+vertical_alignment = 1
+
+[node name="Traco" type="Label" parent="." unique_id=1615378822]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 135.0
+offset_right = 150.0
+offset_bottom = 155.0
+theme_override_colors/font_color = Color(0.7798412, 0.6993686, 0.5816039, 1)
+theme_override_font_sizes/font_size = 13
+text = "Autômato"
+vertical_alignment = 1
+
+[node name="Invocar" type="Button" parent="." unique_id=481250866]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 162.0
+offset_right = 150.0
+offset_bottom = 193.0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
+theme_override_colors/font_pressed_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
+theme_override_colors/font_hover_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_0fk2x")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_7ochi")
+theme_override_styles/hover = SubResource("StyleBoxFlat_7trrb")
+text = "Invocar"
+
+[node name="Brilho" type="ColorRect" parent="." unique_id=115599537]
+visible = false
+material = SubResource("material_brilho")
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+mouse_filter = 2
+
+[connection signal="pressed" from="Moldura" to="." method="RequestInspection"]
+[connection signal="pressed" from="Invocar" to="." method="RequestSummon"]

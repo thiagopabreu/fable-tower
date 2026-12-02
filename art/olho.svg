@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="120" viewBox="0 0 112 120">
+<defs><linearGradient id="metal" x2="0.85" y2="1"><stop stop-color="#fff0ca"/><stop offset=".35" stop-color="#db9b7a"/><stop offset=".57" stop-color="#894c69"/><stop offset="1" stop-color="#343344"/></linearGradient><linearGradient id="robe" x2=".75" y2="1"><stop stop-color="#894c69"/><stop offset="1" stop-color="#242538"/></linearGradient></defs>
+<g stroke-linejoin="round" stroke="#272236" stroke-width="2">
+<path fill="url(#robe)" d="m54 83-14 21 2-17-12 6 2-17-12-8 17-4 33 3 15 15-11 1-1 15-9-10-10 21Z"/>
+<circle cx="55" cy="52" r="31" fill="url(#metal)"/><circle cx="55" cy="52" r="25" fill="#392e48"/>
+<g fill="none" stroke="#ecc597"><ellipse cx="55" cy="52" rx="46" ry="14" transform="rotate(-29 55 52)"/><ellipse cx="55" cy="52" rx="15" ry="40" transform="rotate(-26 55 52)" stroke-width="1.4"/></g>
+<path fill="url(#metal)" d="m20 51 15-8 19-12 21 12 16 8-15 8-21 14-21-15Z"/><path fill="#c66357" d="M28 52q25-29 55 0-27 26-55 0Z"/>
+<circle cx="55" cy="51" r="11" fill="#ffbf73"/><path fill="#362537" d="m55 41 4 10-4 10-4-9Z"/>
+<path fill="#ffe6a3" stroke="none" d="m25 24 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/><circle cx="87" cy="24" r="3" fill="#f1c399"/>
+</g></svg>

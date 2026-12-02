@@ -1,0 +1,62 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://cenas/Arena.cs" id="1_w5sss"]
+[ext_resource type="Script" path="res://cenas/BoardInteraction.cs" id="input"]
+[ext_resource type="Texture2D" path="res://art/pisos.png" id="2_gvuaf"]
+[ext_resource type="Script" path="res://cenas/Skyline.cs" id="3_dw2qp"]
+
+[ext_resource type="Texture2D" path="res://art/criaturas.png" id="creatures"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_n1v4n"]
+texture = ExtResource("2_gvuaf")
+texture_region_size = Vector2i(144, 84)
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, -8)
+1:0/0 = 0
+1:0/0/texture_origin = Vector2i(0, -8)
+2:0/0 = 0
+2:0/0/texture_origin = Vector2i(0, -8)
+0:1/0 = 0
+0:1/0/texture_origin = Vector2i(0, -8)
+1:1/0 = 0
+1:1/0/texture_origin = Vector2i(0, -8)
+2:1/0 = 0
+2:1/0/texture_origin = Vector2i(0, -8)
+
+[sub_resource type="TileSet" id="TileSet_kemsr"]
+tile_shape = 1
+tile_size = Vector2i(144, 68)
+sources/0 = SubResource("TileSetAtlasSource_n1v4n")
+
+[node name="Arena" type="Node2D" node_paths=PackedStringArray("Ground", "StartingCell", "Sky", "Interaction") unique_id=1129065458]
+script = ExtResource("1_w5sss")
+Interaction = NodePath("Interaction")
+Ground = NodePath("Piso")
+Sky = NodePath("Ceu")
+StartingCell = NodePath("InicioDoBastiao")
+
+[node name="Piso" type="TileMapLayer" parent="." unique_id=290278786]
+z_index = -1
+position = Vector2(293, 182)
+tile_map_data = PackedByteArray("AAAAAAAAAAABAAEAAAD//wEAAAAAAAEAAAD//wIAAAACAAAAAAD+/wMAAAABAAAAAAAAAAEAAAACAAEAAAAAAAIAAAABAAEAAAD//wMAAAAAAAAAAAD//wQAAAACAAAAAAABAAIAAAAAAAEAAAAAAAMAAAACAAEAAAAAAAQAAAABAAAAAAD//wUAAAAAAAAAAAABAAMAAAABAAEAAAABAAQAAAAAAAEAAAAAAAUAAAACAAAAAAAAAAYAAAABAAAAAAA=")
+tile_set = SubResource("TileSet_kemsr")
+
+[node name="Ceu" type="Node2D" parent="." unique_id=1739163980]
+z_index = -2
+script = ExtResource("3_dw2qp")
+
+[node name="InicioDoBastiao" type="Marker2D" parent="."]
+position = Vector2(293,318)
+editor_description = "Arraste para o centro de uma das oito casas aliadas para definir a posição inicial."
+
+[node name="Previa" type="Sprite2D" parent="InicioDoBastiao"]
+texture_filter = 1
+position = Vector2(0,-35)
+scale = Vector2(1.25,1.25)
+texture = ExtResource("creatures")
+region_enabled = true
+region_rect = Rect2(0,0,64,64)
+
+[node name="Interaction" type="Node" parent="." node_paths=PackedStringArray("Board")]
+script = ExtResource("input")
+Board = NodePath("..")

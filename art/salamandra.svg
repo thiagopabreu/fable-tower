@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="120" viewBox="0 0 112 120">
+<defs><linearGradient id="metal" x2="0.85" y2="1"><stop stop-color="#fff0ca"/><stop offset=".35" stop-color="#ef965e"/><stop offset=".57" stop-color="#ab4a4c"/><stop offset="1" stop-color="#343344"/></linearGradient><linearGradient id="robe" x2=".75" y2="1"><stop stop-color="#ab4a4c"/><stop offset="1" stop-color="#242538"/></linearGradient></defs>
+<g stroke="#242135" stroke-width="2.4" stroke-linejoin="round">
+<circle cx="58" cy="43" r="27" fill="none" stroke="#ac8962" stroke-width="1"/>
+<path fill="url(#robe)" d="M58 67 29 65Q9 69 17 49q-15 14-9 25 7 13 29 8Z"/>
+<path fill="url(#robe)" d="m42 66-7-33 11 9 2-27 24 36-12 18Z"/>
+<path fill="url(#metal)" d="m39 66-1-22 9 6 3-22 15 25-10 15Z"/>
+<path fill="url(#metal)" d="m23 77 13-15 21 1 9-18 13-9 13 9-3 11-13 5-5 20-16 7-6 17-12-1 5-17-7-2-9 12-10-2 12-20Z"/>
+<path fill="url(#robe)" d="m66 50 2-19 8 7 6-19 5 18 12 4-4 7 10 5-5 6-18-1-12 9Z"/>
+<path fill="#ffc777" stroke="none" d="m78 46 11-1-7 6Zm-66 4Q5 41 16 30l-1 10 9-4q-1 10-12 14Z"/>
+<path fill="#f1c98a" d="m55 65 13 2-6 14-9 4-6-6Z"/><path fill="#654753" d="m57 68 7 1-4 9-5 3-4-4Z"/>
+<path fill="#ffdc98" stroke="none" d="m57 69 1 5 4 1-4 2-2 4v-5l-4-1 4-2Z"/>
+</g></svg>

@@ -1,0 +1,277 @@
+[gd_scene format=3 uid="uid://duin1kithgjoi"]
+
+[ext_resource type="Script" path="res://cenas/ExpeditionHud.cs" id="hud"]
+[ext_resource type="PackedScene" path="res://cenas/PhasePanel.tscn" id="panel"]
+[ext_resource type="Script" path="res://cenas/ManaCrystal.cs" id="mana_icon"]
+
+[ext_resource type="PackedScene" path="res://cenas/carta.tscn" id="1_nkjil"]
+[ext_resource type="PackedScene" path="res://cenas/ficha.tscn" id="ficha"]
+
+[sub_resource type="SystemFont" id="Texto"]
+font_names = PackedStringArray("Segoe UI", "Noto Sans", "sans-serif")
+multichannel_signed_distance_field = true
+
+[sub_resource type="Theme" id="Interface"]
+default_font = SubResource("Texto")
+
+[sub_resource type="SystemFont" id="SystemFont_jwdg6"]
+multichannel_signed_distance_field = true
+font_names = PackedStringArray("Georgia", "Cambria", "serif")
+subpixel_positioning = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8alo0"]
+content_margin_left = 10.0
+content_margin_right = 10.0
+bg_color = Color(0.8117647, 0.6627451, 0.4745098, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.91764706, 0.81960785, 0.68235296, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vbhdj"]
+content_margin_left = 10.0
+content_margin_right = 10.0
+bg_color = Color(0.7305882, 0.5964706, 0.42705882, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.91764706, 0.81960785, 0.68235296, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jfuea"]
+content_margin_left = 10.0
+content_margin_right = 10.0
+bg_color = Color(0.83435297, 0.7032157, 0.5375686, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9341177, 0.8556863, 0.7458824, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jnuu4"]
+content_margin_left = 10.0
+content_margin_right = 10.0
+bg_color = Color(0.15686275, 0.2, 0.25882354, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2784314, 0.3372549, 0.39607844, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_345sl"]
+content_margin_left = 10.0
+content_margin_right = 10.0
+bg_color = Color(0.14117648, 0.17999999, 0.23294118, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2784314, 0.3372549, 0.39607844, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nhlvs"]
+content_margin_left = 10.0
+content_margin_right = 10.0
+bg_color = Color(0.25803924, 0.296, 0.34776473, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4227451, 0.46980393, 0.51686275, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[node name="HUD" type="Control"]
+script = ExtResource("hud")
+CardScene = ExtResource("1_nkjil")
+theme = SubResource("Interface")
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Cabecalho" type="HBoxContainer" parent="."]
+anchor_right = 1.0
+offset_left = 28
+offset_right = -28
+offset_top = 18
+offset_bottom = 64
+theme_override_constants/separation = 22
+mouse_filter = 2
+
+[node name="Andar" type="Label" parent="Cabecalho"]
+theme_override_fonts/font = SubResource("SystemFont_jwdg6")
+theme_override_font_sizes/font_size = 24
+text = "Andar 01 / 10"
+
+[node name="Sinergias" type="VBoxContainer" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -256
+offset_right = -32
+offset_top = 35
+theme_override_constants/separation = 6
+mouse_filter = 2
+
+[node name="Titulo" type="Label" parent="Sinergias"]
+theme_override_colors/font_color = Color(0.65,0.88,0.8,1)
+text = "Sinergias ativas"
+
+[node name="Lista" type="VBoxContainer" parent="Sinergias"]
+mouse_filter = 2
+
+[node name="Mensagem" type="Label" parent="."]
+offset_left = 28
+offset_right = 690
+offset_top = 64
+offset_bottom = 96
+theme_override_constants/outline_size = 4
+theme_override_colors/font_outline_color = Color(0.07,0.09,0.14,0.9)
+horizontal_alignment = 0
+text = "Arraste os aliados para montar sua formação."
+
+[node name="Base" type="HBoxContainer" parent="."]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16
+offset_right = -16
+offset_top = -216
+offset_bottom = -14
+alignment = 1
+theme_override_constants/separation = 18
+mouse_filter = 2
+
+[node name="Mao" type="HBoxContainer" parent="Base"]
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Carta1" parent="Base/Mao" unique_id=1841570036 instance=ExtResource("1_nkjil")]
+layout_mode = 2
+
+[node name="Carta2" parent="Base/Mao" unique_id=1024062718 instance=ExtResource("1_nkjil")]
+layout_mode = 2
+
+[node name="Carta3" parent="Base/Mao" unique_id=58092219 instance=ExtResource("1_nkjil")]
+layout_mode = 2
+
+[node name="Controles" type="VBoxContainer" parent="Base"]
+alignment = 1
+theme_override_constants/separation = 8
+mouse_filter = 2
+
+[node name="Reserva" type="HBoxContainer" parent="Base/Controles"]
+alignment = 1
+theme_override_constants/separation = 7
+tooltip_text = "Mana disponível"
+
+[node name="Cristal" type="Control" parent="Base/Controles/Reserva"]
+custom_minimum_size = Vector2(19,26)
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("mana_icon")
+
+[node name="Mana" type="Label" parent="Base/Controles/Reserva"]
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.65,0.88,0.8,1)
+theme_override_constants/outline_size = 4
+text = "2"
+
+[node name="Renovar" type="Button" parent="Base/Controles" unique_id=1775987205]
+custom_minimum_size = Vector2(172, 42)
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
+theme_override_colors/font_pressed_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
+theme_override_colors/font_hover_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_jnuu4")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_345sl")
+theme_override_styles/hover = SubResource("StyleBoxFlat_nhlvs")
+text = "Renovar  ·  1 mana"
+
+[node name="Iniciar" type="Button" parent="Base/Controles" unique_id=719774735]
+custom_minimum_size = Vector2(172, 42)
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.1254902, 0.15294118, 0.20784314, 1)
+theme_override_colors/font_pressed_color = Color(0.1254902, 0.15294118, 0.20784314, 1)
+theme_override_colors/font_hover_color = Color(0.1254902, 0.15294118, 0.20784314, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_8alo0")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_vbhdj")
+theme_override_styles/hover = SubResource("StyleBoxFlat_jfuea")
+text = "Iniciar batalha"
+
+[node name="Paginas" type="HBoxContainer" parent="Base/Controles"]
+visible = false
+alignment = 1
+
+[node name="Anterior" type="Button" parent="Base/Controles/Paginas"]
+text = "‹"
+
+[node name="Indice" type="Label" parent="Base/Controles/Paginas"]
+text = "1 / 2"
+
+[node name="Proxima" type="Button" parent="Base/Controles/Paginas"]
+text = "›"
+
+[node name="Dinamico" parent="." unique_id=1647680902 instance=ExtResource("panel")]
+offset_left = 751
+offset_top = 97
+offset_right = 1123
+offset_bottom = 492
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="Ficha" parent="." unique_id=1722589616 instance=ExtResource("ficha")]
+visible = false
+anchors_preset = 0
+offset_left = 751.0
+offset_top = 97.0
+offset_right = 1123.0
+offset_bottom = 492.0
+
+[node name="DicaSinergia" type="PanelContainer" parent="."]
+visible = false
+custom_minimum_size = Vector2(258,0)
+mouse_filter = 2
+z_index = 5
+
+[node name="Margem" type="MarginContainer" parent="DicaSinergia"]
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_bottom = 10
+mouse_filter = 2
+
+[node name="Texto" type="Label" parent="DicaSinergia/Margem"]
+autowrap_mode = 3
+mouse_filter = 2
+
+[connection signal="pressed" from="Base/Controles/Iniciar" to="." method="RequestStart"]
+[connection signal="pressed" from="Base/Controles/Renovar" to="." method="RequestReroll"]
+[connection signal="pressed" from="Base/Controles/Paginas/Anterior" to="." method="PreviousPage"]
+[connection signal="pressed" from="Base/Controles/Paginas/Proxima" to="." method="NextPage"]
+[connection signal="pressed" from="Ficha/Fechar" to="." method="CloseSheet"]

@@ -1,0 +1,86 @@
+[gd_resource type="Resource" script_class="CreatureRoster" format=3]
+
+[ext_resource type="Script" path="res://balance/CreatureRoster.cs" id="1_roster"]
+[ext_resource type="Script" path="res://balance/CreatureDefinition.cs" id="2_definition"]
+
+[sub_resource type="Resource" id="Species_0"]
+resource_name = "Bastião"
+script = ExtResource("2_definition")
+DisplayName = "Bastião"
+Race = "Autômato"
+ClassName = "Sentinela"
+BaseHealth = 88
+BaseDamage = 9
+AttackInterval = 1.45
+AttackRange = 0.9
+ManaCost = 2
+CardTint = Color(0.8588235294, 0.6980392157, 0.462745098, 1)
+
+[sub_resource type="Resource" id="Species_1"]
+resource_name = "Salamandra"
+script = ExtResource("2_definition")
+DisplayName = "Salamandra"
+Race = "Elemental"
+ClassName = "Arcanista"
+BaseHealth = 48
+BaseDamage = 11
+AttackInterval = 1.25
+AttackRange = 2.1
+ManaCost = 2
+CardTint = Color(0.9411764706, 0.5764705882, 0.4039215686, 1)
+
+[sub_resource type="Resource" id="Species_2"]
+resource_name = "Lobo lunar"
+script = ExtResource("2_definition")
+DisplayName = "Lobo lunar"
+Race = "Bestial"
+ClassName = "Duelista"
+BaseHealth = 54
+BaseDamage = 7
+AttackInterval = 0.82
+AttackRange = 0.85
+ManaCost = 2
+CardTint = Color(0.6156862745, 0.7333333333, 0.8588235294, 1)
+
+[sub_resource type="Resource" id="Species_3"]
+resource_name = "Oráculo"
+script = ExtResource("2_definition")
+DisplayName = "Oráculo"
+Race = "Elemental"
+ClassName = "Arcanista"
+BaseHealth = 56
+BaseDamage = 14
+AttackInterval = 1.55
+AttackRange = 2.6
+ManaCost = 3
+CardTint = Color(0.5019607843, 0.8549019608, 0.8, 1)
+
+[sub_resource type="Resource" id="Species_4"]
+resource_name = "Vigia"
+script = ExtResource("2_definition")
+DisplayName = "Vigia"
+Race = "Autômato"
+ClassName = "Arcanista"
+BaseHealth = 94
+BaseDamage = 12
+AttackInterval = 1.35
+AttackRange = 1
+ManaCost = 3
+CardTint = Color(0.6941176471, 0.6352941176, 0.9215686275, 1)
+
+[sub_resource type="Resource" id="Species_5"]
+resource_name = "Fenrir"
+script = ExtResource("2_definition")
+DisplayName = "Fenrir"
+Race = "Bestial"
+ClassName = "Duelista"
+BaseHealth = 67
+BaseDamage = 10
+AttackInterval = 0.78
+AttackRange = 0.95
+ManaCost = 3
+CardTint = Color(0.7843137255, 0.8470588235, 0.6, 1)
+
+[resource]
+script = ExtResource("1_roster")
+Species = Array[ExtResource("2_definition")]([SubResource("Species_0"), SubResource("Species_1"), SubResource("Species_2"), SubResource("Species_3"), SubResource("Species_4"), SubResource("Species_5")])
