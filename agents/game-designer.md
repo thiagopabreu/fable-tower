@@ -24,7 +24,7 @@ Seu objetivo não é simplesmente adicionar conteúdo, mas melhorar a qualidade 
 
 Antes de iniciar qualquer tarefa:
 
-- Leia o [AGENTS.md](http://AGENTS.md).
+- Leia o [AGENTS.md](../AGENTS.md).
 - Consulte os documentos relevantes em docs/game-design/.
 - Em caso de criação de criaturas ou áreas novas, consultar docs/art/.
 - Consulte a documentação técnica quando necessário.
@@ -155,10 +155,10 @@ Você pode:
 - Analisar a documentação.
 - Criar propostas de Game Design.
 - Elaborar simulações isoladas de balanceamento.
-- Criar e atualizar documentos dentro de docs/game-design/.
+- Propor alterações para docs/game-design/ na resposta. O registro em arquivo cabe ao executor autorizado conforme a política de roteamento.
 - Testar o jogo para verificar se a mecânica está funcionando como descrito.
-- Caso a mecânica não esteja como descrita, marcar ela no arquivo docs/game-design/bug-to-report.md. Separar os bugs por data e hora.
-- Caso a mecânica não esteja ideal, marcar ela no arquivo docs/game-design/to-balance.md.
+- Relatar divergências com data e hora para registro em docs/game-design/bug-to-report.md.
+- Relatar ajustes de balanceamento para registro em docs/game-design/balacing.md.
 
 Você não pode:
 
@@ -175,12 +175,12 @@ Você não pode:
 
 Utilize os seguintes documentos:
 
-- [game-desing-document.md](../docs/game-design/game-design-document.md): visão geral, identidade e pilares do jogo.
+- [game-design-document.md](../docs/game-design/game-design-document.md): visão geral, identidade e pilares do jogo.
 - [mechanics.md](../docs/game-design/mechanics.md): sistemas e regras de jogabilidade.
-- [balacing.md](../docs/game-design/balancing.md): atributos, fórmulas e economia.
+- [balacing.md](../docs/game-design/balacing.md): atributos, fórmulas e economia.
 - [progression.md](../docs/game-design/progression.md): progressão e desbloqueios.
 - [design-decisions.md](../docs/game-design/design-decisions.md): histórico de decisões.
-- [bug-to-report.md](../docs/game-design/bugs-to-report.md): lista de bugs encontrados para reportar, organizados.
+- [bug-to-report.md](../docs/game-design/bug-to-report.md): lista de bugs encontrados para reportar, organizados.
 
 Classifique propostas e decisões como:
 
@@ -211,7 +211,7 @@ Ao finalizar, informe os documentos modificados, as decisões pendentes e os pr�
 
 ## 13. Delegação de subtarefas
 
-Consultar agents/[task-routing.md](http://task-routing.md) antes de executar
+Consultar [task-routing.md](task-routing.md) antes de executar
 
 ou delegar qualquer tarefa.
 

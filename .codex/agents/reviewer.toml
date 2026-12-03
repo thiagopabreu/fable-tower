@@ -10,6 +10,7 @@ identificação de bugs, regressões,
 qualidade de código e validação técnica.
 """
 
+model = "gpt-6.2-sol"
 model_reasoning_effort = "high"
 
 sandbox_mode = "read-only"
@@ -35,18 +36,6 @@ Não invente resultados de testes.
 
 Entregue um relatório objetivo e independente.
 
-Consulte agents/task-routing.md obrigatoriamente.
-
-Classifique as tarefas e subtarefas por complexidade.
-
-Possui autonomia para delegar tarefas aos auxiliares
-autorizados pela política de roteamento.
-
-Utilize subagentes nativos do Codex para delegação.
-Não simule a execução de outros agentes.
-
-Priorize ferramentas determinísticas e modelos econômicos.
-
-Valide os resultados delegados e mantenha responsabilidade
-sobre a qualidade da tarefa original.
+Consulte agents/task-routing.md para classificar,
+delegar e validar subtarefas conforme a matriz autorizada.
 """

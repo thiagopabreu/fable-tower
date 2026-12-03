@@ -610,6 +610,14 @@ sem autorização.
 
 ## Execução paralela
 
+### Gerenciamento de concorrência
+
+- Considere `max_threads` como orçamento compartilhado de sessões ativas, não como meta de uso.
+- Reserve vagas para auxiliares que um especialista provavelmente precisará acionar. Evite ocupar todas as vagas com especialistas simultâneos.
+- Se não houver vaga para uma dependência, aguarde uma sessão terminar ou execute subtarefas independentes em sequência. Não contorne o limite nem substitua o executor por um modelo mais caro.
+- Inicie auxiliares somente quando o resultado puder ser consumido e validado pelo solicitante. Encerre ou aguarde filhos concluídos antes de abrir trabalho paralelo adicional.
+- Registre bloqueios de concorrência e continue tarefas independentes sem criar agentes redundantes.
+
 Executar subtarefas em paralelo quando:
 
 - Forem independentes.
@@ -699,6 +707,10 @@ Caso seja necessário criar ou modificar testes,
 o reviewer deve solicitar essa atividade ao
 
 orquestrador, que acionará o developer.
+
+Quando uma verificação exigir escrita fora do escopo autorizado
+ao reviewer, encaminhe o pedido ao orquestrador para autorização
+independente. O sandbox do test_runner não amplia o escopo delegado.
 
 O reviewer não deve corrigir diretamente
 
