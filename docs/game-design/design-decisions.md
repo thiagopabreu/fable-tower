@@ -1,0 +1,91 @@
+# Fable Tower Design Decisions
+
+This log records choices visible in the playable prototype at revision `908937a` and explains how they affect the player. The baseline entries use `IMPLEMENTED` and cite the current behavior in code. The repository history provides no formal approval record for these entries.
+
+| ID | Decision | Effect on the expedition | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| 001 | Commit the formation before automatic combat. | The player decides what to summon and where to put it during preparation. Once the fight starts, inspection lets the player see how those choices play out. | `IMPLEMENTED` | [ExpeditionController.cs](../../expedition/ExpeditionController.cs), [CombatSimulation.cs](../../combat/CombatSimulation.cs) |
+| 002 | Tie frontline protection to the assigned formation cell. | The player can reduce the damage a vulnerable ally takes from normal attacks by placing it on the frontline. Movement during battle leaves that protection in effect. | `IMPLEMENTED` | [BoardLayout.cs](../../combat/BoardLayout.cs), [CombatSimulation.cs](../../combat/CombatSimulation.cs) |
+| 003 | Tie synergy to shared tags and current proximity. | Placement can start creatures within range of a partner, but movement or casualties can break the link. Extra partners can keep a link active while its damage bonus stays the same. | `IMPLEMENTED` | [CombatSimulation.cs](../../combat/CombatSimulation.cs) |
+| 004 | Draw from a reusable deck and remove species copies when allies fall. | A player can summon the same species again in a later draw. Losing a creature can reduce its future availability, and losing the last copy removes that species from the pool. | `IMPLEMENTED` | [ExpeditionRun.cs](../../expedition/ExpeditionRun.cs) |
+| 005 | Carry survivors' remaining health between floors. | The outcome of a fight includes the condition of the formation. Winning with badly wounded allies can make the next preparation more difficult. | `IMPLEMENTED` | [ExpeditionRun.cs](../../expedition/ExpeditionRun.cs) |
+| 006 | Offer a discovery or extra mana after a non-final victory. | Discovery expands the list of species the player can draw. Bonus mana increases the reserve for the next preparation, subject to the cap. | `IMPLEMENTED` | [ExpeditionRun.cs](../../expedition/ExpeditionRun.cs), [ExpeditionController.cs](../../expedition/ExpeditionController.cs) |
+| 007 | Let the Bell Guardian deal damage across the entire formation on every third attack. | A healthy primary target can survive the normal hit while wounded allies elsewhere fall to the secondary damage. | `IMPLEMENTED` | [EnemyCreatures.tres](../../balance/EnemyCreatures.tres), [CombatSimulation.cs](../../combat/CombatSimulation.cs) |
+
+## Statuses
+
+| Status | Meaning |
+| --- | --- |
+| `PROPOSED` | A specific design proposal awaits a decision. |
+| `APPROVED` | The Game Director's approval is recorded. |
+| `IMPLEMENTED` | The referenced build implements the rule. |
+| `DEPRECATED` | The rule was superseded or removed. |
+| `BUG` | A verified discrepancy between expected and observed behavior. |
+
+The [open design decisions in the GDD](game-design-document.md#open-design-decisions) capture the existing questions on encounter variety, audio, input and accessibility, playtest targets, and persistence between expeditions.
+
+## Current work priorities
+
+Recommended order for concept validation and creature pre-production, from highest to lowest priority. The GDD already provides a creature brief and records the preparation HUD direction. The first task is to use those references. The order guides what to tackle next and leaves design approvals to the Game Director.
+
+| Rank | Task | Why it comes here | First step and readiness |
+| ---: | --- | --- | --- |
+| 1 | Develop the first creature concepts. | A small set of contrasting roles will show whether new pieces give the player a reason to change recruitment or placement. | **Ready for concept work.** Choose one frontline and one backline role to brief, using the prototype roster to identify overlaps and gaps. Describe each concept's identity, combat behavior, place in the run, and gameplay uncertainties. Use the current race and class rules as the reference. [Creature concept brief](game-design-document.md#creature-concept-briefs) |
+| 2 | Review the concepts on the board and in the offer hand. | A concept should be recognizable as both a 64 × 64 sprite in a crowded formation and a portrait in the preparation HUD before it advances to production. | **After the first drafts.** Review the concepts at game scale with the Artist. Check silhouette, role recognition, overlap, and whether the portrait, name, and mana cost stay legible together. Use the preparation reference for hierarchy and leave card styling and exact composition open. [Art direction](game-design-document.md#art-direction) · [Preparation HUD study](../art/references/preparation-hud-study.png) |
+| 3 | Decide how combat with no progress should be handled (TD-01). | A known non-default configuration can leave combat running indefinitely. A clear rule matters before testing creatures with unfamiliar movement, range, or damage. | **Game Director decision pending.** Agree which movement configurations are supported and whether a valid stalemate needs an automatic outcome. The architecture plan documents these as separate decisions. [TD-01 plan](../architecture/implementation-plans.md#decisões-pendentes-do-game-director) |
+| 4 | Plan and run a focused prototype playtest. | A repeatable baseline makes it possible to judge whether new roles improve decisions and whether players understand what happens after they commit a formation. | **Plan now.** Choose a fixed seed and cover preparation, combat, and the transition to the next floor. Record summon and placement decisions, fight length, first-floor clears, remaining HP, and explanations of what happened. Add a creature comparison once a concept is approved and playable. [Playtest questions](game-design-document.md#open-design-decisions) · [Reproduction reference](game-design-document.md#implementation-and-tuning-reference) |
+| 5 | Prioritize feedback and tuning from playtest findings. | Observed confusion and outcome changes can identify which signals or numbers matter most. | **After playtest evidence.** Start with the largest demonstrated issue, such as unclear frontline protection, combat feedback, or resource readability. Treat final HUD polish, broader audio and input work, and any tuning changes as separate decisions informed by those findings. [Legibility findings](../art/ART_DIRECTION.md#diagnóstico-de-legibilidade) |
+| 6 | Revisit the expanded piece synergy system. | The proposal could deepen formation decisions once the team has reviewed the creature roles and has a baseline for comparison. | **Decision deferred.** Reopen only when the Game Director chooses to revisit it. Review the unresolved questions before selecting the experimental variant. [Piece synergy proposal](#piece-synergy-system) |
+| 7 | Plan the longer tower and revisit progression between expeditions. | More encounters, a future final boss, and any persistent unlocks can be scoped from evidence about pacing and the variety the roster supports. | **Later.** Use prototype findings to discuss encounter variety, the total floor count, the final boss, and whether any progression should persist between runs. [Open design decisions](game-design-document.md#open-design-decisions) · [Pre-production notes](../art/ART_DIRECTION.md#pendências-de-pré-produção) |
+
+## Piece synergy system
+
+**Status** — `PROPOSED`. The Game Director deferred the design decision. The rules, values, and faction memberships below are hypotheses for a future prototype comparison.
+
+**Current reference** — Decision 003 remains the playable baseline. A living deployed ally gains +25% attack once while a living ally of the same race or class is within 1.5 cells of its current position. Movement and casualties can break the link. The prototype has no faction synergy. [Synergy and frontline defense](mechanics.md#synergy-and-frontline-defense) · [GameRules.tres](../../balance/GameRules.tres)
+
+### Recommended model
+
+Make recruitment and placement matter at different moments. Class reinforces a combat role, race expresses a shared trait, and faction rewards an opening formation. As the tower climb changes the available offers and leaves survivors wounded, the value of a piece can shift from one role to another.
+
+| Category | Activation | Working example |
+| --- | --- | --- |
+| Class | A live link with allies of the same class during combat. | Two Arcanists in range give each linked member +12% normal attack damage. Three distinct Arcanist species in a member's own range raise that member's bonus to +18%. |
+| Race | A live link with allies of the same race during combat. | Two linked Automatons take 8% less damage from normal attacks. |
+| Faction | Two living faction members of different classes within 1.5 cells of each other at the start of battle. Each qualifying member receives the opening effect once. | A pair in the illustrative School of Magic receives a 6-point shield per member for up to 5 seconds. The shield expires or is consumed normally if the partner moves away or falls. Later proximity grants no new shield. |
+
+- **Count class and race per recipient.** Include the piece itself and each living deployed ally with the same class or race tag within 1.5 cells of its current position, including adjacent diagonals. Count only partners in that piece's own radius, with no links through a neighbor. Preview the result during preparation and resolve local bonuses using current positions when each hit is resolved. Movement and casualties can lower a tier, and a new nearby partner can restore it.
+- **Use two pieces for tier 2 and three distinct species for tier 3.** Copies contribute to tier 2 and can receive it. Count each species once toward tier 3. The highest qualifying tier replaces the lower tier. The initial tier 3 example is limited to Arcanist because it has three species in the current roster. Race and faction start with two-member effects.
+- **Start with one class, one race, and up to one faction per species.** Future hybrids or dual affiliations could contribute once per distinct tag and would still need a partner for each synergy. Effects that modify different attributes can coexist. If multiple synergies modify the same attribute, test applying only the strongest.
+- **Resolve defensive effects in order.** Apply the existing frontline reduction, then the racial reduction, then absorb the remaining normal damage with the temporary faction shield. For illustration, 100 normal damage becomes 78.2 before the shield when both reductions apply. The Bell Guardian's fixed secondary bell damage bypasses these protections in the example.
+
+### Alternatives
+
+| Model | Advantage | Trade-off |
+| --- | --- | --- |
+| Live class and race links with a faction opening maneuver | Preserves movement-based decisions and gives faction a distinct preparation choice. | Players learn both live and opening activation. |
+| Live proximity for all three categories | All tags share one activation rule. | More effects can change at once, and faction needs a distinct benefit to justify its role in recruitment. |
+| Snapshot all synergies from the starting formation | Players can predict the bonuses before committing. | Movement and casualties no longer change synergy, placing more weight on recruitment and initial placement. |
+
+### Example formations
+
+- **Bastion, Oracle, and Watcher.** For this example, Bastion and Oracle belong to the School of Magic. With Bastion in `(1,2)`, Oracle in `(0,3)`, and Watcher in `(1,3)`, Bastion and Watcher link as Automatons, Oracle and Watcher link as Arcanists, and Bastion and Oracle receive the faction shield. If Watcher moves out of Bastion's range but stays near Oracle, it loses the resistance and keeps the damage bonus. [Current creature roster](game-design-document.md#creature-roster)
+- **Oracle, Watcher, and Salamander.** At `(0,3)`, `(1,3)`, and `(2,3)` respectively, only Watcher reaches tier 3. Moving Watcher to `(1,2)` puts all three in range of each other and commits Watcher to the frontline. The player weighs a stronger group against exposing the piece that connects it.
+- **Two Bastions.** Two nearby copies activate Automaton at tier 2 from the opening roster. In the test variant, they gain resistance in place of the prototype's attack bonus. Later, Watcher can connect an injured Bastion to an Arcanist group, or losing Watcher can make a different recruit more valuable on the next floor.
+
+### Risks and deferred decisions
+
+- **Survival compounds across floors.** Combining resistance, frontline protection, and shielding may preserve too much HP. Losing a partner can also remove the synergy, the creature, and a copy from the deck. Track retained HP and the first casualty across two consecutive floors. Keep healing and mana generation outside the initial comparison.
+- **One purchase or arrangement may dominate.** Watcher can link multiple groups, duplicate Bastions are accessible, and central clustering can simplify positioning. Compare spread and compact formations. The Bell Guardian's secondary damage ignores distance and therefore offers no particular penalty for clustering.
+- **Changing tiers may be hard to read.** Preview eligible partners and the effect per piece during preparation. Indicate who benefits in combat without drawing attention to every brief transition.
+- **Opening power can confound the comparison.** Two Bastions trade their current damage bonus for resistance. Check the opening encounter directly and record player decisions and comprehension alongside outcomes.
+
+The Game Director still needs to decide whether factions should require different classes or can support a single class with its own formation rule, whether higher tiers should reward more copies or more species, whether tiers should vary by recipient or apply uniformly to the group, and whether recruitment or repositioning should carry more weight across floors.
+
+### MVP and playtest
+
+Compare the baseline with a variant using the current roster, Arcanist tiers 2 and 3, Automaton tier 2, and one temporary two-member faction. The variant uses the example effects in place of the generic +25% bonus. Show the category, qualifying partners, and recipients with a preparation preview. Keep equivalent scenarios fixed for available offers, enemies, marks, and starting HP.
+
+Use three short scenarios with six players, alternating which version they see first. Start with a two-Bastion opening, follow with three Arcanists where the player can adjust positions and see a partner fall, then compare the faction pair together and apart. Ask who will benefit, what could change it, and what the player would move or recruit for the next floor.
+
+The exploratory targets are at least four of six players predicting who benefits and explaining a lost link, and at least three of six changing a real recruitment or placement decision because of synergy. Record formation choices, retained HP, and first casualty across two floors to identify balance risks. Check diagonal reach, direct links, copies at tier 2, distinct species at tier 3, the loss and return of a link, and a faction shield granted only once. The proposal still awaits a playtest.

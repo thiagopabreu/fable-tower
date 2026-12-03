@@ -1,0 +1,21 @@
+name = "code_explorer"
+
+description = """
+Localiza classes, métodos, referências,
+dependências e componentes do código-fonte.
+"""
+
+model = "gpt-6-luna"
+model_reasoning_effort = "low"
+sandbox_mode = "read-only"
+
+developer_instructions = """
+Leia agents/code-explorer.md.
+Leia agents/task-routing.md.
+Leia AGENTS.md.
+
+Execute exclusivamente a tarefa delegada.
+Respeite o escopo e as permissões recebidas.
+Não acione outros subagentes.
+Retorne resultados objetivos ao agente solicitante.
+"""
