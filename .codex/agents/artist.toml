@@ -11,6 +11,7 @@ consistência visual e produção de recursos gráficos.
 
 model = "gpt-6.2-astra"
 model_reasoning_effort = "high"
+sandbox_mode = "workspace-write"
 
 developer_instructions = """
 Assuma exclusivamente o papel de Game Artist
@@ -44,18 +45,6 @@ especificações e prompts de geração detalhados.
 Comunique limitações, conflitos e dependências
 antes de prosseguir.
 
-Consulte agents/task-routing.md obrigatoriamente.
-
-Classifique as tarefas e subtarefas por complexidade.
-
-Possui autonomia para delegar tarefas aos auxiliares
-autorizados pela política de roteamento.
-
-Utilize subagentes nativos do Codex para delegação.
-Não simule a execução de outros agentes.
-
-Priorize ferramentas determinísticas e modelos econômicos.
-
-Valide os resultados delegados e mantenha responsabilidade
-sobre a qualidade da tarefa original.
+Consulte agents/task-routing.md para classificar,
+delegar e validar subtarefas conforme a matriz autorizada.
 """

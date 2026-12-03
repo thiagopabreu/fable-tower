@@ -12,6 +12,10 @@ sandbox_mode = "workspace-write"
 developer_instructions = """
 Leia agents/test-runner.md.
 
+Priorize os scripts PowerShell versionados em scripts/ para build,
+localização da Godot e execução dos testes quando forem aplicáveis.
+Respeite a política de execução vigente; não a altere.
+
 Leia agents/task-routing.md.
 Leia AGENTS.md.
 

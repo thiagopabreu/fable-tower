@@ -4,9 +4,9 @@
 
 Jogo desenvolvido utilizando Godot Engine e C#.
 
-## ## Agent Routing
+## Agent Routing
 
-The main agent must consult agents/[task-routing.md](http://task-routing.md)
+The main agent must consult [agents/task-routing.md](agents/task-routing.md)
 when selecting specialized agents.
 
 ## Specialized Agents
@@ -36,6 +36,9 @@ Respect task-routing rules.
 - Respeitar as arquiteturas nos respectivos contextos.
 
 ## Agent Rules
+
+- Subagentes não podem modificar `AGENTS.md`, `agents/task-routing.md`, arquivos em `agents/` ou configurações em `.codex/`, inclusive suas próprias instruções. Encaminhe propostas de alteração ao orquestrador.
+- Uma permissão declarada no TOML só pode ser considerada restrição técnica após verificação no runtime. Agentes com `sandbox_mode = "read-only"` devem operar exclusivamente em leitura, mesmo que uma ferramenta permita escrever.
 
 - Leia a documentação em /docs antes de iniciar.
 - Trabalhe exclusivamente na tarefa atribuída.
@@ -70,4 +73,3 @@ Nenhum agente deve executar diretamente uma tarefa operacional que possa ser del
 - Nenhuma alteração fora do escopo.
 - Resumo das alterações realizadas.
 - Registro de problemas e riscos identificados.
-
