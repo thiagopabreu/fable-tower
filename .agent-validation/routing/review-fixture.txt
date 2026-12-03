@@ -1,0 +1,2 @@
+﻿expected: eligibleCount >= 2
+observed: eligibleCount > 2

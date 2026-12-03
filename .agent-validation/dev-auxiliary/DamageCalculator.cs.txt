@@ -1,0 +1,8 @@
+﻿public static class DamageCalculator
+{
+    public static int Calculate(int attack, int defense)
+    {
+        long damage = (long)attack - defense;
+        return damage < 1 ? 1 : damage > int.MaxValue ? int.MaxValue : (int)damage;
+    }
+}

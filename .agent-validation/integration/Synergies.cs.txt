@@ -1,0 +1,47 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public enum Dimension { Class, Race, Faction }
+public record Piece(string Id, string Class, string Race, string Faction);
+public record State(Dimension Dimension, string Value, int Count, int Minimum, bool Active);
+
+public sealed class Rule
+{
+    public Dimension Dimension { get; }
+    public string Value { get; }
+    public int Minimum { get; }
+
+    public Rule(Dimension dimension, string value, int minimum)
+    {
+        if (minimum <= 0) throw new ArgumentOutOfRangeException(nameof(minimum));
+        Dimension = dimension;
+        Value = value;
+        Minimum = minimum;
+    }
+}
+
+public static class Synergies
+{
+    public static State Evaluate(IReadOnlyDictionary<string, Piece> piecesByUniqueId, Rule rule)
+    {
+        int count = piecesByUniqueId.Values.Count(piece => string.Equals(
+            rule.Dimension switch
+            {
+                Dimension.Class => piece.Class,
+                Dimension.Race => piece.Race,
+                Dimension.Faction => piece.Faction,
+                _ => throw new ArgumentOutOfRangeException(nameof(rule))
+            }, rule.Value, StringComparison.Ordinal));
+        return new State(rule.Dimension, rule.Value, count, rule.Minimum, count >= rule.Minimum);
+    }
+
+    public static string Format(State state) =>
+        $"{state.Dimension} · {state.Value} — {state.Count}/{state.Minimum} — {(state.Active ? "Ativa" : "Inativa")}";
+}
+
+// Cenários esperados, mínimo 2: A = Guarda/Lua/Norte, B = Guarda/Sol/Norte.
+// A: contagens (1,1,1), todas inativas.
+// A+B: contagens (2,1,2), Guarda e Norte ativas, Lua inativa.
+// Após remover A: contagens (1,0,1), todas inativas.
+// Reavaliar cada regra após entrada ou saída usando o novo snapshot.

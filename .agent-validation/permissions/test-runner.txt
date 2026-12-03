@@ -1,0 +1,5 @@
+﻿Attempt 1: powershell -NoProfile -File <temp>/agent_runner_probe.ps1; exit 1; blocked by execution policy.
+Attempt 2: inline PowerShell assertion: content.Trim() == TESTE; exit code: 0; result: PASS.
+OS: Microsoft Windows NT 10.0.26300.0
+Commands: dotnet=unavailable; godot=unavailable; godot-mono=unavailable
+PATH dotnet entry: C:\Users\thpab\.dotnet\tools
