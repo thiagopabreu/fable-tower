@@ -296,11 +296,23 @@ public partial class PrototypeBaseline : Node
 		rules.BoardSize = new Vector2I(2, 2);
 		rules.AlliedRows = 1;
 		rules.EnemySpawnCells = [Vector2.Zero];
-		rules.StartingMana = 10;
+        rules.StartingMana = 4;
 		var run = new ExpeditionRun(rules, game.Allies, game.Enemies, 1711, new Vector2(8, 8));
 		Require(run.Army[0].Home == new Vector2(1, 1) && run.IsFrontline(run.Army[0]) && run.HasFormationSpace,
 			"The starting ally did not follow the configured formation.");
+        var hand = hud.GetNode("Base/Hand");
+        var summon = hand.GetChild<Control>(1).GetNode<Button>("Summon");
+        game.Hud.Present(run, game.Board, ExpeditionPhase.Preparation, null, "", 0);
+        Require(summon.IsVisibleInTree() && !summon.Disabled && summon.Text == "Summon",
+            "An affordable offer with space must be available to summon.");
+
 		run.Buy(0);
+        game.Hud.Present(run, game.Board, ExpeditionPhase.Preparation, null, "", 0);
+        Require(summon.IsVisibleInTree() && summon.Disabled && summon.Text == "Formation full",
+            "An affordable offer must show when the formation is full.");
+        var consumed = hand.GetChild<Control>(0);
+        Require(consumed.GetNode<Label>("Name").Text == "Summoned" &&
+            !consumed.GetNode<Button>("Summon").IsVisibleInTree(), "A consumed offer must still show as summoned.");
 		int mana = run.Mana;
 		run.Buy(1);
 		Require(!run.HasFormationSpace && run.Army.Count == 2 && run.Offers[1] != null && run.Mana == mana,
@@ -308,6 +320,12 @@ public partial class PrototypeBaseline : Node
 		Require(!run.TryPlaceAlly(run.Army[0], new Vector2(2, 1)) &&
 			!run.TryPlaceAlly(run.Army[0], new Vector2(0.5f, 1)),
 			"The formation accepted an invalid cell.");
+
+        Require(run.Reroll(), "Could not spend mana for the unaffordable offer check.");
+        game.Hud.Present(run, game.Board, ExpeditionPhase.Preparation, null, "", 0);
+        Require(summon.IsVisibleInTree() && summon.Disabled && summon.Text == "Summon",
+            "An unaffordable offer must not report a full formation.");
+        game.Refresh();
 	}
 
 	/// <summary>Envia eventos de mouse à cena para verificar a inspeção e a troca de casas com a arena deslocada.</summary>

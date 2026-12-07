@@ -109,9 +109,9 @@ public partial class ExpeditionHud : Control
             card.Visible = slot < count;
             if (!card.Visible) continue;
             var offer = run.Offers[page * PageSize + slot];
+            bool canAfford = offer != null && run.Mana >= offer.Definition.ManaCost;
             card.Present(offer, offer == null ? null : board.Portrait(offer.Definition),
-                offer == null ? "" : run.MarkNames[offer.Mark],
-                offer != null && run.Mana >= offer.Definition.ManaCost && run.HasFormationSpace);
+                offer == null ? "" : run.MarkNames[offer.Mark], canAfford, run.HasFormationSpace);
         }
     }
 

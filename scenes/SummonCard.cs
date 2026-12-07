@@ -33,7 +33,7 @@ public partial class SummonCard : Control
     private void RequestSummon() => EmitSignal(SignalName.SummonRequested, GetIndex());
 
     /// <summary>Atualiza retrato, custo e disponibilidade. Inicia o brilho quando uma nova oferta marcada ocupa a carta.</summary>
-    public void Present(CreatureState card, Texture2D texture, string markName, bool available)
+    public void Present(CreatureState card, Texture2D texture, string markName, bool canAfford, bool hasFormationSpace)
     {
         bool changed = card != previous;
         previous = card;
@@ -56,7 +56,8 @@ public partial class SummonCard : Control
         cost.Text = $"◆ {species.ManaCost}";
         trait.Text = card.Mark != 0 ? "✦ " + markName : species.Race;
         trait.AddThemeColorOverride("font_color", edge.Lightened(0.35f));
-        summon.Disabled = !available;
+        summon.Disabled = !canAfford || !hasFormationSpace;
+        summon.Text = canAfford && !hasFormationSpace ? "Formation full" : "Summon";
         if (card.Mark == 0 || !changed) return;
         var material = (ShaderMaterial)glow.Material;
         material.SetShaderParameter("progress", 0f);
