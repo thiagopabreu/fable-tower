@@ -231,6 +231,7 @@ query IssueRequests($owner:String!,$repo:String!,$cursor:String) {
 }
 '@
     $vars = @{ owner = $script:Config.Owner; repo = $script:Config.Repository; cursor = $null }
+    $seenCursors = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $keyPattern = '(?m)^<!-- fable-tower-request:' + [regex]::Escape($RequestId) + ':([0-9a-f]{64}) -->\r?$'
     $found = $null
     do {
@@ -247,7 +248,7 @@ query IssueRequests($owner:String!,$repo:String!,$cursor:String) {
                 $found = $issue
             }
         }
-        $vars.cursor = Get-NextCursor $page $vars.cursor 'issue request lookup'
+        $vars.cursor = Get-NextCursor $page $seenCursors 'issue request lookup'
     } while ($vars.cursor)
     return $found
 }
@@ -310,11 +311,13 @@ mutation CreateTaskIssue($input:CreateIssueInput!) {
 }
 
 function Get-ContractSection([string] $Body, [string] $Name) {
-    $pattern = '(?m)^##[ \t]+' + [regex]::Escape($Name) + '[ \t]*\r?$'
+    $headingStart = '(?m)^ {0,3}'
+    $pattern = $headingStart + '##[ \t]+' + [regex]::Escape($Name) + '(?:[ \t]+#+)?[ \t]*\r?$'
     $headers = [regex]::Matches($Body, $pattern)
     if ($headers.Count -ne 1) { return $null }
     $tail = $Body.Substring($headers[0].Index + $headers[0].Length)
-    return ($tail -split '(?m)^#{1,2}[ \t]+', 2)[0].Trim()
+    $nextHeading = $headingStart + '#{1,2}(?:[ \t]+|(?=\r?$))'
+    return ($tail -split $nextHeading, 2)[0].Trim()
 }
 
 $script:TaskTemplatePlaceholders = @(
@@ -353,11 +356,17 @@ function Get-Eligibility($Task, $TasksByNumber) {
             $reasons.Add("$($field.ToLowerInvariant())_missing_or_invalid")
         }
     }
+    if ($Task.fields.Complexity -cin @('M', 'L', 'XL') -or $Task.fields.Risk -cin @('Medium', 'High')) {
+        $reasons.Add('human_approval_required_by_policy')
+    }
     if (-not [string]::IsNullOrEmpty($Task.fields['Execution ID'])) { $reasons.Add('execution_id_present') }
 
-    $body = $Task.body -replace '(?s)<!--.*?(?:-->|\z)', ''
-    # Exclude examples in fenced code from the machine-readable contract.
-    $body = $body -replace '(?ms)^[ ]{0,3}(```+|~~~+)[^\r\n]*\r?\n.*?(?:^[ ]{0,3}\1[ \t]*\r?$|\z)', ''
+    # Match comments and code fences in source order so neither can consume the other.
+    $ignoredMarkdown = '(?ms)<!--.*?(?:-->|\z)|^ {0,3}(?<fence>(?<marker>[`~])\k<marker>{2,})[^\r\n]*\r?\n.*?(?:^ {0,3}\k<fence>\k<marker>*[ \t]*\r?$|\z)'
+    $body = [regex]::Replace($Task.body, $ignoredMarkdown, {
+        param($match)
+        $match.Value -replace '[^\r\n]', ''
+    })
     $required = [ordered]@{
         'Objetivo' = 'objective'
         'Contexto' = 'context'
@@ -415,6 +424,13 @@ function Get-Eligibility($Task, $TasksByNumber) {
         if ($number -eq $Task.number -or -not $dependency -or $dependency.state -cne 'CLOSED' -or
             $dependency.stateReason -cne 'COMPLETED' -or $dependency.fields.Status -cne 'Done') {
             $reasons.Add("dependency_incomplete_or_unknown:$number")
+            continue
+        }
+        $closingPullRequests = @($dependency.linkedPullRequests | Where-Object { $null -ne $_ })
+        if ($closingPullRequests.Count -gt 0 -and -not ($closingPullRequests | Where-Object {
+            $_.state -ceq 'MERGED' -and $_.merged -eq $true
+        })) {
+            $reasons.Add("dependency_integration_unconfirmed:$number")
         }
     }
     return ,$reasons.ToArray()
@@ -436,12 +452,13 @@ function Get-EligibleProjectTasks($Tasks) {
         else { $excluded.Add(@{ number = $task.number; url = $task.url; reasons = $reasons }) }
     }
     $priorities = @{ P0 = 0; P1 = 1; P2 = 2; P3 = 3 }
+    $issueNumber = @{ Expression = { [int]$_.number } }
     $sorted = @($eligible | Sort-Object @{ Expression = {
         if ($_.fields.Priority -and $priorities.ContainsKey($_.fields.Priority)) {
             $priorities[$_.fields.Priority]
         } else { 4 }
-    } }, number)
-    return @{ items = $sorted; excluded = @($excluded | Sort-Object number); count = $sorted.Count }
+    } }, $issueNumber)
+    return @{ items = $sorted; excluded = @($excluded | Sort-Object $issueNumber); count = $sorted.Count }
 }
 
 function Read-IssueCreation($Parameters, $Fields) {

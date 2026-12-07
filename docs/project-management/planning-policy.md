@@ -9,6 +9,8 @@
 - Tornar cada tarefa pequena o bastante para ter um agente responsável, dependências visíveis e critérios verificáveis.
 - O Project Manager prepara e prioriza; o Orchestrator escolhe e coordena a execução; o Governor fiscaliza regras e permissões; o Product Owner/Game Director decide objetivos estratégicos e mudanças de escopo.
 
+As regras de capacidade e WIP ficam em [Política Kanban](kanban-policy.md); os critérios de escalonamento ficam em [Política de aprovação](approval-policy.md).
+
 ## Preparação e priorização
 
 Uma tarefa entra em **Ready** somente quando seu objetivo, escopo, entregáveis, critérios de aceitação, validação, restrições e dependências estão definidos; o agente, a autonomia e os demais metadados obrigatórios estão preenchidos; e não há decisão ou impedimento pendente que inviabilize o início.
@@ -29,6 +31,8 @@ Prioridade P0–P3 deve refletir impacto e urgência relativos no contexto do pr
 
 O Project Manager não implementa funcionalidades, altera código ou assets do jogo, realiza merge nem modifica regras de outros agentes. Instruções de agentes descrevem responsabilidades; não constituem, por si, controles técnicos de segurança.
 
+> **Estado do Governor:** o inventário local não contém perfil, configuração ou definição operacional do Governor. O papel descrito nesta política é somente uma fronteira de responsabilidade solicitada; não indica um agente ativo nem um controle técnico. Nenhuma definição do Governor foi criada ou alterada nesta etapa.
+
 ## Elegibilidade para seleção automática
 
 Uma tarefa só pode ser indicada como elegível quando todos os itens abaixo forem verdadeiros:
@@ -37,7 +41,7 @@ Uma tarefa só pode ser indicada como elegível quando todos os itens abaixo for
 2. Autonomy `Autonomous`.
 3. Agent definido.
 4. Critérios de aceitação presentes e verificáveis no corpo da issue.
-5. Dependências identificadas e concluídas: Status `Done`, issue fechada com motivo `COMPLETED`. Uma dependência arquivada ainda pode satisfazer essa condição.
+5. Dependências identificadas e concluídas conforme o [contrato de tarefas](task-contract.md): Status `Done`, issue fechada com motivo `COMPLETED` e merge confirmado se houver PRs de fechamento vinculados.
 6. Execution ID vazio, indicando ausência de reserva registrada.
 7. Nenhum bloqueio identificado; status `Blocked` ou bloqueio explícito impede seleção.
 8. Os dados obrigatórios podem ser lidos e interpretados sem ambiguidade.

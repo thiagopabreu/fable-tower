@@ -10,13 +10,15 @@ O Project vinculado ao repositório é a fonte oficial do planejamento operacion
 - Project ID observado: `PVT_kwHOAtdYOM4Bu9BT`
 - URL: <https://github.com/users/thiagopabreu/projects/1>
 
-Os scripts em `tools/github/` usam GitHub CLI (`gh`), retornam JSON e devem descobrir IDs de campos e opções pelo nome. Não recriar campos. Não gravar tokens, imprimir credenciais, nem aceitar owner/repositório/projeto fora da configuração autorizada. Operações de escrita devem oferecer `-DryRun` e, nesta fase de preparação, não executar escrita remota.
+Os scripts em `tools/github/` usam GitHub CLI (`gh`), retornam JSON e descobrem IDs de campos e opções pelo nome. Não recriam campos nem armazenam/imprimem credenciais, e recusam owner, repositório ou projeto fora da configuração autorizada. Escritas são dry-run por padrão; `-Apply` executa a mutação remota, mas não substitui autorização de escopo. Nesta etapa, somente o teste temporário explicitamente autorizado deve ser escrito no GitHub.
 
 ## Operações da camada
 
 A camada determinística oferece validação de autenticação/configuração/acesso e campos; consulta paginada do Project; consulta de uma tarefa; criação de issue e adição ao Project; atualização de campos; e consulta de tarefas elegíveis. Cada falha do `gh` deve ser verificada e devolvida como erro estruturado, preservando código de saída e contexto sem segredo.
 
-Para cada criação, use uma RequestId UUID estável e um marcador/hash no corpo, pesquisado em todas as issues paginadas. A chave cobre título, corpo, relações nativas e campos iniciais. Se a criação foi ambígua, repita a mesma RequestId para reconciliar a issue existente; um recibo local vazio em `.agent-validation/` impede uma segunda criação se o resultado ainda não puder ser reconciliado. A issue encontrada pode ser anexada ao Project se necessário. Se issue e item já existirem no Project, `Create` é no-op e não reaplica campos. Use `Update` para alterar valores ou reparar campos depois de falha parcial. RequestId não coordena escritores concorrentes entre worktrees ou máquinas.
+Para cada criação, use uma RequestId UUID estável e um marcador/hash no corpo, pesquisado em todas as issues paginadas. A chave cobre título, corpo, relações nativas e campos iniciais. Se a criação foi ambígua, repita a mesma RequestId para reconciliar a issue existente; um recibo local vazio em `.agent-validation/` impede uma segunda criação se o resultado ainda não puder ser reconciliado. A issue encontrada pode ser anexada ao Project se necessário. Se issue e item já existirem no Project, `Create` é no-op e não reaplica campos. Use `Update` para alterar valores ou reparar campos depois de falha parcial. RequestId não serializa escritores concorrentes, mesmo no mesmo worktree; chamadas simultâneas com a mesma chave devem ser evitadas. Também não coordena worktrees ou máquinas. A serialização/reserva distribuída fica para etapa futura.
+
+`Update` altera campos válidos, mas não aplica por conta própria a tabela de transições, aprovações ou limites WIP. O responsável deve conferir a política de [fluxo](workflow.md) e [Kanban](kanban-policy.md) antes de cada mudança de Status. A consulta `Eligible` não verifica WIP e não despacha tarefas. As [recomendações sobre automações do Project](workflow.md#automações-do-github-projects) cobrem conflitos entre Status e estado da issue.
 
 ## Elegibilidade
 
@@ -37,6 +39,8 @@ A identidade autenticada do CLI é a do usuário local. Os scripts não armazena
 ## Pendências de integração
 
 Antes de habilitar execução autônoma contínua, definir e implementar separadamente: scheduler, reserva distribuída atômica, expiração/recuperação de reserva, e Agentic Loop com limites de tentativas, revalidação, auditoria e tratamento de falhas parciais. Esses componentes não fazem parte da camada de consulta nesta etapa.
+
+Resultados da validação controlada estão registrados em [evidências da integração](validation-evidence.md).
 
 Opções de seleção registradas no Project:
 

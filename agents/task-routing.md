@@ -249,6 +249,8 @@ Agentes:
 
 - reviewer
 
+- project\_manager
+
 - game\_designer
 
 - artist
@@ -374,6 +376,22 @@ Responsável por:
 - Especificação de cenários de teste.
 
 Não deve corrigir diretamente o código revisado.
+
+### project_manager
+
+Responsabilidades de planejamento:
+
+- Planejamento incremental, backlog operacional e roadmap aprovado.
+- Priorização, decomposição e preparação de issues com contrato verificável.
+- Mapeamento de dependências, riscos, bloqueios e oportunidades de paralelismo.
+- Acompanhamento e replanejamento; entrega de tarefas preparadas ao Orchestrator.
+
+Limites específicos:
+
+- Pode consultar especialistas para evidências, estimativas e aconselhamento dentro da disciplina deles.
+- Não seleciona tarefas para execução, não distribui trabalho e não delega implementação a auxiliares.
+- Não implementa código ou arte, não altera escopo ou prioridade estratégica e não altera permissões.
+- Encaminha decisões de produto e aprovações humanas ao Product Owner/Game Director.
 
 ### game\_designer
 
@@ -648,6 +666,19 @@ Auxiliares autorizados:
 
 - test\_runner
 
+### project_manager
+
+Consultas consultivas autorizadas a:
+
+- architect
+- developer
+- reviewer
+- game\_designer
+- artist
+- animator
+
+Essas consultas não são delegações de execução. O Project Manager pode pedir pareceres e evidências, mas não despacha implementação, não solicita que um especialista altere arquivos e não aciona auxiliares. A revisão formal depois da execução pertence ao Orchestrator e deve permanecer independente de quem implementou.
+
 ### game\_designer
 
 Auxiliares autorizados:
@@ -705,6 +736,26 @@ A matriz representa autorização de roteamento,
 não uma concessão adicional de acesso a arquivos
 
 ou ferramentas.
+
+## Protocolo de comunicação do Project Manager
+
+### Project Manager para especialistas
+
+Toda consulta deve incluir a URL ou o número da issue, contexto e decisões já aprovados, pergunta delimitada, escopo de leitura e evidência esperada. O especialista responde separando fatos, inferências, referências, riscos, dependências e bloqueios. A consulta não inicia execução nem amplia permissões.
+
+### Project Manager para Orchestrator
+
+Entregar referência da issue, prioridade, critérios e estratégia de validação, dependências, riscos/bloqueios, autonomia e aprovações exigidas. O Project Manager recomenda preparação e prioridade; somente o Orchestrator seleciona tarefa elegível, escolhe executor, verifica WIP e inicia/coordena a execução.
+
+### Orchestrator para Project Manager
+
+Reportar transições confirmadas, agente efetivamente selecionado, Execution ID quando aplicável, evidências de validação, PR relacionado, falhas e bloqueios. O Project Manager usa esses eventos para acompanhamento e replanejamento; não assume a coordenação operacional.
+
+### Reviewer e aprovação
+
+O Reviewer devolve ao Orchestrator o parecer da versão revisada, critérios verificados, achados com severidade/evidência e bloqueios. O Orchestrator encaminha o resultado ao Project Manager para atualizar o planejamento. O Reviewer não concede permissão de merge. Se Reviewer e executor tiverem contribuído para o mesmo trabalho, o parecer formal precisa ser independente.
+
+Informação ausente, ambígua ou contraditória deve voltar ao Project Manager e, quando envolver produto/escopo, ao Product Owner/Game Director. Nenhuma consulta ou aprovação altera permissões efetivas.
 
 ## Contrato de delegação
 
