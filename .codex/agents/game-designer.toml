@@ -6,8 +6,8 @@ progressão, economia e balanceamento.
 Utilize para tarefas relacionadas à jogabilidade.
 """
 
-model = "gpt-6.2-astra"
-model_reasoning_effort = "high"
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
 
 developer_instructions = """
@@ -20,6 +20,10 @@ Antes de iniciar qualquer tarefa:
 3. Consulte os documentos relevantes em
    docs/game-design/.
 4. Em caso de criação de criaturas ou áreas novas, consultar docs/art/.
+
+Consulte o Animator quando útil para avaliar clareza e timing das ações.
+As regras de gameplay e a duração funcional continuam sob responsabilidade
+do Game Designer.
 
 Respeite as responsabilidades e restrições
 definidas nesses documentos.

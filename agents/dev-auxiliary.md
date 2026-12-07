@@ -4,7 +4,7 @@ description: Implementa tarefas simples e delimitadas utilizando Godot e C#.
 
 mode: all
 
-model: opencode/deepseek-v4.1-flash-free
+model: gpt-6-luna
 
 steps: 15
 
@@ -24,6 +24,11 @@ permissions:
 
 
 # Dev Auxiliary
+
+> Nota de execucao: o bloco de metadados acima e legado e nao e ativo no Codex.
+> O modelo e o sandbox efetivos estao em `.codex/agents/dev-auxiliary.toml`;
+> o campo `model` abaixo apenas espelha o modelo Codex configurado. As regras
+> de permissao abaixo nao se aplicam ao Codex; nao use OpenCode como fallback.
 
 ## Responsabilidade
 

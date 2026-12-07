@@ -18,8 +18,12 @@ public sealed class ExpeditionRun
 	public IReadOnlyList<string> MarkDescriptions { get; }
 	public int Floor { get; private set; } = 1;
 	public int Mana { get; private set; }
+	public int CombatTicks { get; private set; }
+	public bool CombatStalemate { get; private set; }
 
 	private const double CombatStep = 1.0 / 60;
+	internal const int MaximumCombatTicks = 3600;
+	private const double MaximumMovementSpeed = 1 / CombatStep;
 	private readonly CombatSimulation combat;
 	private readonly RandomNumberGenerator random = new();
 	private readonly Dictionary<string, CreatureDefinition> catalog;
@@ -38,6 +42,8 @@ public sealed class ExpeditionRun
 		Rules = rules;
 		Enemies = enemies;
 		Layout = new BoardLayout(rules);
+		double movementSpeed = rules.MovementSpeed;
+		ValidateMovementSpeed(movementSpeed, Layout);
 		Seed = seed ?? Random.Shared.NextInt64();
 		random.Seed = unchecked((ulong)Seed);
 
@@ -65,11 +71,22 @@ public sealed class ExpeditionRun
 			$"+{Rules.AstralDamageBonus} base attack.",
 			FormattableString.Invariant($"Attack interval × {Rules.SwiftIntervalMultiplier:F2}.") });
 
-		combat = new CombatSimulation(Rules, Layout);
+		combat = new CombatSimulation(Rules, Layout, movementSpeed);
 		Mana = Rules.StartingMana;
 		var home = Layout.ClampToFormation(startingCell ?? new Vector2(1, Layout.FrontRow));
 		army.Add(CreateUnit(rules.StartingAllyId, home, false));
 		PrepareFloor();
+	}
+
+	private static void ValidateMovementSpeed(double speed, BoardLayout layout)
+	{
+		float furthestCoordinate = Math.Max(layout.Size.X, layout.Size.Y) - 1;
+		// O passo precisa cobrir a distância entre floats adjacentes no ponto de menor precisão da grade.
+		double minimumSpeed = (MathF.BitIncrement(furthestCoordinate) - furthestCoordinate) / CombatStep;
+		if (!double.IsFinite(speed) || speed < minimumSpeed || speed > MaximumMovementSpeed)
+			throw new ArgumentOutOfRangeException(nameof(GameRules.MovementSpeed), speed,
+				FormattableString.Invariant(
+					$"MovementSpeed must be finite and between {minimumSpeed:R} and {MaximumMovementSpeed:R} cells per second for a {layout.Size.X}x{layout.Size.Y} board."));
 	}
 
 	/// <summary>Valida referências únicas e atributos necessários para criar e simular as criaturas.</summary>
@@ -118,6 +135,8 @@ public sealed class ExpeditionRun
 	{
 		foes.Clear();
 		combatTime = 0;
+		CombatTicks = 0;
+		CombatStalemate = false;
 		var cells = Layout.EnemySpawnCells.ToList();
 		Shuffle(cells);
 		var available = enemySpecies.Where(species => species.FirstEncounterFloor <= Floor).ToArray();
@@ -222,6 +241,12 @@ public sealed class ExpeditionRun
 				return true;
 			combatTime -= CombatStep;
 			combat.Tick(CombatStep, army, foes, traces);
+			CombatTicks++;
+			if (CombatTicks >= MaximumCombatTicks && army.Any(unit => unit.IsAlive) && foes.Any(unit => unit.IsAlive))
+			{
+				CombatStalemate = true;
+				return true;
+			}
 		}
 		return !army.Any(unit => unit.IsAlive) || !foes.Any(unit => unit.IsAlive);
 	}

@@ -106,11 +106,72 @@ Exemplos:
 
 - Organizar arquivos.
 
-Executor: subagente auxiliar nativo do Codex.
+Executor: subagente auxiliar nativo do Codex, exceto
+
+exploração de código, que utiliza prioritariamente o
+
+Code Explorer local descrito abaixo.
 
 Utilizar o modelo econômico e o nível de raciocínio
 
-configurados no respectivo arquivo TOML.
+configurados no respectivo arquivo TOML para os
+
+subagentes nativos.
+
+### Code Explorer local
+
+Para exploração de código LEVEL 1, executar primeiro
+
+as buscas determinísticas LEVEL 0. Quando for necessário
+
+consolidar classes, métodos, referências e dependências,
+
+os especialistas autorizados pela matriz podem chamar
+
+`scripts/ai/Invoke-CodeExplorer.ps1`. O executor usa
+
+Ollama local, tem somente operações controladas de busca
+
+e leitura e retorna JSON com evidências verificáveis.
+
+Contrato de invocação, a partir da raiz do repositório:
+
+```powershell
+$result = .\scripts\ai\Invoke-CodeExplorer.ps1 `
+  -Objective 'Localizar ExpeditionRun e seus métodos de compra' `
+  -Scope 'expedition e combat' `
+  -AuthorizedPaths @('expedition', 'combat') `
+  -AcceptanceCriteria @('Informar caminhos e linhas', 'Identificar dependências') `
+  -TimeoutSeconds 120 | ConvertFrom-Json
+```
+
+`AuthorizedPaths` aceita somente arquivos ou diretórios
+
+relativos ao repositório, já permitidos para leitura ao
+
+agente solicitante. O agente deve limitar a lista ao escopo
+
+recebido e conferir `status`, `evidence`, `limitations` e
+
+os caminhos e linhas antes de usar o resultado. O script
+
+não concede acesso adicional nem contorna o sandbox do
+
+agente solicitante. Não usar o executor para mudar regras
+
+de agentes, arquivos ou permissões.
+
+O Code Explorer nativo do Codex continua disponível
+
+somente como fallback, após autorização explícita do
+
+autor para a tarefa específica. Não realizar fallback
+
+automático se o Ollama estiver indisponível ou o resultado
+
+local for insuficiente. A matriz de delegação abaixo
+
+continua aplicável.
 
 ### LEVEL 2 - Complex
 
@@ -191,6 +252,8 @@ Agentes:
 - game\_designer
 
 - artist
+
+- animator
 
 Responsáveis por tarefas complexas dentro de suas
 
@@ -345,6 +408,85 @@ Responsável por:
 - UI/UX.
 
 - Consistência visual.
+
+- Pode consultar o Animator em qualquer etapa da produção
+
+  de personagens, sprites e animações.
+
+### animator
+
+Responsável por:
+
+- Direção de animações 2D e pixel art.
+
+- Pesquisa de referências de movimentos e animações.
+
+- Aplicação dos 12 princípios da animação.
+
+- Coreografia de combate.
+
+- Anatomia, postura, equilíbrio e transferência de peso.
+
+- Timing, spacing, ritmo, keyframes e poses intermediárias.
+
+- Trajetória de membros, armas e equipamentos.
+
+- Planejamento top-down em múltiplas direções.
+
+- Prompts detalhados por frame ou spritesheet.
+
+- Avaliação de fluidez, continuidade, impacto e legibilidade.
+
+- Diagnóstico de animações existentes.
+
+- Reutilização de movimentos e coreografias.
+
+- Otimização do custo de produção.
+
+Princípios de referência permanente:
+
+1. Squash and Stretch (comprimir e esticar).
+2. Anticipation (antecipação).
+3. Staging (encenação e clareza da ação).
+4. Straight Ahead Action and Pose to Pose (animação direta e pose a pose).
+5. Follow Through and Overlapping Action (continuidade e sobreposição).
+6. Slow In and Slow Out (aceleração e desaceleração).
+7. Arcs (arcos).
+8. Secondary Action (ação secundária).
+9. Timing (tempo).
+10. Exaggeration (exagero).
+11. Solid Drawing (desenho com volume e consistência).
+12. Appeal (apelo visual).
+
+Respeita a identidade visual estabelecida pelo Artist,
+
+as regras de gameplay estabelecidas pelo Game Designer
+
+e os contratos técnicos aprovados pelo Architect. Atua
+
+sob demanda; sua participação não é obrigatória em tarefas
+
+artísticas. Não estabelece pipelines ou sequências fixas.
+
+Colaboração entre especialistas:
+
+- Pode ser acionado diretamente pelo orquestrador ou por
+
+  qualquer especialista principal quando sua competência
+
+  for necessária.
+
+- Pode solicitar apoio pontual de outros especialistas
+
+  conforme a matriz de relações de colaboração.
+
+- A colaboração é entre pares, não cria subordinação
+
+  permanente e não transfere permissões.
+
+- Não pode iniciar delegações circulares, recursivas ou
+
+  que ampliem permissões.
 
 ## Catálogo de agentes auxiliares
 
@@ -526,6 +668,34 @@ Auxiliares autorizados:
 
 - documentation\_writer
 
+### animator
+
+Auxiliares autorizados:
+
+- web\_researcher
+
+- documentation\_writer
+
+Especialistas consultáveis para apoio pontual:
+
+- architect
+
+- developer
+
+- reviewer
+
+- game\_designer
+
+- artist
+
+Relações de colaboração não alteram a profundidade
+
+máxima, não ampliam permissões e não estabelecem
+
+subordinação. Não são permitidas delegações circulares,
+
+recursivas ou que ampliem o escopo autorizado.
+
 ### Auxiliares
 
 Não possuem autorização para delegar tarefas.
@@ -572,7 +742,9 @@ insuficiente para executar a tarefa com segurança.
 
 - Delegar tarefas complexas aos especialistas.
 
-- Utilizar exclusivamente subagentes nativos do Codex.
+- Utilizar subagentes nativos do Codex, exceto o Code
+
+  Explorer local autorizado nesta política.
 
 - Respeitar a matriz de delegação.
 

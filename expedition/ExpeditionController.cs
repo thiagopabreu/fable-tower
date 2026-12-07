@@ -102,6 +102,16 @@ public partial class ExpeditionController : Control
 		bool finished = Run.AdvanceCombat(delta);
 		Hud.UpdateCombat(Inspected);
 		if (!finished) return;
+		if (Run.CombatStalemate)
+		{
+			Board.Interaction.ClearDrag();
+			Inspected = null;
+			losses = 0;
+			Phase = ExpeditionPhase.Stalemate;
+			note = "Combat reached its 3,600-tick limit. Restart the expedition to try again.";
+			Refresh();
+			return;
+		}
 		bool survivors = Run.Army.Any(unit => unit.IsAlive);
 		losses = Run.Settle();
 		Board.Interaction.ClearDrag();
@@ -146,6 +156,9 @@ public partial class ExpeditionController : Control
 	public void Restart()
 	{
 		BeginRun();
+		Board.Ascent = 0;
+		Board.ArrivalShade = 0;
+		Board.UpdateFloor();
 		Board.Interaction.ClearDrag();
 		Inspected = null;
 		Phase = ExpeditionPhase.Preparation;

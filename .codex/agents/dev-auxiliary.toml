@@ -5,7 +5,7 @@ Implementa alterações simples e pontuais
 em código C# e testes automatizados.
 """
 
-model = "gpt-6.1-terra"
+model = "gpt-6-luna"
 model_reasoning_effort = "low"
 sandbox_mode = "workspace-write"
 

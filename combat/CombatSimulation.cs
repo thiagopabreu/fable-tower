@@ -1,6 +1,6 @@
 using Godot;
 
-internal sealed class CombatSimulation(GameRules rules, BoardLayout layout)
+internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, double movementSpeed)
 {
 	private static readonly Vector2[] Directions = [Vector2.Up, Vector2.Left, Vector2.Right, Vector2.Down];
 	private readonly HashSet<Vector2> occupied = [];
@@ -127,7 +127,7 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout)
 
 		if (unit.IsMoving)
 		{
-			unit.Position = unit.Position.MoveToward(unit.Destination, (float)(dt * rules.MovementSpeed));
+			unit.Position = unit.Position.MoveToward(unit.Destination, (float)(dt * movementSpeed));
 			if (unit.Position == unit.Destination)
 			{
 				occupied.Remove(unit.StepOrigin);

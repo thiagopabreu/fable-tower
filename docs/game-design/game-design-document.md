@@ -124,6 +124,8 @@ Use this outline for pre-production concepts, whether refining a prototype speci
 
 The prototype roster gives the first concepts a functional reference. New roster entries, availability, and numerical tuning await design review. [Current combat and synergy rules](mechanics.md#synergy-and-frontline-defense) · [Deferred synergy proposal](design-decisions.md#piece-synergy-system) · [Art direction](../art/ART_DIRECTION.md) · [Visual standards](../art/VISUAL_STANDARDS.md)
 
+The first new concept under review is the [Recruta da Torre](creature-concepts/recruta-da-torre.md), a level 1 Human Warrior. Its proposed rules and visual study are recorded separately from the playable prototype.
+
 ## Encounter progression
 
 The run shuffles four authored enemy spawn cells and fills as many as the floor requires. Regular enemies are picked independently from species eligible for that floor, so duplicates can appear. The Bell Guardian occupies the first enemy slot on floor 10, with three regular enemies filling the other slots.

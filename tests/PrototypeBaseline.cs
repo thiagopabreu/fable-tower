@@ -34,8 +34,9 @@ public partial class PrototypeBaseline : Node
 			CheckDeterministicCombat();
 			CheckReorderedCatalog();
 			CheckBoardConfiguration();
+			CheckMovementSpeed();
 			await CheckPointerInput();
-			GD.Print("PASS: shop, synergies, HUD, progression, restart, combat grid, catalog, replay and pointer input.");
+			GD.Print("PASS: shop, synergies, HUD, progression, restart, combat grid, catalog, replay, movement speed and pointer input.");
 			GetTree().Quit();
 		}
 		catch (Exception error)
@@ -278,7 +279,7 @@ public partial class PrototypeBaseline : Node
 		var boss = run.CreateUnit(bossId, new Vector2(0, 1), true);
 		var primary = run.CreateUnit(run.Rules.StartingAllyId, new Vector2(0, 2), false);
 		var secondary = run.CreateUnit(run.Rules.StartingAllyId, new Vector2(3, 3), false);
-		var combat = new CombatSimulation(run.Rules, run.Layout);
+		var combat = new CombatSimulation(run.Rules, run.Layout, run.Rules.MovementSpeed);
 		List<AttackTrace> traces = [];
 		for (int hit = 1; hit <= boss.Definition.BellStrikeInterval; hit++)
 		{
@@ -326,6 +327,55 @@ public partial class PrototypeBaseline : Node
         Require(summon.IsVisibleInTree() && summon.Disabled && summon.Text == "Summon",
             "An unaffordable offer must not report a full formation.");
         game.Refresh();
+	}
+
+	/// <summary>Confere os limites do movimento e a precisão do primeiro passo antes de atingir o alcance.</summary>
+	private void CheckMovementSpeed()
+	{
+		var rules = (GameRules)game.Rules.Duplicate();
+		rules.EnemySpawnCells = [new Vector2(1, 0)];
+		const double minimumForFourCells = 60.0 / (1 << 22);
+		const double minimumForEightCells = 60.0 / (1 << 21);
+
+		ExpeditionRun AtSpeed(double speed)
+		{
+			rules.MovementSpeed = speed;
+			return new ExpeditionRun(rules, game.Allies, game.Enemies, 1711);
+		}
+
+		void RequireRejected(double speed)
+		{
+			try
+			{
+				AtSpeed(speed);
+			}
+			catch (ArgumentOutOfRangeException error) when (error.ParamName == nameof(GameRules.MovementSpeed))
+			{
+				return;
+			}
+			throw new InvalidOperationException($"The run accepted unsupported movement speed {speed}.");
+		}
+
+		foreach (double speed in new[] { 0, -1, double.NaN, double.PositiveInfinity,
+			double.NegativeInfinity, Math.BitDecrement(minimumForFourCells), Math.BitIncrement(60d) })
+			RequireRejected(speed);
+
+		var minimumSpeedRun = AtSpeed(minimumForFourCells);
+		var maximumSpeedRun = AtSpeed(60);
+		// Uma edição no Resource não substitui a velocidade validada dessas expedições.
+		rules.MovementSpeed = 0;
+		minimumSpeedRun.AdvanceCombat(1.0 / 60);
+		maximumSpeedRun.AdvanceCombat(1.0 / 60);
+		Require(minimumSpeedRun.Army[0].Position.Y < 2, "Minimum movement speed did not yield a representable step.");
+		Require(maximumSpeedRun.Army[0].Position == new Vector2(1, 1), "Maximum movement speed did not reach the next cell.");
+
+		rules.BoardSize = new Vector2I(8, 4);
+		rules.EnemySpawnCells = [new Vector2(7, 1)];
+		RequireRejected(minimumForFourCells);
+		var wideBoardRun = AtSpeed(minimumForEightCells);
+		wideBoardRun.AdvanceCombat(1.0 / 60);
+		Require(wideBoardRun.Foes[0].Position == new Vector2(MathF.BitDecrement(7), 1),
+			"Minimum movement speed did not advance the enemy by one representable step from the edge.");
 	}
 
 	/// <summary>Envia eventos de mouse à cena para verificar a inspeção e a troca de casas com a arena deslocada.</summary>

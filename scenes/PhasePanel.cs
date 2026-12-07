@@ -40,15 +40,23 @@ public partial class PhasePanel : Control
             ExpeditionPhase.Ascent => $"Ascending to floor {run.Floor + 1:D2}",
             ExpeditionPhase.Reward => "Floor cleared",
             ExpeditionPhase.Victory => "The tower is yours",
+            ExpeditionPhase.Stalemate => "Combat stalled",
             _ => "Your formation fell"
         };
-        summary.Text = $"{run.Army.Count} survivors   ·   {losses} casualties";
+        summary.Text = phase == ExpeditionPhase.Stalemate
+            ? $"No winner   ·   {run.CombatTicks:N0} ticks"
+            : $"{run.Army.Count} survivors   ·   {losses} casualties";
         liftSummary.Visible = lift;
         summary.Visible = !lift;
         detail.Visible = reward;
         detail.Text = $"Ascending grants +{run.Rules.ManaPerFloor} mana. Survivors keep their remaining health.\nChoose your reward.";
         ending.Visible = !reward && !lift;
-        ending.Text = phase == ExpeditionPhase.Victory ? "The bell fell silent on the final floor." : $"Your expedition ended on floor {run.Floor}.";
+        ending.Text = phase switch
+        {
+            ExpeditionPhase.Victory => "The bell fell silent on the final floor.",
+            ExpeditionPhase.Stalemate => "Neither side prevailed. Restart the expedition from floor 1.",
+            _ => $"Your expedition ended on floor {run.Floor}."
+        };
         progress.Visible = lift;
         if (lift) progress.Value = 0;
         discover.Visible = reward && run.UndiscoveredCount > 0;

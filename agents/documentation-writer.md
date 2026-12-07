@@ -4,7 +4,7 @@ description: Cria e atualiza documentação técnica e consolida relatórios.
 
 mode: all
 
-model: opencode/mimo-v2.6-flash-free
+model: gpt-6-luna
 
 steps: 10
 
@@ -24,6 +24,11 @@ permissions:
 
 
 # Documentation Writer
+
+> Nota de execucao: o bloco de metadados acima e legado e nao e ativo no Codex.
+> O modelo e o sandbox efetivos estao em `.codex/agents/documentation-writer.toml`;
+> o campo `model` abaixo apenas espelha o modelo Codex configurado. As regras
+> de permissao abaixo nao se aplicam ao Codex; nao use OpenCode como fallback.
 
 ## Responsabilidade
 

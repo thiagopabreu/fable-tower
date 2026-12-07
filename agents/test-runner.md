@@ -4,7 +4,7 @@ description: Executa compilações e testes autorizados e consolida resultados.
 
 mode: all
 
-model: opencode/nemotron-3.5-lightning-free
+model: gpt-6-luna
 
 steps: 8
 
@@ -24,6 +24,11 @@ permissions:
 
 
 # Test Runner
+
+> Nota de execucao: o bloco de metadados acima e legado e nao e ativo no Codex.
+> O modelo e o sandbox efetivos estao em `.codex/agents/test-runner.toml`;
+> o campo `model` abaixo apenas espelha o modelo Codex configurado. As regras
+> de permissao abaixo nao se aplicam ao Codex; nao use OpenCode como fallback.
 
 ## Responsabilidade
 

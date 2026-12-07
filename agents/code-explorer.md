@@ -4,7 +4,7 @@ description: Explora código e identifica classes, métodos, referências e depe
 
 mode: all
 
-model: opencode/deepseek-v4.1-flash-free
+model: gpt-6-luna
 
 steps: 12
 
@@ -22,6 +22,11 @@ permissions:
 
 
 # Code Explorer
+
+> Nota de execucao: o bloco de metadados acima e legado e nao e ativo no Codex.
+> O modelo e o sandbox efetivos estao em `.codex/agents/code-explorer.toml`;
+> o campo `model` abaixo apenas espelha o modelo Codex configurado. As regras
+> de permissao abaixo nao se aplicam ao Codex; nao use OpenCode como fallback.
 
 ## Responsabilidade
 
