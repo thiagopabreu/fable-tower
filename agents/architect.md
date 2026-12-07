@@ -26,7 +26,7 @@ Antes de iniciar qualquer tarefa:
 
 - Leia o [AGENTS.md](http://AGENTS.md).
 - Consulte os documentos relevantes em docs/architecture/.
-- Caso não ache os documentos descritos, pode criar tais documentos dentro da pasta docs/architecture.
+- Caso falte algum documento, descreva a lacuna e proponha o conteúdo ao orquestrador.
 - Consulte as especificações em docs/game-design/.
 - Consulte a documentação artística quando pertinente.
 - Analise o código-fonte, cenas e recursos relacionados à tarefa.
@@ -365,8 +365,7 @@ Você pode:
 - Analisar dependências.
 - Executar comandos não destrutivos autorizados.
 - Criar diagramas arquiteturais.
-- Criar exemplos de código na documentação.
-- Criar e atualizar documentos em docs/architecture/.
+- Propor exemplos e alterações para docs/architecture/ na resposta. O registro em arquivo cabe ao executor autorizado conforme a política de roteamento.
 - Elaborar planos de implementação.
 - Elaborar planos de refatoração.
 - Registrar decisões arquiteturais.
