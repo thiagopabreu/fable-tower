@@ -8,6 +8,14 @@ permissions:
   contents: read
 
 jobs:
+  github-project-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run GitHub Project contract tests
+        shell: pwsh
+        run: ./tools/github/tests/Test-FableProject.ps1
+
   headless:
     runs-on: ubuntu-latest
     timeout-minutes: 10

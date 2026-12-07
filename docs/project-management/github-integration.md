@@ -18,7 +18,22 @@ A camada determinística oferece validação de autenticação/configuração/ac
 
 Para cada criação, use uma RequestId UUID estável e um marcador/hash no corpo, pesquisado em todas as issues paginadas. A chave cobre título, corpo, relações nativas e campos iniciais. Se a criação foi ambígua, repita a mesma RequestId para reconciliar a issue existente; um recibo local vazio em `.agent-validation/` impede uma segunda criação se o resultado ainda não puder ser reconciliado. A issue encontrada pode ser anexada ao Project se necessário. Se issue e item já existirem no Project, `Create` é no-op e não reaplica campos. Use `Update` para alterar valores ou reparar campos depois de falha parcial. RequestId não serializa escritores concorrentes, mesmo no mesmo worktree; chamadas simultâneas com a mesma chave devem ser evitadas. Também não coordena worktrees ou máquinas. A serialização/reserva distribuída fica para etapa futura.
 
-`Update` altera campos válidos, mas não aplica por conta própria a tabela de transições, aprovações ou limites WIP. O responsável deve conferir a política de [fluxo](workflow.md) e [Kanban](kanban-policy.md) antes de cada mudança de Status. A consulta `Eligible` não verifica WIP e não despacha tarefas. As [recomendações sobre automações do Project](workflow.md#automações-do-github-projects) cobrem conflitos entre Status e estado da issue.
+`Update` valida o contrato ao definir `Ready` ou `Done` e ao editar metadados obrigatórios de um item que permanece em `Ready`. A tabela de transições, as aprovações e os limites WIP continuam sob conferência do responsável. O responsável deve conferir a política de [fluxo](workflow.md) e [Kanban](kanban-policy.md) antes de cada mudança de Status. A consulta `Eligible` não verifica WIP e não despacha tarefas. As [recomendações sobre automações do Project](workflow.md#automações-do-github-projects) cobrem conflitos entre Status e estado da issue.
+
+## Validação do contrato
+
+Use os [templates de issue](../../.github/ISSUE_TEMPLATE) para preencher as seções do [contrato de tarefas](task-contract.md) e guarde os metadados operacionais nos campos do Project. O [template de PR](../../.github/pull_request_template.md) reúne as evidências da entrega para a revisão.
+
+| Operação | Verificações determinísticas |
+| --- | --- |
+| `ValidateContract` | Lê o corpo de um arquivo Markdown local e valida as onze seções e os formatos de critérios e dependências, sem acessar o GitHub. |
+| `Create` | Confere o corpo antes de criar ou anexar a issue e confere os requisitos verificáveis de `Ready` ou `Done` quando solicitados. Repetir uma RequestId já associada ao Project continua sendo uma consulta sem alterações. |
+| `Update` | Confere o corpo e o estado resultante ao definir `Ready` ou `Done` e verifica o contrato ao alterar metadados obrigatórios de itens que permanecem em `Ready`. Retornos ao Backlog, cancelamentos e atualizações de rastreio continuam disponíveis para itens legados. |
+| `Eligible` | Reutiliza a validação de corpo e metadados. Exige autonomia para seleção automática e verifica bloqueios, aprovação, dependências concluídas, estado da issue e `Execution ID`. |
+
+Para `Ready`, o comando exige issue aberta, campos obrigatórios válidos e ausência de bloqueios no corpo. As dependências podem estar encadeadas. Para `Done`, exige critérios marcados, ausência de bloqueios e, quando há PRs de fechamento vinculados, pelo menos um merge confirmado. Se a issue já estiver fechada, seu motivo deve ser `COMPLETED`. A seleção de tarefas dependentes requer a issue fechada como `COMPLETED` e com Status `Done`.
+
+A [Definition of Ready e a Definition of Done](definitions-of-ready-and-done.md) incluem verificações operacionais como suficiência das evidências, aprovações exigidas e necessidade de integração sem PR de fechamento vinculado. Os comandos retornam os motivos das verificações determinísticas em JSON.
 
 ## Elegibilidade
 
@@ -65,6 +80,7 @@ Execute a partir da raiz do repositorio. Os exemplos de escrita permanecem em si
 ```powershell
 $tool = '.\tools\github\Invoke-FableProject.ps1'
 & $tool -Operation Validate
+& $tool -Operation ValidateContract -BodyFile '.\task.md'
 & $tool -Operation List
 & $tool -Operation Get -IssueNumber 42
 & $tool -Operation Eligible

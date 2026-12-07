@@ -1,4 +1,5 @@
 ﻿. (Join-Path $PSScriptRoot 'FableProjectApi.ps1')
+. (Join-Path $PSScriptRoot 'FableTaskContract.ps1')
 $script:WorktreeRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $script:ReceiptRoot = Join-Path $script:WorktreeRoot ".agent-validation/github-projects/$($script:Config.ProjectId)"
 
@@ -310,105 +311,32 @@ mutation CreateTaskIssue($input:CreateIssueInput!) {
     }
 }
 
-function Get-ContractSection([string] $Body, [string] $Name) {
-    $headingStart = '(?m)^ {0,3}'
-    $pattern = $headingStart + '##[ \t]+' + [regex]::Escape($Name) + '(?:[ \t]+#+)?[ \t]*\r?$'
-    $headers = [regex]::Matches($Body, $pattern)
-    if ($headers.Count -ne 1) { return $null }
-    $tail = $Body.Substring($headers[0].Index + $headers[0].Length)
-    $nextHeading = $headingStart + '#{1,2}(?:[ \t]+|(?=\r?$))'
-    return ($tail -split $nextHeading, 2)[0].Trim()
-}
-
-$script:TaskTemplatePlaceholders = @(
-    'Resultado observavel que a tarefa deve produzir.'
-    'Fatos, decisoes aprovadas e links necessarios para entender a necessidade.'
-    'Trabalho autorizado e limites concretos desta tarefa.'
-    'Arquivos, artefatos ou resultados que serao apresentados.'
-    'Condicao verificavel, com resultado esperado.'
-    'Verificacoes e evidencias necessarias para cada criterio.'
-    'Permissoes, arquivos, integracoes e limites operacionais.'
-)
-
-function Test-ContractSectionContent([string] $Section, [string] $AllowedEmptyValue) {
-    if ($AllowedEmptyValue -and $Section -ceq $AllowedEmptyValue) { return $true }
-    foreach ($line in ($Section -split '\r?\n')) {
-        $plain = $line.Trim() -replace '^(?:[-*+]|[0-9]+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?', ''
-        $plain = $plain.Trim(' ', '*', '_', '`')
-        $templateText = $plain.Normalize([Text.NormalizationForm]::FormD) -replace '\p{Mn}', ''
-        if ($templateText -in $script:TaskTemplatePlaceholders) { continue }
-        if ($plain -notmatch '^[#>]' -and $plain -match '[\p{L}\p{N}]' -and
-            $plain -notmatch '^(?:nenhum(?:a)?|n/?a|não se aplica|tbd|todo|a definir|preencher|<[^>]+>)[.!]?$') {
-            return $true
-        }
-    }
-    return $false
-}
-
 function Get-Eligibility($Task, $TasksByNumber) {
     $reasons = [Collections.Generic.List[string]]::new()
     if ($Task.state -cne 'OPEN') { $reasons.Add('issue_not_open') }
     if ($Task.archived -ne $false) { $reasons.Add('archived') }
     if ($Task.fields.Status -cne 'Ready') { $reasons.Add('status_not_ready') }
     if ($Task.fields.Autonomy -cne 'Autonomous') { $reasons.Add('not_autonomous') }
-    foreach ($field in @('Priority', 'Agent', 'Department', 'Complexity', 'Risk')) {
-        if ($Task.fields[$field] -cnotin $script:Config.Fields[$field].Options) {
-            $reasons.Add("$($field.ToLowerInvariant())_missing_or_invalid")
-        }
+    foreach ($reason in (Get-MissingMetadataReasons $Task.fields @($script:ReadyMetadata -ne 'Autonomy'))) {
+        $reasons.Add($reason)
     }
     if ($Task.fields.Complexity -cin @('M', 'L', 'XL') -or $Task.fields.Risk -cin @('Medium', 'High')) {
         $reasons.Add('human_approval_required_by_policy')
     }
     if (-not [string]::IsNullOrEmpty($Task.fields['Execution ID'])) { $reasons.Add('execution_id_present') }
 
-    # Match comments and code fences in source order so neither can consume the other.
-    $ignoredMarkdown = '(?ms)<!--.*?(?:-->|\z)|^ {0,3}(?<fence>(?<marker>[`~])\k<marker>{2,})[^\r\n]*\r?\n.*?(?:^ {0,3}\k<fence>\k<marker>*[ \t]*\r?$|\z)'
-    $body = [regex]::Replace($Task.body, $ignoredMarkdown, {
-        param($match)
-        $match.Value -replace '[^\r\n]', ''
-    })
-    $required = [ordered]@{
-        'Objetivo' = 'objective'
-        'Contexto' = 'context'
-        'Escopo' = 'scope'
-        'Fora de escopo' = 'out_of_scope'
-        'Entregáveis' = 'deliverables'
-        'Estratégia de validação' = 'validation_strategy'
-        'Restrições' = 'constraints'
+
+    $contract = Get-IssueContract $Task.body
+    foreach ($reason in $contract.reasons) { $reasons.Add($reason) }
+    if ($contract.hasBlocker -and -not $reasons.Contains('blocker_present_or_unknown')) {
+        $reasons.Add('blocker_present_or_unknown')
     }
-    foreach ($heading in $required.Keys) {
-        $content = Get-ContractSection $body $heading
-        $allowedEmptyValue = if ($heading -ceq 'Fora de escopo') { 'Nenhum' }
-        if (-not (Test-ContractSectionContent $content $allowedEmptyValue)) {
-            $reasons.Add("$($required[$heading])_missing_or_invalid")
-        }
+    if ($contract.requiresApproval -and -not $reasons.Contains('human_approval_required_or_unknown')) {
+        $reasons.Add('human_approval_required_or_unknown')
     }
 
-    $criteria = Get-ContractSection $body 'Critérios de aceitação'
-    $criteriaLines = @($criteria -split '\r?\n' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-    if ($criteriaLines.Count -eq 0 -or
-        @($criteriaLines | Where-Object { $_ -cnotmatch '^[-] \[[ xX]\]\s+\S' -or
-                -not (Test-ContractSectionContent ($_ -replace '^[-] \[[ xX]\]\s+', ''))
-        }).Count -gt 0) {
-        $reasons.Add('acceptance_criteria_missing_or_invalid')
-    }
-    if ((Get-ContractSection $body 'Bloqueios') -cne 'Nenhum') { $reasons.Add('blocker_present_or_unknown') }
-    if ((Get-ContractSection $body 'Aprovação humana') -cne 'Nenhuma') { $reasons.Add('human_approval_required_or_unknown') }
-
-    $dependencies = Get-ContractSection $body 'Dependências'
     $numbers = [Collections.Generic.HashSet[int]]::new()
-    if ($dependencies -cne 'Nenhuma') {
-        $dependencyLines = @($dependencies -split '\r?\n' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-        if ($dependencyLines.Count -eq 0) { $reasons.Add('dependencies_missing_or_invalid') }
-        foreach ($line in $dependencyLines) {
-            $number = 0
-            if ($line.Trim() -cnotmatch '^[-] #([1-9][0-9]*)$' -or -not [int]::TryParse($Matches[1], [ref]$number)) {
-                if (-not $reasons.Contains('dependencies_missing_or_invalid')) { $reasons.Add('dependencies_missing_or_invalid') }
-                continue
-            }
-            [void]$numbers.Add($number)
-        }
-    }
+    foreach ($number in $contract.dependencies) { [void]$numbers.Add($number) }
     foreach ($dependency in $Task.blockedBy) {
         if ($dependency.repository.nameWithOwner -cne $script:RepositoryName -or -not $dependency.number) {
             if (-not $reasons.Contains('native_dependency_outside_scope')) { $reasons.Add('native_dependency_outside_scope') }
@@ -427,9 +355,7 @@ function Get-Eligibility($Task, $TasksByNumber) {
             continue
         }
         $closingPullRequests = @($dependency.linkedPullRequests | Where-Object { $null -ne $_ })
-        if ($closingPullRequests.Count -gt 0 -and -not ($closingPullRequests | Where-Object {
-            $_.state -ceq 'MERGED' -and $_.merged -eq $true
-        })) {
+        if (Test-IntegrationUnconfirmed $closingPullRequests) {
             $reasons.Add("dependency_integration_unconfirmed:$number")
         }
     }
@@ -461,6 +387,22 @@ function Get-EligibleProjectTasks($Tasks) {
     return @{ items = $sorted; excluded = @($excluded | Sort-Object $issueNumber); count = $sorted.Count }
 }
 
+function Read-IssueBodyFile([string] $BodyFile) {
+    if ([string]::IsNullOrWhiteSpace($BodyFile)) {
+        Stop-ProjectOperation 'invalid_parameter' 'BodyFile is required.'
+    }
+    try {
+        $file = Get-Item -LiteralPath $BodyFile -ErrorAction Stop
+        if ($file.PSIsContainer -or $file.Length -gt 262144) { throw 'Invalid input file.' }
+        $body = [IO.File]::ReadAllText($file.FullName, [Text.UTF8Encoding]::new($false, $true))
+    } catch { Stop-ProjectOperation 'invalid_parameter' 'BodyFile must be a readable UTF-8 file of at most 256 KiB.' }
+    $body = ($body -replace '\r\n?', "`n").TrimEnd()
+    if ([string]::IsNullOrWhiteSpace($body) -or $body -match 'fable-tower-request:' -or $body -match '\x00') {
+        Stop-ProjectOperation 'invalid_parameter' 'The issue body cannot be blank or include a reserved request marker.'
+    }
+    return $body
+}
+
 function Read-IssueCreation($Parameters, $Fields) {
     $requestId = [Guid]::Empty
     if (-not [Guid]::TryParseExact($Parameters.RequestId, 'D', [ref]$requestId) -or $requestId -eq [Guid]::Empty) {
@@ -471,18 +413,7 @@ function Read-IssueCreation($Parameters, $Fields) {
     if (-not $title -or $title.Length -gt 256 -or $title -match '[\p{Cc}]') {
         Stop-ProjectOperation 'invalid_parameter' 'Title must be a non-blank single line of at most 256 characters.'
     }
-    if ([string]::IsNullOrWhiteSpace($Parameters.BodyFile)) {
-        Stop-ProjectOperation 'invalid_parameter' 'BodyFile is required for Create.'
-    }
-    try {
-        $file = Get-Item -LiteralPath $Parameters.BodyFile -ErrorAction Stop
-        if ($file.PSIsContainer -or $file.Length -gt 262144) { throw 'Invalid input file.' }
-        $body = [IO.File]::ReadAllText($file.FullName, [Text.UTF8Encoding]::new($false, $true))
-    } catch { Stop-ProjectOperation 'invalid_parameter' 'BodyFile must be a readable UTF-8 file of at most 256 KiB.' }
-    $body = ($body -replace '\r\n?', "`n").TrimEnd()
-    if ([string]::IsNullOrWhiteSpace($body) -or $body -match 'fable-tower-request:' -or $body -match '\x00') {
-        Stop-ProjectOperation 'invalid_parameter' 'The issue body cannot be blank or include a reserved request marker.'
-    }
+    $body = Read-IssueBodyFile $Parameters.BodyFile
     $options = Get-NewIssueOptions $Parameters
     $canonicalFields = [ordered]@{}
     foreach ($name in @($Fields.Keys | Sort-Object)) { $canonicalFields[$name] = $Fields[$name] }
@@ -502,7 +433,6 @@ function Read-IssueCreation($Parameters, $Fields) {
 function Invoke-NewProjectTask($Request, $Fields, $Context, [bool] $DryRun) {
     $issue = Find-IssueByRequest $Request.requestId $Request.fingerprint
     $item = $null
-    $nativeIds = @{}
     if ($issue) {
         $known = Get-RepositoryIssueItem $issue.number
         if (-not $known -or $known.issue.id -cne $issue.id) {
@@ -515,7 +445,6 @@ function Invoke-NewProjectTask($Request, $Fields, $Context, [bool] $DryRun) {
     } else {
         $receipt = Get-CreationReceiptPath $Request.requestId
         if ([IO.File]::Exists($receipt)) { Stop-UnresolvedCreation $Request.requestId $receipt }
-        $nativeIds = Resolve-NewIssueOptions $Request.native
     }
     if ($item) {
         $state = @{
@@ -534,6 +463,21 @@ function Invoke-NewProjectTask($Request, $Fields, $Context, [bool] $DryRun) {
         }
         return $state
     }
+    # A prior attempt may have left an unattached issue that was edited afterwards.
+    $body = $Request.payload
+    $task = $null
+    if ($issue) {
+        $body = $known.issue.body
+        $task = @{
+            number = $known.issue.number; state = $known.issue.state; stateReason = $known.issue.stateReason
+            linkedPullRequests = @()
+        }
+        if ($Fields.Status -ceq 'Done') { $task.linkedPullRequests = @(Get-ClosingPullRequests $known.issue) }
+    }
+    $contract = Get-IssueContract $body
+    if ($Fields.Status -cin @('Ready', 'Done')) { Assert-StatusContract $Fields.Status $contract $Fields $task }
+    else { Assert-IssueContract $contract }
+    if (-not $issue) { $nativeIds = Resolve-NewIssueOptions $Request.native }
     $plan = @(Get-FieldPlan $Fields $Context)
     if ($DryRun) {
         return @{
@@ -584,6 +528,7 @@ function Invoke-FableProjectOperation([System.Collections.IDictionary] $InputPar
     try {
         $operationFields = @{
             Validate = @()
+            ValidateContract = @('BodyFile')
             List = @()
             Get = @('IssueNumber')
             Eligible = @()
@@ -591,7 +536,7 @@ function Invoke-FableProjectOperation([System.Collections.IDictionary] $InputPar
             Update = @('IssueNumber','Fields','FieldsJson','Apply','DryRun')
         }
         if (-not $operationFields.ContainsKey($operation)) {
-            Stop-ProjectOperation 'invalid_operation' 'Operation must be Validate, List, Get, Create, Update, or Eligible.'
+            Stop-ProjectOperation 'invalid_operation' 'Operation must be Validate, ValidateContract, List, Get, Create, Update, or Eligible.'
         }
         foreach ($key in $InputParameters.Keys) {
             if ($key -notin (@('Operation') + $operationFields[$operation])) {
@@ -606,6 +551,11 @@ function Invoke-FableProjectOperation([System.Collections.IDictionary] $InputPar
         if ($operation -eq 'Create') { $request = Read-IssueCreation $InputParameters $fields }
         if ($operation -eq 'Update' -and $fields.Count -eq 0) {
             Stop-ProjectOperation 'invalid_parameter' 'Update requires at least one field value.'
+        }
+        if ($operation -eq 'ValidateContract') {
+            $contract = Get-IssueContract (Read-IssueBodyFile $InputParameters.BodyFile)
+            Assert-IssueContract $contract
+            return [ordered]@{ ok = $true; operation = $operation; dryRun = $false; data = @{ valid = $true } }
         }
         if ($operation -eq 'Validate') {
             $version = Invoke-GhCommand @('--version') 'CLI version'
@@ -635,6 +585,16 @@ function Invoke-FableProjectOperation([System.Collections.IDictionary] $InputPar
             'Update' {
                 $task = Get-RequiredProjectTask $issueNumber
                 if ($task.archived) { Stop-ProjectOperation 'archived_task' 'Archived project items cannot be edited by this command.' }
+                $status = $task.fields.Status
+                if ($fields.ContainsKey('Status')) { $status = $fields.Status }
+                if (($status -ceq 'Ready' -and ($fields.ContainsKey('Status') -or
+                        @($fields.Keys | Where-Object { $_ -in $script:ReadyMetadata }).Count -gt 0)) -or
+                    ($status -ceq 'Done' -and $fields.ContainsKey('Status'))) {
+                    $effectiveFields = @{}
+                    foreach ($name in $task.fields.Keys) { $effectiveFields[$name] = $task.fields[$name] }
+                    foreach ($name in $fields.Keys) { $effectiveFields[$name] = $fields[$name] }
+                    Assert-StatusContract $status (Get-IssueContract $task.body) $effectiveFields $task
+                }
                 $plan = @(Get-FieldPlan $fields $context $task.fields)
                 if ($dryRun) {
                     @{ issueNumber = $issueNumber; itemId = $task.itemId; changes = @($plan | Select-Object field, value, action) }
