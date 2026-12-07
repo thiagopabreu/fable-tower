@@ -66,13 +66,13 @@ function Get-ProjectVariables {
     }
 }
 
-function Get-NextCursor($Connection, [string] $Previous, [string] $Stage) {
+function Get-NextCursor($Connection, [Collections.Generic.HashSet[string]] $Seen, [string] $Stage) {
     if ($null -eq $Connection.pageInfo.hasNextPage) {
         Stop-ProjectOperation 'invalid_response' "GitHub did not return pagination data during $Stage."
     }
     if (-not $Connection.pageInfo.hasNextPage) { return $null }
     $next = $Connection.pageInfo.endCursor
-    if ([string]::IsNullOrEmpty($next) -or $next -ceq $Previous) {
+    if ($next -isnot [string] -or [string]::IsNullOrWhiteSpace($next) -or -not $Seen.Add($next)) {
         Stop-ProjectOperation 'invalid_response' "GitHub returned an invalid cursor during $Stage."
     }
     return $next
@@ -117,6 +117,7 @@ fragment ProjectField on ProjectV2FieldConfiguration {
     if ($IncludeFields) {
         $page = $project.fields
         $cursor = $null
+        $seenCursors = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
         $fieldQuery = @'
 query MoreProjectFields($id:ID!,$cursor:String!) {
   node(id:$id) {
@@ -132,7 +133,7 @@ query MoreProjectFields($id:ID!,$cursor:String!) {
                 }
                 $fields[$field.name] = $field
             }
-            $cursor = Get-NextCursor $page $cursor 'project fields'
+            $cursor = Get-NextCursor $page $seenCursors 'project fields'
             if ($cursor) {
                 $page = (Invoke-ProjectGraphQL $fieldQuery @{ id = $project.id; cursor = $cursor } 'project fields').node.fields
             }
@@ -189,6 +190,7 @@ fragment TaskIssue on Issue {
     nodes { name }
   }
   closedByPullRequestsReferences(first:25,includeClosedPrs:true) {
+    totalCount
     pageInfo { hasNextPage endCursor }
     nodes { number url title state merged repository { nameWithOwner } }
   }
@@ -203,6 +205,7 @@ fragment TaskIssue on Issue {
 function Get-RemainingNodes($Connection, [string] $Id, [string] $ConnectionName) {
     $page = $Connection
     $cursor = $null
+    $seenCursors = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $definitions = @{
         fieldValues = @{ type = 'ProjectV2Item'; args = ''; fields = '...ItemField' }
         labels = @{ type = 'Issue'; args = ''; fields = 'name' }
@@ -230,7 +233,7 @@ query MoreNodes($id:ID!,$cursor:String!) {
     if ($ConnectionName -eq 'fieldValues') { $query += "`n" + $script:FieldValuesFragment }
     do {
         $page.nodes | Where-Object { $null -ne $_ }
-        $cursor = Get-NextCursor $page $cursor $ConnectionName
+        $cursor = Get-NextCursor $page $seenCursors $ConnectionName
         if ($cursor) {
             $page = (Invoke-ProjectGraphQL $query @{ id = $Id; cursor = $cursor } $ConnectionName).node.$ConnectionName
         }
@@ -246,6 +249,10 @@ function ConvertTo-Task($Item, $Issue) {
     $values = Get-TaskFieldValues $Item
     $labels = @(Get-RemainingNodes $Issue.labels $Issue.id 'labels')
     $pullRequests = @(Get-RemainingNodes $Issue.closedByPullRequestsReferences $Issue.id 'closedByPullRequestsReferences')
+    if ($null -eq $Issue.closedByPullRequestsReferences.totalCount -or
+        $pullRequests.Count -ne $Issue.closedByPullRequestsReferences.totalCount) {
+        Stop-ProjectOperation 'invalid_response' 'GitHub did not return all closing pull request references.'
+    }
     $blockedBy = @(Get-RemainingNodes $Issue.blockedBy $Issue.id 'blockedBy')
     if ($null -eq $Issue.blockedBy.totalCount -or $blockedBy.Count -ne $Issue.blockedBy.totalCount) {
         Stop-ProjectOperation 'invalid_response' 'GitHub did not return all native dependency records.'
@@ -299,6 +306,7 @@ query ProjectTasks($id:ID!,$cursor:String) {
 }
 '@ + "`n" + $script:ItemFragment + "`n" + $script:IssueFragment
     $cursor = $null
+    $seenCursors = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     do {
         $page = (Invoke-ProjectGraphQL $query @{ id = $script:Config.ProjectId; cursor = $cursor } 'project items').node.items
         foreach ($item in $page.nodes) {
@@ -306,7 +314,7 @@ query ProjectTasks($id:ID!,$cursor:String) {
                 ConvertTo-Task $item $item.content
             }
         }
-        $cursor = Get-NextCursor $page $cursor 'project items'
+        $cursor = Get-NextCursor $page $seenCursors 'project items'
     } while ($cursor)
 }
 
@@ -330,6 +338,7 @@ query IssueItem($owner:String!,$repo:String!,$issue:Int!,$cursor:String) {
         issue = $IssueNumber
         cursor = $null
     }
+    $seenCursors = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     do {
         try { $issue = (Invoke-ProjectGraphQL $query $vars 'repository issue').repository.issue }
         catch {
@@ -346,7 +355,7 @@ query IssueItem($owner:String!,$repo:String!,$issue:Int!,$cursor:String) {
                 return @{ item = $item; issue = $issue }
             }
         }
-        $vars.cursor = Get-NextCursor $issue.projectItems $vars.cursor 'issue project items'
+        $vars.cursor = Get-NextCursor $issue.projectItems $seenCursors 'issue project items'
     } while ($vars.cursor)
     return @{ item = $null; issue = $issue }
 }

@@ -40,7 +40,9 @@ Nenhuma
 Nenhum
 ```
 
-As onze seções do modelo devem aparecer uma vez e conter informação. Para ser elegível, a integração exige os formatos exatos: critérios em checklists `- [ ] ...`; Dependências igual a `Nenhuma` ou linhas `- #123`; Bloqueios igual a `Nenhum`; Aprovação humana igual a `Nenhuma`. Use `Nenhum` em Fora de escopo quando não houver exclusões. O seletor falha fechado quando qualquer seção estiver ausente, repetida ou vazia. Uma dependência só está concluída se Status for `Done` e a issue estiver fechada com motivo `COMPLETED`; arquivar a dependência não invalida essa conclusão.
+As onze seções do modelo devem aparecer uma vez e conter informação. Para ser elegível, a integração exige os formatos exatos: critérios em checklists `- [ ] ...`; Dependências igual a `Nenhuma` ou linhas `- #123`; Bloqueios igual a `Nenhum`; Aprovação humana igual a `Nenhuma`. Use `Nenhum` em Fora de escopo quando não houver exclusões. O seletor falha fechado quando qualquer seção estiver ausente, repetida ou vazia.
+
+Uma dependência declarada no corpo ou pelo vínculo nativo deve pertencer ao repositório e Project, ter Status `Done` e estar `CLOSED` com motivo `COMPLETED`. Se o GitHub listar PRs de fechamento vinculados, pelo menos um precisa estar confirmado como mesclado. Um item arquivado ainda pode satisfazer essas condições. Sem vínculo, o seletor não consegue inferir se havia integração obrigatória. O Orchestrator confere a validação, as aprovações e a integração exigida antes do despacho.
 
 ## Metadados no Project
 

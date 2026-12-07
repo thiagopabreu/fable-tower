@@ -90,6 +90,11 @@ $fixtureParentCreated = $false
                 }
             }
             'ProjectTasks' {
+                if ($script:Fixture.fail -eq 'cursor_cycle') {
+                    $next = if ($vars.cursor -ceq 'a') { 'b' } else { 'a' }
+                    return (@{ data = @{ node = @{ items = New-FixturePage @() $next } } } |
+                        ConvertTo-Json -Depth 25 -Compress)
+                }
                 $items = @($script:Fixture.items.Values | Where-Object {
                     -not $_.isArchived -or $query -cmatch 'archivedStates:\[ARCHIVED,NOT_ARCHIVED\]'
                 } | Sort-Object { $_.content.number })
@@ -314,33 +319,76 @@ Nenhuma
         [void](Add-FixtureIssue 23 ($Body.Replace('Usar somente operações autorizadas de leitura.', 'Nenhum')) $open)
         [void](Add-FixtureIssue 24 ($Body.Replace('A resposta contém uma lista JSON.', 'Condição verificável, com resultado esperado.')) $open)
         [void](Add-FixtureIssue 25 $TemplateBody $open)
+        [void](Add-FixtureIssue 26 ($Body.Replace('## Dependências', " ## Dependências ##`n`n- #777`n`n## Dependências")) $open)
+        [void](Add-FixtureIssue 27 ($Body.Replace('## Dependências', "   ## Dependências`n`n- #777`n`n## Dependências")) $open)
+        [void](Add-FixtureIssue 28 ($Body.Replace('## Dependências', "## Dependências ###`n`n- #777`n`n## Dependências")) $open)
+        $rendered = $Body.Replace('## Dependências', '   ## Dependências ##').Replace('## Estratégia de validação', '  ## Estratégia de validação')
+        $rendered = $rendered.Replace('## Aprovação humana', ' ## Aprovação humana #').Replace('## Bloqueios', ' ## Bloqueios ###')
+        [void](Add-FixtureIssue 29 $rendered $open)
+        $mediumComplexity = $open.Clone(); $mediumComplexity.Complexity = 'M'
+        [void](Add-FixtureIssue 30 $Body $mediumComplexity)
+        $highRisk = $open.Clone(); $highRisk.Risk = 'High'
+        [void](Add-FixtureIssue 31 $Body $highRisk)
+        $unmerged = Add-FixtureIssue 32 $Body $done -Closed
+        $unmerged.closedByPullRequestsReferences = New-FixturePage @(@{ number=32; state='CLOSED'; merged=$false })
+        [void](Add-FixtureIssue 33 ($deps.Replace('#1','#32')) $open)
+        $premature = Add-FixtureIssue 34 $Body $done -Closed
+        $premature.closedByPullRequestsReferences = New-FixturePage @(@{ number=34; state='OPEN'; merged=$false })
+        $nativeDepends = Add-FixtureIssue 35 $Body $open
+        $nativeDepends.blockedBy = New-FixturePage @($premature)
+        $merged = Add-FixtureIssue 36 $Body $done -Closed
+        $merged.closedByPullRequestsReferences = New-FixturePage @(@{ number=36; state='MERGED'; merged=$true })
+        [void](Add-FixtureIssue 37 ($deps.Replace('#1','#36')) $open)
+        $missingReason = Add-FixtureIssue 38 $Body $done -Closed
+        $missingReason.stateReason = $null
+        [void](Add-FixtureIssue 39 ($deps.Replace('#1','#38')) $open)
+        $sample = "~~~markdown`n## Dependências`n- #777`n<!-- literal`n~~~~`n`n"
+        [void](Add-FixtureIssue 40 ($Body -replace '## Dependências', ($sample + '## Dependências')) $open)
     } $body $template.Groups[1].Value
     $result = Invoke-Fixture @{ Operation = 'List' }
-    Assert-Check ($result.ok -and $result.data.count -eq 25 -and
+    Assert-Check ($result.ok -and $result.data.count -eq 40 -and
         (@($result.data.items | Where-Object { $_.archived }).Count -eq 2)) 'Paginated project list includes archived items'
     $result = Invoke-Fixture @{ Operation = 'Get'; IssueNumber = 2 }
     Assert-Check ($result.ok -and $result.data.labels.Count -eq 2 -and $result.data.milestone.number -eq 2 -and
         $result.data.parentIssue.number -eq 1 -and $result.data.linkedPullRequests[0].merged) 'Task detail and native relations'
     $result = Invoke-Fixture @{ Operation = 'Eligible' }
-    Assert-Check ($result.ok -and ($result.data.items.number -join ',') -eq '8,2') 'Priority order and required eligibility checks'
+    Assert-Check ($result.ok -and ($result.data.items.number -join ',') -eq '8,2,29,37,40') "Priority order and required eligibility checks (got $($result.data.items.number -join ','))"
     Assert-Check (($result.data.excluded | Where-Object number -eq 4).reasons -contains 'execution_id_present') 'Execution ID rejects selection'
     Assert-Check (($result.data.excluded | Where-Object number -eq 10).reasons -contains 'native_dependency_incomplete:9') 'Native open dependency rejects selection'
     Assert-Check (($result.data.excluded | Where-Object number -eq 12).reasons -contains 'dependency_incomplete_or_unknown:11') 'Cancelled dependency rejects selection'
     Assert-Check (($result.data.excluded | Where-Object number -eq 13).reasons -contains 'native_dependency_outside_scope') 'Unknown external dependency rejects selection'
     Assert-Check (($result.data.excluded | Where-Object number -eq 7).reasons -contains 'archived') 'Archived candidate is excluded'
+    Assert-Check (($result.data.excluded | Where-Object number -eq 30).reasons -contains 'human_approval_required_by_policy') 'M complexity requires human approval before automatic selection'
+    Assert-Check (($result.data.excluded | Where-Object number -eq 31).reasons -contains 'human_approval_required_by_policy') 'High risk requires human approval before automatic selection'
+    Assert-Check (($result.data.excluded | Where-Object number -eq 33).reasons -contains 'dependency_integration_unconfirmed:32') 'Done dependency with a closed unmerged PR rejects selection'
+    Assert-Check (($result.data.excluded | Where-Object number -eq 35).reasons -contains 'dependency_integration_unconfirmed:34') 'Done native dependency with an open PR rejects selection'
+    Assert-Check (($result.data.excluded | Where-Object number -eq 39).reasons -contains 'dependency_incomplete_or_unknown:38') 'Done dependency with missing closure reason rejects selection'
+    Assert-Check ($result.data.items.number -contains 37) 'A dependency with confirmed merge can satisfy selection'
+    Assert-Check ($result.data.items.number -contains 40) 'Ignore literal comment markers and headings inside a code fence with a longer closing fence'
     Assert-Check ($result.data.items.number -contains 2) 'An archived Done dependency can satisfy selection'
     $exclusions = @{
         14 = 'objective_missing_or_invalid'; 15 = 'context_missing_or_invalid'; 16 = 'constraints_missing_or_invalid'
         17 = 'priority_missing_or_invalid'; 18 = 'department_missing_or_invalid'; 19 = 'complexity_missing_or_invalid'
         20 = 'risk_missing_or_invalid'; 21 = 'deliverables_missing_or_invalid'; 22 = 'human_approval_required_or_unknown'
         23 = 'constraints_missing_or_invalid'; 24 = 'acceptance_criteria_missing_or_invalid'; 25 = 'objective_missing_or_invalid'
+        26 = 'dependencies_missing_or_invalid'; 27 = 'dependencies_missing_or_invalid'; 28 = 'dependencies_missing_or_invalid'
     }
     foreach ($number in $exclusions.Keys) {
         Assert-Check (($result.data.excluded | Where-Object number -eq $number).reasons -contains $exclusions[$number]) "Issue #$number fails the complete eligibility contract"
     }
+    Assert-Check ($result.data.items.number -contains 29) 'Recognize and delimit indented headings with optional closing hashes'
     Assert-Check (($result.data.excluded | Where-Object number -eq 21).reasons.Count -eq 7) 'Partial four-section body cannot be selected'
     $templateReasons = ($result.data.excluded | Where-Object number -eq 25).reasons
     Assert-Check ($templateReasons.Count -eq 7 -and $templateReasons -contains 'acceptance_criteria_missing_or_invalid') 'An unchanged task template cannot be selected'
+
+    & $module { $script:Fixture.fail = 'cursor_cycle' }
+    $result = Invoke-Fixture @{ Operation = 'List' }
+    Assert-Check (-not $result.ok -and $result.error.code -ceq 'invalid_response') 'Alternating pagination cursors are rejected'
+    & $module { $script:Fixture.fail = '' }
+    & $module { $script:Fixture.issues[36].closedByPullRequestsReferences.totalCount++ }
+    $result = Invoke-Fixture @{ Operation = 'Eligible' }
+    Assert-Check (-not $result.ok -and $result.error.code -ceq 'invalid_response') 'Incomplete closing PR visibility rejects eligibility evaluation'
+    & $module { $script:Fixture.issues[36].closedByPullRequestsReferences.totalCount-- }
 
     [void](New-Item -ItemType Directory -Path $fixtureParent)
     $fixtureParentCreated = $true

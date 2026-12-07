@@ -19,6 +19,7 @@ when selecting specialized agents.
 | architect | .codex/agents/architect.toml | agents/[architect.md](http://architect.md) |
 | developer | .codex/agents/developer.toml | agents/[developer.md](http://developer.md) |
 | reviewer | .codex/agents/reviewer.toml | agents/[reviewer.md](http://reviewer.md) |
+| project_manager | .codex/agents/project-manager.toml | [agents/project-manager.md](agents/project-manager.md) |
 
 Use native Codex subagents when appropriate.
 
