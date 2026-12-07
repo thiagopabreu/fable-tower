@@ -1,4 +1,6 @@
 ﻿#requires -Version 5.1
+param([switch]$SequentialLoop)
+
 $ErrorActionPreference = 'Stop'
 $modulePath = Join-Path (Split-Path $PSScriptRoot -Parent) 'FableProject.psm1'
 $module = Import-Module $modulePath -PassThru -Force
@@ -547,6 +549,10 @@ Nenhuma
         $result = Invoke-Fixture @{ Operation='Update'; IssueNumber=14; Fields=@{ Status='Cancelled' }; Apply=$true }
         Assert-Check ($result.ok) 'A malformed legacy issue can be cancelled'
     } finally { [IO.File]::Delete($file) }
+    if ($SequentialLoop) {
+        $policy = Import-PowerShellDataFile (Join-Path $PSScriptRoot '../../project-management/PlanningPolicy.psd1')
+        . (Join-Path $PSScriptRoot 'Invoke-SequentialLoopFixture.ps1')
+    }
 } finally {
     if ($fixtureParentCreated) {
         if ([IO.Directory]::Exists($fixtureReceipts)) {
