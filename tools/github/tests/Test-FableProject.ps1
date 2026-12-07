@@ -399,6 +399,52 @@ Nenhuma
             Operation='Create'; Title='Fixture mutation'; BodyFile=$file; RequestId=[Guid]::NewGuid().ToString('D')
             Labels=@('planning'); MilestoneNumber=2; ParentIssueNumber=1; Fields=@{ Status='Backlog'; Priority='P2' }
         }
+        $callsBefore = & $module { $script:Fixture.calls.Count }
+        $result = Invoke-Fixture @{ Operation='ValidateContract'; BodyFile=$file }
+        Assert-Check ($result.ok -and $result.data.valid -and
+            (& $module { $script:Fixture.calls.Count }) -eq $callsBefore) 'Local contract validation never queries GitHub'
+        $headings = [regex]::Matches($template.Groups[1].Value, '(?m)^## .+?\r?$') | ForEach-Object { $_.Value.TrimEnd() }
+        $templates = Get-ChildItem -LiteralPath (Join-Path (Split-Path $contractPath -Parent) '../../.github/ISSUE_TEMPLATE') -Filter '*.md'
+        Assert-Check (@($templates).Count -eq 6) 'Six issue templates are available'
+        foreach ($issueTemplate in $templates) {
+            $source = Get-Content -LiteralPath $issueTemplate.FullName -Encoding UTF8 -Raw
+            $actualHeadings = [regex]::Matches($source, '(?m)^## .+?\r?$') | ForEach-Object { $_.Value.TrimEnd() }
+            Assert-Check (($actualHeadings -join '|') -ceq ($headings -join '|')) "$($issueTemplate.Name) follows the documented headings"
+            $result = Invoke-Fixture @{ Operation='ValidateContract'; BodyFile=$issueTemplate.FullName }
+            Assert-Check ($result.error.code -ceq 'invalid_task_contract' -and
+                $result.error.details.reasons -contains 'acceptance_criteria_missing_or_invalid') "$($issueTemplate.Name) must be filled before use"
+        }
+        $invalidCreate = $create.Clone()
+        $invalidCreate.Apply = $true
+        [IO.File]::WriteAllText($file, $body.Replace('Consultar o estado das tarefas.', '<!-- preencher -->'))
+        $result = Invoke-Fixture $invalidCreate
+        Assert-Check ($result.error.code -ceq 'invalid_task_contract' -and
+            $result.error.details.reasons -contains 'objective_missing_or_invalid' -and
+            (& $module { $script:Fixture.writeCalls }) -eq 0 -and
+            -not [IO.Directory]::Exists($fixtureReceipts)) 'Malformed Create neither mutates GitHub nor records a receipt'
+        $blockedBody = $body -replace '(?m)(## Bloqueios\r?\n\r?\n)Nenhum', '${1}Aguardar permissão de leitura.' -replace
+            '(?m)(## Aprovação humana\r?\n\r?\n)Nenhuma', '${1}Obter aprovação do Product Owner.'
+        [IO.File]::WriteAllText($file, $blockedBody)
+        $ready = $create.Clone()
+        $ready.Fields = @{ Status='Ready'; Priority='P2'; Agent='Developer'; Department='Engineering'; Complexity='S'; Autonomy='Manual'; Risk='Low' }
+        $result = Invoke-Fixture $create
+        Assert-Check ($result.ok) 'Backlog Create allows a described blocker and an explicit human approval'
+        $result = Invoke-Fixture $ready
+        Assert-Check ($result.error.code -ceq 'task_status_contract_failed' -and
+            $result.error.details.reasons -contains 'blocker_present_or_unknown') 'Ready Create rejects an active blocker'
+        [IO.File]::WriteAllText($file, $body)
+        $ready.Fields.Remove('Department')
+        $result = Invoke-Fixture $ready
+        Assert-Check ($result.error.code -ceq 'task_status_contract_failed' -and
+            $result.error.details.reasons -contains 'department_missing_or_invalid') 'Ready Create rejects incomplete metadata'
+        $ready.Fields.Department = 'Engineering'
+        Assert-Check ((Invoke-Fixture $ready).ok) 'Ready Create permits prepared, manually coordinated work'
+        $doneCreate = $create.Clone()
+        $doneCreate.Fields = @{ Status='Done' }
+        $result = Invoke-Fixture $doneCreate
+        Assert-Check ($result.error.code -ceq 'task_status_contract_failed' -and
+            $result.error.details.reasons -contains 'acceptance_criteria_incomplete') 'Done Create requires checked criteria'
+
         $result = Invoke-Fixture $create
         Assert-Check ($result.ok -and $result.dryRun -and $result.data.createIssue -and
             $result.data.changes[0].field -eq 'Priority' -and $result.data.changes[1].field -eq 'Status') 'Create defaults to a meaningful dry-run'
@@ -414,6 +460,13 @@ Nenhuma
         & $module { $script:Fixture.fail = 'AttachIssue' }
         $result = Invoke-Fixture $create
         Assert-Check (-not $result.ok -and $result.error.code -eq 'issue_attach_unconfirmed' -and $result.error.details.issueNumber -eq 100) 'Issue reused and incomplete attachment reported'
+        $originalBody = & $module { $script:Fixture.issues[100].body }
+        & $module { $script:Fixture.issues[100].body = $script:Fixture.issues[100].body.Replace('## Objetivo', '## Outro') }
+        $writeCount = & $module { $script:Fixture.writeCalls }
+        $result = Invoke-Fixture $create
+        Assert-Check ($result.error.code -ceq 'invalid_task_contract' -and
+            (& $module { $script:Fixture.writeCalls }) -eq $writeCount) 'Reconciliation validates an unattached issue as it exists on GitHub'
+        & $module { param($OriginalBody) $script:Fixture.issues[100].body = $OriginalBody } $originalBody
         & $module { $script:Fixture.fail = 'field_Status' }
         $result = Invoke-Fixture $create
         Assert-Check (-not $result.ok -and $result.error.code -eq 'partial_field_update' -and
@@ -453,8 +506,11 @@ Nenhuma
         $fresh = $create.Clone(); $fresh.RequestId = [Guid]::NewGuid().ToString('D')
         $result = Invoke-Fixture $fresh
         Assert-Check ($result.ok -and $result.data.issueCreated -and ($result.data.changes.applied -join ',') -eq 'Priority,Status') 'Initial Create applies requested fields'
-        $result = Invoke-Fixture @{ Operation='Update'; IssueNumber=$result.data.issueNumber; Fields=@{ Status='Ready' }; Apply=$true }
-        Assert-Check ($result.ok) 'Status changes after creation'
+        $newNumber = $result.data.issueNumber
+        $result = Invoke-Fixture @{ Operation='Update'; IssueNumber=$newNumber; Fields=@{
+            Status='Ready'; Agent='Developer'; Department='Engineering'; Complexity='S'; Autonomy='Autonomous'; Risk='Low'
+        }; Apply=$true }
+        Assert-Check ($result.ok -and ($result.data.changes.applied | Select-Object -Last 1) -ceq 'Status') 'Ready update validates the resulting fields and writes Status last'
         $writeCount = & $module { $script:Fixture.writeCalls }
         $fresh.Fields = [ordered]@{ Priority='P2'; Status='Backlog' }
         $result = Invoke-Fixture $fresh
@@ -462,6 +518,34 @@ Nenhuma
             (& $module { $script:Fixture.writeCalls }) -eq $writeCount) 'Create replay preserves newer Status and canonicalizes field order'
         $result = Invoke-Fixture @{Operation='Update';IssueNumber=4;Apply=$true;Fields=@{'Execution ID'=$null;Attempts=0;'Start Date'='2026-12-07'}}
         Assert-Check ($result.ok -and $result.data.changes.applied.Count -eq 3) 'Simulated clear, number and date updates'
+
+        $writeCount = & $module { $script:Fixture.writeCalls }
+        $result = Invoke-Fixture @{ Operation='Update'; IssueNumber=2; Fields=@{ Agent=$null }; Apply=$true }
+        Assert-Check ($result.error.code -ceq 'task_status_contract_failed' -and
+            $result.error.details.reasons -contains 'agent_missing_or_invalid') 'Do not remove required metadata while Ready'
+        $result = Invoke-Fixture @{ Operation='Update'; IssueNumber=14; Fields=@{ Status='Ready' }; Apply=$true }
+        Assert-Check ($result.error.code -ceq 'invalid_task_contract') 'Ready Update rejects a malformed legacy issue'
+        $result = Invoke-Fixture @{ Operation='Update'; IssueNumber=2; Fields=@{ Status='Done' }; Apply=$true }
+        Assert-Check ($result.error.code -ceq 'task_status_contract_failed' -and
+            $result.error.details.reasons -contains 'acceptance_criteria_incomplete') 'Done Update rejects unchecked criteria even with a merged PR'
+        & $module {
+            $script:Fixture.issues[2].body = $script:Fixture.issues[2].body.Replace('- [ ]', '- [x]')
+            $script:Fixture.issues[11].body = $script:Fixture.issues[2].body
+            $script:Fixture.issues[34].body = $script:Fixture.issues[2].body
+        }
+        $result = Invoke-Fixture @{ Operation='Update'; IssueNumber=11; Fields=@{ Status='Done' }; Apply=$true }
+        Assert-Check ($result.error.code -ceq 'task_status_contract_failed' -and
+            $result.error.details.reasons -contains 'issue_not_closed_as_completed') 'An issue closed as not planned cannot be marked Done'
+        $result = Invoke-Fixture @{ Operation='Update'; IssueNumber=34; Fields=@{ Status='Done' }; Apply=$true }
+        Assert-Check ($result.error.code -ceq 'task_status_contract_failed' -and
+            $result.error.details.reasons -contains 'integration_unconfirmed') 'An open closing PR prevents Done'
+        Assert-Check ((& $module { $script:Fixture.writeCalls }) -eq $writeCount) 'Rejected transitions and metadata edits never mutate GitHub'
+        $result = Invoke-Fixture @{ Operation='Update'; IssueNumber=2; Fields=@{ Status='Done' }; Apply=$true }
+        Assert-Check ($result.ok -and $result.data.changes.applied -contains 'Status') 'Done Update accepts checked criteria and a confirmed merge'
+        $result = Invoke-Fixture @{ Operation='Update'; IssueNumber=14; Fields=@{ Attempts=1 }; Apply=$true }
+        Assert-Check ($result.ok) 'Unrelated metadata can still be tracked on legacy Ready issues'
+        $result = Invoke-Fixture @{ Operation='Update'; IssueNumber=14; Fields=@{ Status='Cancelled' }; Apply=$true }
+        Assert-Check ($result.ok) 'A malformed legacy issue can be cancelled'
     } finally { [IO.File]::Delete($file) }
 } finally {
     if ($fixtureParentCreated) {

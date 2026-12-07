@@ -1,4 +1,4 @@
-# GitHub transport and fixed-target queries.
+﻿# GitHub transport and fixed-target queries.
 $script:Config = Import-PowerShellDataFile (Join-Path $PSScriptRoot 'FableProject.psd1')
 $script:RepositoryName = "$($script:Config.Owner)/$($script:Config.Repository)"
 
@@ -240,6 +240,15 @@ query MoreNodes($id:ID!,$cursor:String!) {
     } while ($cursor)
 }
 
+function Get-ClosingPullRequests($Issue) {
+    $pullRequests = @(Get-RemainingNodes $Issue.closedByPullRequestsReferences $Issue.id 'closedByPullRequestsReferences')
+    if ($null -eq $Issue.closedByPullRequestsReferences.totalCount -or
+        $pullRequests.Count -ne $Issue.closedByPullRequestsReferences.totalCount) {
+        Stop-ProjectOperation 'invalid_response' 'GitHub did not return all closing pull request references.'
+    }
+    return $pullRequests
+}
+
 function ConvertTo-Task($Item, $Issue) {
     if (-not $Item.id -or -not $Issue.id -or $Issue.repository.nameWithOwner -cne $script:RepositoryName -or
         $Issue.url -cne "https://$($script:Config.Host)/$script:RepositoryName/issues/$($Issue.number)" -or
@@ -248,11 +257,7 @@ function ConvertTo-Task($Item, $Issue) {
     }
     $values = Get-TaskFieldValues $Item
     $labels = @(Get-RemainingNodes $Issue.labels $Issue.id 'labels')
-    $pullRequests = @(Get-RemainingNodes $Issue.closedByPullRequestsReferences $Issue.id 'closedByPullRequestsReferences')
-    if ($null -eq $Issue.closedByPullRequestsReferences.totalCount -or
-        $pullRequests.Count -ne $Issue.closedByPullRequestsReferences.totalCount) {
-        Stop-ProjectOperation 'invalid_response' 'GitHub did not return all closing pull request references.'
-    }
+    $pullRequests = @(Get-ClosingPullRequests $Issue)
     $blockedBy = @(Get-RemainingNodes $Issue.blockedBy $Issue.id 'blockedBy')
     if ($null -eq $Issue.blockedBy.totalCount -or $blockedBy.Count -ne $Issue.blockedBy.totalCount) {
         Stop-ProjectOperation 'invalid_response' 'GitHub did not return all native dependency records.'
