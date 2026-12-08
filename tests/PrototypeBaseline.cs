@@ -29,6 +29,7 @@ public partial class PrototypeBaseline : Node
 			CheckFloorProgression();
 			Require(header.Position.IsEqualApprox(editorPosition), "The HUD moved the authored header.");
 			CheckDefeatAndRestart();
+			CheckCasualtyDeckFeedback();
 			CheckCombatGrid();
 			CheckSharedDefinitions();
 			CheckDeterministicCombat();
@@ -36,7 +37,7 @@ public partial class PrototypeBaseline : Node
 			CheckBoardConfiguration();
 			CheckMovementSpeed();
 			await CheckPointerInput();
-			GD.Print("PASS: shop, synergies, HUD, progression, restart, combat grid, catalog, replay, movement speed and pointer input.");
+			GD.Print("PASS: shop, synergies, HUD, progression, restart, casualty deck feedback, combat grid, catalog, replay, movement speed and pointer input.");
 			GetTree().Quit();
 		}
 		catch (Exception error)
@@ -163,6 +164,42 @@ public partial class PrototypeBaseline : Node
 		restart.EmitSignal(BaseButton.SignalName.Pressed);
 		Require(Phase == ExpeditionPhase.Preparation && Army.Count == 1 && Run.Floor == 1,
 			"Restart did not restore the first floor.");
+	}
+
+	private void CheckCasualtyDeckFeedback()
+	{
+		var originalRules = game.Rules;
+		var rules = (GameRules)originalRules.Duplicate();
+		rules.StartingDeck = [rules.StartingAllyId];
+		game.Rules = rules;
+		game.Restart();
+
+		var message = hud.GetNode<Label>("Message");
+		game.Buy(0);
+		Require(Army.Count == 2 && Run.Deck.Count == 1, "The deck feedback scenario needs two allies and one copy.");
+		Army[0].Health = 0;
+		game.StartBattle();
+		foreach (var enemy in Run.Foes)
+			enemy.Health = 0;
+		game._Process(0.05);
+		Require(Phase == ExpeditionPhase.Reward && Run.Army.Count == 1 && Run.Deck.Count == 0 &&
+			message.Text == "One copy was removed from your deck.",
+			"Losing an ally with a matching copy must remove and report exactly one copy.");
+
+		game.ChooseReward(true);
+		game._Process(3.0);
+		Require(Phase == ExpeditionPhase.Preparation && Run.Floor == 2 && Run.Deck.Count == 0,
+			"Ascending with a mana reward must preserve the deck after the first casualty.");
+
+		Army[0].Health = 0;
+		game.StartBattle();
+		game._Process(0.05);
+		Require(Phase == ExpeditionPhase.Defeat && Run.Army.Count == 0 && Run.Deck.Count == 0 &&
+			message.Text == "Your deck is unchanged.",
+			"Losing an ally after its copies are exhausted must not report another removal.");
+
+		game.Rules = originalRules;
+		game.Restart();
 	}
 
 	private void CheckCombatGrid()
