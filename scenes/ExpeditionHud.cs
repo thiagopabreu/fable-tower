@@ -9,13 +9,15 @@ public partial class ExpeditionHud : Control
     [Export] public PackedScene CardScene { get; set; }
     public PhasePanel Panel { get; private set; }
     private HBoxContainer hand, pager;
-    private Label floorLabel, manaLabel, message, pageLabel, synergyTitle, tooltipText;
+    private Label floorLabel, manaLabel, message, pageLabel, synergyTitle, tooltipText, compositionCounts;
     private Control synergyGroup, tooltip;
     private VBoxContainer badges;
     private CreatureSheet sheet;
     private Button start, reroll, previous, next;
     private int page;
     private const int PageSize = 5;
+    private const int CompositionThreshold = 2;
+    private int displayedLivingAllies;
     private Dictionary<string, int> displayed = new(), counts = new();
     private bool synergiesInitialized;
     private ExpeditionRun run;
@@ -38,6 +40,7 @@ public partial class ExpeditionHud : Control
         synergyGroup = GetNode<Control>("Synergies");
         synergyTitle = synergyGroup.GetNode<Label>("Title");
         badges = synergyGroup.GetNode<VBoxContainer>("List");
+        compositionCounts = synergyGroup.GetNode<Label>("Composition/Counts");
         tooltip = GetNode<Control>("SynergyTooltip");
         tooltipText = tooltip.GetNode<Label>("Margin/Text");
         foreach (SummonCard card in hand.GetChildren()) BindCard(card);
@@ -82,6 +85,7 @@ public partial class ExpeditionHud : Control
         sheet.Present(run, inspected, board);
         Panel.Present(phase, run, losses, inspected != null);
         UpdateSynergies();
+        UpdateComposition(run.Army.Count(unit => unit.IsAlive));
         if (preparing) PresentHand();
     }
 
@@ -119,7 +123,23 @@ public partial class ExpeditionHud : Control
     public void UpdateCombat(CreatureState inspected)
     {
         UpdateSynergies();
+        int livingAllies = run.Army.Count(unit => unit.IsAlive);
+        if (livingAllies != displayedLivingAllies)
+            UpdateComposition(livingAllies);
         if (inspected != null) sheet.UpdateStats(run, inspected);
+    }
+
+    private void UpdateComposition(int livingAllies)
+    {
+        displayedLivingAllies = livingAllies;
+        var (races, classes) = run.CountComposition();
+        var rows = races.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .Select(pair => $"Race: {pair.Key}  {pair.Value}/{CompositionThreshold}")
+            .Concat(classes.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                .Select(pair => $"Class: {pair.Key}  {pair.Value}/{CompositionThreshold}"));
+        compositionCounts.Text = races.Count + classes.Count == 0
+            ? "No composition traits present."
+            : string.Join("\n", rows);
     }
 
     /// <summary>Compara as contagens atuais com as exibidas e reconstrói os emblemas apenas quando elas mudam.</summary>

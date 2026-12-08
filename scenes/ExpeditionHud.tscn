@@ -141,6 +141,21 @@ text = "Active synergies"
 [node name="List" type="VBoxContainer" parent="Synergies"]
 mouse_filter = 2
 
+[node name="Composition" type="VBoxContainer" parent="Synergies"]
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="Title" type="Label" parent="Synergies/Composition"]
+theme_override_colors/font_color = Color(0.86, 0.75, 0.56, 1)
+text = "J2 team composition"
+
+[node name="Counts" type="Label" parent="Synergies/Composition"]
+theme_override_font_sizes/font_size = 15
+
+[node name="Effects" type="Label" parent="Synergies/Composition"]
+theme_override_font_sizes/font_size = 14
+text = "No J2 effects available"
+
 [node name="Message" type="Label" parent="."]
 offset_left = 28
 offset_right = 690

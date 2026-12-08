@@ -27,6 +27,7 @@ public sealed class ExpeditionRun
 	private readonly CombatSimulation combat;
 	private readonly RandomNumberGenerator random = new();
 	private readonly Dictionary<string, CreatureDefinition> catalog;
+	private readonly HashSet<string> allyIds;
 	private readonly CreatureDefinition[] enemySpecies;
 	private readonly List<CreatureState> army = [];
 	private readonly List<CreatureState> foes = [];
@@ -50,7 +51,7 @@ public sealed class ExpeditionRun
 		var definitions = allies.Species.Concat(enemies.Species).ToArray();
 		catalog = ValidateCatalog(definitions);
 		Species = Array.AsReadOnly(definitions);
-		var allyIds = allies.Species.Select(species => species.SpeciesId).ToHashSet(StringComparer.Ordinal);
+		allyIds = allies.Species.Select(species => species.SpeciesId).ToHashSet(StringComparer.Ordinal);
 		if (!allyIds.Contains(rules.StartingAllyId) || rules.StartingDeck.Any(id => !allyIds.Contains(id)))
 			throw new ArgumentException("The starting ally and deck must reference allied species.");
 		if (!enemies.Species.Any(species => species.SpeciesId == enemies.FinalBossId))
@@ -227,6 +228,33 @@ public sealed class ExpeditionRun
 	}
 
 	internal void CountSynergies(IDictionary<string, int> counts) => combat.CountSynergies(army, counts);
+
+	internal (Dictionary<string, int> Races, Dictionary<string, int> Classes) CountComposition()
+	{
+		var speciesSeen = new HashSet<string>(StringComparer.Ordinal);
+		var races = new Dictionary<string, int>(StringComparer.Ordinal);
+		var classes = new Dictionary<string, int>(StringComparer.Ordinal);
+
+		foreach (var unit in army)
+		{
+			if (!unit.IsAlive || unit.IsEnemy || unit.Definition?.SpeciesId is not { } speciesId ||
+				!allyIds.Contains(speciesId) || !speciesSeen.Add(speciesId))
+				continue;
+
+			var species = catalog[speciesId];
+			CountTrait(races, species.Race);
+			CountTrait(classes, species.ClassName);
+		}
+
+		return (races, classes);
+
+		static void CountTrait(Dictionary<string, int> counts, string trait)
+		{
+			if (!string.IsNullOrWhiteSpace(trait))
+				counts[trait] = counts.GetValueOrDefault(trait) + 1;
+		}
+	}
+
 	public bool IsLinked(CreatureState unit) => combat.IsLinked(unit, army);
 	public double AttackPower(CreatureState unit) => combat.AttackPower(unit, army);
 	public bool IsFrontline(CreatureState unit) => combat.IsFrontline(unit, army);
