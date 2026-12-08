@@ -46,5 +46,7 @@ jobs:
         run: dotnet build
       - name: Import project
         run: godot --headless --path . --editor --import
-      - name: Run integration tests
+      - name: Run J1 prototype baseline
         run: godot --headless --path . res://tests/PrototypeBaseline.tscn
+      - name: Run isolated J2 synergy scenario
+        run: godot --headless --path . res://tests/J2SynergyScenario.tscn
