@@ -78,8 +78,9 @@ function Invoke-FableSequentialCycle {
         [Parameter(Mandatory)][guid]$ExecutionId,
         [Parameter(Mandatory)][scriptblock]$Project,
         [Parameter(Mandatory)][scriptblock]$PrepareReady,
-        [Parameter(Mandatory)][scriptblock]$RunWorker,
-        [Parameter(Mandatory)][scriptblock]$RequestStop,
+        [Parameter(Mandatory, ParameterSetName='Orca')][scriptblock]$RunWorker,
+        [Parameter(Mandatory, ParameterSetName='Orca')][scriptblock]$RequestStop,
+        [Parameter(Mandatory, ParameterSetName='Codex')][ValidateRange(1, 2147483647)][int]$CodexIssueNumber,
         [ValidateRange(1, 2147483647)][int]$AdapterTimeoutMilliseconds = 30000,
         [Parameter(Mandatory)][datetimeoffset]$WindowStart,
         [Parameter(Mandatory)][datetimeoffset]$WindowEnd,
@@ -111,8 +112,9 @@ function Invoke-FableSequentialCycleCore {
         [Parameter(Mandatory)][guid]$ExecutionId,
         [Parameter(Mandatory)][scriptblock]$Project,
         [Parameter(Mandatory)][scriptblock]$PrepareReady,
-        [Parameter(Mandatory)][scriptblock]$RunWorker,
-        [Parameter(Mandatory)][scriptblock]$RequestStop,
+        [scriptblock]$RunWorker,
+        [scriptblock]$RequestStop,
+        [int]$CodexIssueNumber,
         [scriptblock]$StopReason,
         [ValidateRange(1, 2147483647)][int]$AdapterTimeoutMilliseconds = 30000,
         [datetimeoffset]$WindowStart,
@@ -335,6 +337,7 @@ function Invoke-FableSequentialCycleCore {
             }
 
             if (!@($snapshot.items | Where-Object {$_.fields.Status -ceq 'Ready'}).Count) {
+                if ($CodexIssueNumber) { return (Stop-Cycle 'authorized-candidate-unavailable') }
                 Assert-NotStopped
                 $prepared = @(if ($useManualLimits) {
                     Invoke-BoundedAdapter $PrepareReady @($snapshot, $refillLimit) 'prepare-ready' -ObserveStop -AllowMultiple
@@ -363,7 +366,13 @@ function Invoke-FableSequentialCycleCore {
             Assert-NotStopped
             $eligible = Read-Project @{Operation='Eligible'}
             if (!$eligible.count) { return (Stop-Cycle 'no-candidate') }
-            $baseline = $eligible.items[0]
+            if ($CodexIssueNumber) {
+                $baseline = @($eligible.items | Where-Object number -eq $CodexIssueNumber)
+                if ($baseline.Count -ne 1) { return (Stop-Cycle 'authorized-candidate-unavailable') }
+                $baseline = $baseline[0]
+            } else {
+                $baseline = $eligible.items[0]
+            }
             $issueNumber = $baseline.number
             $current = Read-Project @{Operation='Get';IssueNumber=$issueNumber}
             if (!(Test-TaskSnapshot $current $baseline $baseline.fields) -or
@@ -402,6 +411,19 @@ function Invoke-FableSequentialCycleCore {
             }
 
             Assert-NotStopped
+            if ($CodexIssueNumber) {
+                $unit = "#${issueNumber}/attempt-$($expected.Attempts)"
+                $reservation = @{
+                    executor = 'Codex'; unit = $unit; worktree = $workingDirectory
+                    attempt = $expected.Attempts; agentRole = $current.fields.Agent
+                    admissionEndsAt = $WindowEnd.ToUniversalTime().ToString('o')
+                }
+                Write-CycleEvent 'codex-admitted' $reservation
+                return [pscustomobject]@{
+                    outcome = 'codex-admitted'; executionId = $id; issue = $issueNumber
+                    reservation = $reservation; trail = $trail
+                }
+            }
             Write-CycleEvent 'launch-intent' @{ worktree = (Get-Location).ProviderPath }
             # A thrown, timed out or missing receipt leaves launch and worker effects ambiguous.
             $worker = Invoke-BoundedAdapter $RunWorker @($last, $id) 'worker' -ObserveStop
@@ -454,10 +476,10 @@ function Invoke-FableSequentialCycleCore {
     }
 
     if ($StateDirectory) {
-        Invoke-FableDispatcherGuard -StateDirectory $StateDirectory -Source $Source -ExecutionId $ExecutionId -Entry $entry
+        Invoke-FableDispatcherGuard -StateDirectory $StateDirectory -Source $Source -ExecutionId $ExecutionId -Entry $entry -CodexReservation:($CodexIssueNumber -gt 0)
     } else {
         $StateDirectory = $provisionedDirectory
-        & (Join-Path $PSScriptRoot 'Invoke-FableDispatcherGuard.ps1') -Source $Source -ExecutionId $ExecutionId -Entry $entry
+        & (Join-Path $PSScriptRoot 'Invoke-FableDispatcherGuard.ps1') -Source $Source -ExecutionId $ExecutionId -Entry $entry -CodexReservation:($CodexIssueNumber -gt 0)
     }
 }
 

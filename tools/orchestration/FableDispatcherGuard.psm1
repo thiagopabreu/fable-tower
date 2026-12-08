@@ -85,7 +85,17 @@ function Invoke-FableDispatcherGuard {
         [scriptblock]$Entry,
         [Parameter(Mandatory, ParameterSetName = 'Enter')]
         [Parameter(Mandatory, ParameterSetName = 'Reconcile')]
+        [Parameter(Mandatory, ParameterSetName = 'CodexEvent')]
         [guid]$ExecutionId,
+        [Parameter(ParameterSetName = 'Enter')]
+        [switch]$CodexReservation,
+        [Parameter(Mandatory, ParameterSetName = 'CodexEvent')]
+        [ValidateSet('intent','started','completed','no-dispatch')]
+        [string]$CodexStage,
+        [Parameter(ParameterSetName = 'CodexEvent')]
+        [string]$AgentInstance,
+        [Parameter(ParameterSetName = 'CodexEvent')]
+        [string]$Observation,
         [Parameter(Mandatory, ParameterSetName = 'Reconcile')]
         [ValidateNotNullOrEmpty()]
         [string]$TaskEvidence,
@@ -120,6 +130,56 @@ function Invoke-FableDispatcherGuard {
         }
 
         $id = $ExecutionId.ToString('D')
+        $isCodex = $null -ne $active -and $active.PSObject.Properties['executor'] -and $active.executor -ceq 'Codex'
+        if ($PSCmdlet.ParameterSetName -eq 'CodexEvent' -or
+            ($PSCmdlet.ParameterSetName -eq 'Reconcile' -and $isCodex)) {
+            if (!$isCodex -or $active.executionId -cne $id) { throw 'No matching Codex reservation.' }
+            $trail = Join-Path $StateDirectory "cycle-$id.jsonl"
+            $events = @(if (Test-GuardFile $trail) {
+                [IO.File]::ReadAllLines($trail) | ForEach-Object { $_ | ConvertFrom-Json -ErrorAction Stop }
+            })
+            $last = $events | Where-Object { $_.stage -clike 'codex-*' } | Select-Object -Last 1
+            $phase = if ($last) { $last.stage } else { '' }
+            if ($PSCmdlet.ParameterSetName -eq 'Reconcile') {
+                if ($phase -cnotin @('codex-completed','codex-no-dispatch') -or
+                    $last.executionId -cne $id -or [string]::IsNullOrWhiteSpace($last.evidence.observation)) {
+                    throw 'Codex reconciliation requires a recorded terminal observation.'
+                }
+            } else {
+                $valid = switch ($CodexStage) {
+                    'intent' { $phase -ceq 'codex-admitted' }
+                    'started' { $phase -ceq 'codex-intent' -and ![string]::IsNullOrWhiteSpace($AgentInstance) }
+                    'completed' {
+                        $phase -ceq 'codex-started' -and $last.evidence.agentInstance -ceq $AgentInstance -and
+                            ![string]::IsNullOrWhiteSpace($Observation)
+                    }
+                    'no-dispatch' {
+                        $phase -cin @('','codex-admitted') -and ![string]::IsNullOrWhiteSpace($Observation)
+                    }
+                }
+                if (!$valid) { throw 'Invalid Codex execution transition. Reservation remains active.' }
+                $admitted = $events | Where-Object stage -CEQ 'codex-admitted' | Select-Object -First 1
+                if ($CodexStage -ceq 'intent' -and
+                    [datetimeoffset]::UtcNow -ge [datetimeoffset]::Parse($admitted.evidence.admissionEndsAt)) {
+                    throw 'Codex admission window has ended.'
+                }
+                $event = [ordered]@{
+                    utc = [datetime]::UtcNow.ToString('o'); executionId = $id
+                    issue = $(if ($admitted) { $admitted.issue })
+                    stage = "codex-$CodexStage"
+                    evidence = @{
+                        agentInstance = $AgentInstance; observation = $Observation
+                        unit = $(if ($admitted) { $admitted.evidence.unit })
+                        worktree = $active.workingDirectory
+                    }
+                }
+                $bytes = [Text.Encoding]::UTF8.GetBytes(($event | ConvertTo-Json -Compress -Depth 5) + [Environment]::NewLine)
+                $stream = [IO.File]::Open($trail, 'Append', 'Write', 'Read')
+                try { $stream.Write($bytes, 0, $bytes.Length); $stream.Flush($true) }
+                finally { $stream.Dispose() }
+                return [pscustomobject]$event
+            }
+        }
         if ($PSCmdlet.ParameterSetName -eq 'Reconcile') {
             if ([string]::IsNullOrWhiteSpace($TaskEvidence) -or [string]::IsNullOrWhiteSpace($WorkerEvidence)) {
                 throw 'Reconciliation requires evidence for the preceding task and worker.'
@@ -156,6 +216,7 @@ function Invoke-FableDispatcherGuard {
             version = 1
             executionId = $id
             source = $Source
+            executor = $(if ($CodexReservation) { 'Codex' } else { 'Orca' })
             recordedAt = [datetime]::UtcNow.ToString('o')
             processId = $PID
             workingDirectory = (Get-Location).ProviderPath
