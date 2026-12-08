@@ -5,7 +5,7 @@ $guardModule = Import-Module (Join-Path $PSScriptRoot '../../orchestration/Fable
 try {
     foreach ($case in 'Handoff','Refill','NoCandidate','ExecutorFull','ReviewerFull','Timeout','Cancelled','Unknown',
         'LaunchFailure','RemoteAmbiguous','ThirdAttempt','ReviewerFilled','OversizedRefill',
-        'MissingList','IncompleteHandoff','MissingDependencies','StalledWorker','CancelledWhileWaiting','StalledStop') {
+        'MissingList','IncompleteHandoff','MissingDependencies','NativeDependencyAdded','StalledWorker','CancelledWhileWaiting','StalledStop') {
         & $module {
             param($Case, $Body)
             $script:Fixture.issues.Clear()
@@ -23,7 +23,7 @@ try {
         $state = Join-Path ([IO.Path]::GetTempPath()) ('FableTower-stop-' + [guid]::NewGuid().ToString('N'))
         [void][IO.Directory]::CreateDirectory($state)
         $id = [guid]::NewGuid()
-        $seen = @{pm=0;inProgressLists=0;readAfterAmbiguous=$false}
+        $seen = @{pm=0;inProgressLists=0;readAfterAmbiguous=$false;nativeDependencyAdded=$false}
         $writesBefore = & $module { $script:Fixture.writeCalls }
         $adapterMarker = Join-Path $state 'adapter-entered'
         $runAdapter = {
@@ -60,6 +60,15 @@ try {
             }
             Project={
                 param($Request)
+                if ($case -ceq 'NativeDependencyAdded' -and $Request.Operation -ceq 'Get' -and
+                    $seen.inProgressLists -eq 1 -and !$seen.nativeDependencyAdded) {
+                    & $module {
+                        param($Body)
+                        $blocker = Add-FixtureIssue 10 $Body @{Status='Backlog'}
+                        $script:Fixture.issues[2].blockedBy = New-FixturePage @($blocker)
+                    } $body
+                    $seen.nativeDependencyAdded = $true
+                }
                 $response = Invoke-Fixture $Request
                 if ($case -ceq 'RemoteAmbiguous' -and $Request.Operation -ceq 'Update') {
                     throw 'Simulated lost reply after mutation.'
@@ -106,6 +115,7 @@ try {
                 LaunchFailure='interrupted';RemoteAmbiguous='interrupted';ThirdAttempt='attempt-limit'
                 ReviewerFilled='review-capacity';OversizedRefill='invalid-refill'
                 MissingList='interrupted';IncompleteHandoff='interrupted';MissingDependencies='interrupted'
+                NativeDependencyAdded='admission-unconfirmed'
                 StalledWorker='timeout';CancelledWhileWaiting='cancelled';StalledStop='timeout'
             }
             Assert-Check ($result.outcome -ceq $expectation[$case]) "Loop stop: outcome for $case (actual: $($result.outcome), trail: $(Get-Content -LiteralPath $result.trail -Raw))"
@@ -130,6 +140,13 @@ try {
             }
             if ($case -ceq 'RemoteAmbiguous') {
                 Assert-Check ($seen.readAfterAmbiguous -and @($events | Where-Object {$_.stage -ceq 'read-back'}).Count -eq 1) 'Loop stop: lost write reply triggers read-back and blocks launch'
+            }
+            if ($case -ceq 'NativeDependencyAdded') {
+                $task = (Invoke-Fixture @{Operation='Get';IssueNumber=2}).data
+                Assert-Check ($seen.nativeDependencyAdded -and $task.blockedBy.Count -eq 1 -and
+                    $task.blockedBy[0].number -eq 10 -and $task.blockedBy[0].state -ceq 'OPEN' -and
+                    $task.fields.Status -ceq 'In Progress' -and $task.fields.'Execution ID' -ceq $id.ToString('D') -and
+                    @($events | Where-Object {$_.stage -ceq 'launch-intent'}).Count -eq 0) 'Loop stop: final Get sees new native blocker and preserves admission without launching'
             }
             if ($case -ceq 'CancelledWhileWaiting') {
                 $beforeRetry = & $module { $script:Fixture.writeCalls }

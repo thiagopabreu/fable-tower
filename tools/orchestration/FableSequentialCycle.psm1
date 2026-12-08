@@ -13,6 +13,8 @@ function Invoke-FableSequentialCycle {
         [Parameter(Mandatory)][scriptblock]$RunWorker,
         [Parameter(Mandatory)][scriptblock]$RequestStop,
         [Parameter(Mandatory)][scriptblock]$StopReason,
+        # This timeout applies to RunWorker and RequestStop. The synchronous Project,
+        # PrepareReady and StopReason adapters must enforce their own deadlines (#24).
         [ValidateRange(1, 2147483647)][int]$AdapterTimeoutMilliseconds = 30000
     )
 
@@ -126,11 +128,19 @@ function Invoke-FableSequentialCycle {
             }
         }
 
+        function Get-NativeDependencySnapshot($Task) {
+            $dependencies = $Task.blockedBy | ForEach-Object {
+                '{0}#{1}:{2}:{3}' -f $_.repository.nameWithOwner, $_.number, $_.state, $_.stateReason
+            } | Sort-Object -CaseSensitive
+            return ($dependencies -join ',')
+        }
+
         function Test-TaskSnapshot($Observed, $Baseline, $Fields) {
             if ($Observed.state -cne 'OPEN' -or $Observed.archived -ne $false -or
                 $Observed.number -ne $Baseline.number -or $Observed.itemId -cne $Baseline.itemId -or
                 $Observed.issueId -cne $Baseline.issueId -or
-                $Observed.body -cne $Baseline.body) { return $false }
+                $Observed.body -cne $Baseline.body -or
+                (Get-NativeDependencySnapshot $Observed) -cne (Get-NativeDependencySnapshot $Baseline)) { return $false }
             foreach ($key in $Fields.Keys) {
                 if ($Observed.fields[$key] -cne $Fields[$key]) { return $false }
             }
@@ -227,7 +237,7 @@ function Invoke-FableSequentialCycle {
             $active = @($snapshot.items | Where-Object {$_.fields.Status -ceq 'In Progress'})
             if (($reasons -join ',') -cne 'execution_id_present,status_not_ready' -or
                 !(Test-TaskSnapshot $last $current $expected) -or $active.Count -ne 1 -or
-                $active[0].number -ne $issueNumber -or
+                !(Test-TaskSnapshot $active[0] $current $expected) -or
                 @($snapshot.items | Where-Object {$_.fields.Status -ceq 'In Review'}).Count -ge $reviewLimit) {
                 return (Stop-Cycle 'admission-unconfirmed')
             }
