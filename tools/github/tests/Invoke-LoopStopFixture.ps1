@@ -3,6 +3,223 @@
 $cycleModule = Import-Module (Join-Path $PSScriptRoot '../../orchestration/FableSequentialCycle.psm1') -PassThru
 $guardModule = Import-Module (Join-Path $PSScriptRoot '../../orchestration/FableDispatcherGuard.psm1') -PassThru
 try {
+    if ($ManualEntry) {
+        $worktreeFixture = Join-Path ([IO.Path]::GetTempPath()) ('FableTower-worktree-' + [guid]::NewGuid().ToString('N'))
+        $repo = Join-Path $worktreeFixture 'repo'
+        $independent = Join-Path $worktreeFixture 'independent'
+        $historicalPath = Join-Path $worktreeFixture 'fable-tower-i3-4-loop-stop'
+        $historicalRef = Join-Path $worktreeFixture 'other-name'
+        $mismatched = Join-Path $worktreeFixture 'mismatched'
+        $copied = Join-Path $worktreeFixture 'copied'
+        $alias = Join-Path $worktreeFixture 'alias'
+        try {
+            git init --quiet $repo
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot create the disposable Git repository.' }
+            git -C $repo remote add origin 'https://github.com/thiagopabreu/fable-tower.git'
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot configure the fixture origin.' }
+            git -C $repo -c user.name=Fixture -c user.email=fixture@example.invalid -c commit.gpgsign=false commit --quiet --allow-empty -m Fixture
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot create the initial fixture commit.' }
+            foreach ($pair in @(
+                @{path = $independent; branch = 'fixture/independent'}
+                @{path = $historicalPath; branch = 'fixture/other'}
+                @{path = $historicalRef; branch = 'codex/i3-4-loop-stop'}
+                @{path = $mismatched; branch = 'fixture/mismatched'}
+            )) {
+                git -C $repo worktree add --quiet -b $pair.branch $pair.path
+                if ($LASTEXITCODE -ne 0) { throw 'Cannot create a linked fixture worktree.' }
+            }
+            [void][IO.Directory]::CreateDirectory($copied)
+            [IO.File]::Copy((Join-Path $independent '.git'), (Join-Path $copied '.git'))
+            [IO.File]::Copy((Join-Path $historicalRef '.git'), (Join-Path $mismatched '.git'), $true)
+            $null = New-Item -ItemType Junction -Path $alias -Target $independent -ErrorAction Stop
+            & $cycleModule { param($path) Assert-DispatcherWorktree $path } $independent
+            Assert-Check $true 'Manual entry: independent registered worktree accepted'
+            foreach ($refusal in @(
+                @{path = $historicalPath; reason = 'historical worktree'; description = 'historical path on another ref'}
+                @{path = $historicalRef; reason = 'historical worktree'; description = 'historical ref at another path'}
+                @{path = $copied; reason = 'registered worktree'; description = 'copied linked worktree pointer'}
+                @{path = $mismatched; reason = 'registered worktree'; description = 'historical Git metadata substituted into a registered worktree'}
+                @{path = $alias; reason = 'reparse point'; description = 'worktree junction'}
+            )) {
+                try {
+                    & $cycleModule { param($path) Assert-DispatcherWorktree $path } $refusal.path
+                    throw "Unexpected admission: $($refusal.description)"
+                } catch {
+                    if ($_.Exception.Message -notmatch $refusal.reason) { throw }
+                }
+                Assert-Check $true "Manual entry: rejected $($refusal.description)"
+            }
+        } finally {
+            if ([IO.Directory]::Exists($alias)) { [IO.Directory]::Delete($alias) }
+            $resolvedFixture = (Resolve-Path -LiteralPath $worktreeFixture -ErrorAction SilentlyContinue).ProviderPath
+            if ($resolvedFixture -and $resolvedFixture -ieq $worktreeFixture) {
+                Remove-Item -LiteralPath $resolvedFixture -Recurse -Force
+            }
+        }
+        foreach ($case in 'ExpiredWindow','NoBudget','Cancelled','ProjectTimeout','PrepareTimeout','CancelledAfterWrite','OneUnit') {
+            $state = Join-Path ([IO.Path]::GetTempPath()) ('FableTower-manual-' + [guid]::NewGuid().ToString('N'))
+            [void][IO.Directory]::CreateDirectory($state)
+            $id = [guid]::NewGuid()
+            $cancellation = [Threading.CancellationTokenSource]::new()
+            $timeoutMilliseconds = 10000
+            $adapterTimeoutMilliseconds = 5000
+            if ($case -ceq 'ProjectTimeout') { $timeoutMilliseconds = 1000 }
+            if ($case -ceq 'PrepareTimeout') { $adapterTimeoutMilliseconds = 1000 }
+            $now = [datetimeoffset]::UtcNow
+            $parameters = @{
+                StateDirectory = $state; Source = 'Manual'; ExecutionId = $id
+                WindowStart = $now.AddMinutes(-2); WindowEnd = $now.AddMinutes(2)
+                AvailableUnits = 1; RunTimeoutMilliseconds = $timeoutMilliseconds
+                AdapterTimeoutMilliseconds = $adapterTimeoutMilliseconds; CancellationToken = $cancellation.Token
+                Project = { throw 'An out-of-window, cancelled or out-of-budget entry reached the Project.' }
+                PrepareReady = { throw 'Unexpected Project Manager call.' }
+                RunWorker = { throw 'Unexpected worker call.' }
+                RequestStop = { throw 'Unexpected stop call.' }
+            }
+            switch ($case) {
+                'ExpiredWindow' { $parameters.WindowEnd = $now.AddMinutes(-1) }
+                'NoBudget' { $parameters.AvailableUnits = 0 }
+                'Cancelled' { $cancellation.Cancel() }
+                'ProjectTimeout' { $parameters.Project = { Start-Sleep -Seconds 30 } }
+                'PrepareTimeout' {
+                    $parameters.Project = {
+                        param($Request)
+                        if ($Request.Operation -cin 'Validate','List') {
+                            @{ ok = $true; data = @{ count = 0; items = @() } }
+                        } else { throw 'Unexpected Project operation.' }
+                    }
+                    $parameters.PrepareReady = { Start-Sleep -Seconds 30 }
+                }
+                { $_ -cin 'CancelledAfterWrite','OneUnit' } {
+                    # Shared memory is limited to this fixture. Production adapters use explicit inputs.
+                    $projectState = [hashtable]::Synchronized(@{
+                        number = 2; workerCalls = 0; writes = 0; reads = 0; next = $false; fixture = $state; id = $id.ToString('D')
+                        cancellation = $cancellation; cancelAfterWrite = $case -ceq 'CancelledAfterWrite'
+                        fields = [ordered]@{
+                            Status = 'Ready'; Priority = 'P0'; Agent = 'Developer'; Department = 'Engineering'
+                            Complexity = 'S'; Autonomy = 'Autonomous'; Risk = 'Low'; Attempts = 0
+                            'Execution ID' = $null; 'Start Date' = $null; 'Target Date' = $null
+                        }
+                    })
+                    $fixtureKey = 'FableTowerManualEntry' + $id.ToString('N')
+                    [AppDomain]::CurrentDomain.SetData($fixtureKey, $projectState)
+                    $project = {
+                        param($request)
+                        $state = [AppDomain]::CurrentDomain.GetData('FIXTURE_KEY')
+                        $active = [IO.File]::ReadAllText((Join-Path $state.fixture 'active.json')) | ConvertFrom-Json
+                        if ($active.executionId -cne $state.id -or $active.source -cne 'Manual') {
+                            throw 'The fixture reached an adapter without the correlated guard.'
+                        }
+                        if ($request.Operation -ceq 'Update') {
+                            foreach ($key in $request.Fields.Keys) { $state.fields[$key] = $request.Fields[$key] }
+                            $state.writes++
+                            $state.next = $true
+                            if ($state.cancelAfterWrite) {
+                                $state.cancellation.Cancel()
+                                Start-Sleep -Seconds 30
+                            }
+                            return @{ok = $true}
+                        }
+                        if ($state.next -and $request.Operation -cne 'Get') {
+                            throw 'An attempted write was not followed by read-back.'
+                        }
+                        $fields = [ordered]@{}
+                        foreach ($key in $state.fields.Keys) { $fields[$key] = $state.fields[$key] }
+                        $card = @{
+                            number = $state.number; issueId = 'fixture-issue'; itemId = 'fixture-item'; archived = $false
+                            body = 'fixture body'; state = 'OPEN'; fields = $fields; blockedBy = @(); linkedPullRequests = @()
+                        }
+                        $data = switch ($request.Operation) {
+                            'Validate' { @{} }
+                            'Get' {
+                                if ($state.next) { $state.reads++; $state.next = $false }
+                                $card
+                            }
+                            'List' { @{count = 1; items = @($card)} }
+                            'Eligible' {
+                                if ($fields.Status -ceq 'Ready') {
+                                    @{count = 1; items = @($card); excluded = @()}
+                                } else {
+                                    @{count = 0; items = @(); excluded = @(@{
+                                        number = $state.number; reasons = @('status_not_ready','execution_id_present')
+                                    })}
+                                }
+                            }
+                            default { throw 'Unexpected Project operation.' }
+                        }
+                        @{ok = $true; data = $data}
+                    }
+                    $worker = {
+                        param($task, $executionId)
+                        $state = [AppDomain]::CurrentDomain.GetData('FIXTURE_KEY')
+                        $state.workerCalls++
+                        if ($executionId -cne $state.id -or $task.number -ne $state.number -or
+                            $task.fields.'Execution ID' -cne $state.id -or $task.fields.Status -cne 'In Progress') {
+                            throw 'The worker received the wrong work unit.'
+                        }
+                        @{
+                            executionId = $executionId; runId = 'fixture-run'; taskId = 'fixture-task'
+                            dispatchId = 'fixture-dispatch'; outcome = 'completed'; workerExited = $true
+                            descendantsExited = $true; identityVerified = $true; observation = 'Simulated worker.'
+                        }
+                    }
+                    $parameters.Project = [scriptblock]::Create($project.ToString().Replace('FIXTURE_KEY',$fixtureKey))
+                    $parameters.RunWorker = [scriptblock]::Create($worker.ToString().Replace('FIXTURE_KEY',$fixtureKey))
+                }
+            }
+            try {
+                if ($case -ceq 'OneUnit') {
+                    $parameters.ExecutionId = [guid]'69635101-c147-460a-a8ad-5ab7e0b7f16e'
+                    try { & $cycleModule { param($p) Invoke-FableSequentialCycleCore @p } $parameters; throw 'Historical ID was admitted.' }
+                    catch { if ($_.Exception.Message -notmatch 'historical execution') { throw } }
+                    Assert-Check (@([IO.Directory]::GetFiles($state)).Count -eq 0) 'Manual entry: historical ID rejected before guard mutation'
+                    $parameters.ExecutionId = $id
+                    $entryCommand = Get-Command Invoke-FableSequentialCycle -Module FableSequentialCycle
+                    Assert-Check (!$entryCommand.Parameters.ContainsKey('StateDirectory') -and
+                        !$entryCommand.Parameters.ContainsKey('Source') -and
+                        !$entryCommand.Parameters.ContainsKey('StopReason')) 'Manual entry: public command exposes no guard override'
+                }
+                $clock = [Diagnostics.Stopwatch]::StartNew()
+                $result = & $cycleModule { param($p) Invoke-FableSequentialCycleCore @p } $parameters
+                $expected = @{
+                    ExpiredWindow = 'outside-window'; NoBudget = 'budget-exhausted'; Cancelled = 'cancelled'
+                    ProjectTimeout = 'timeout'; PrepareTimeout = 'timeout'
+                    CancelledAfterWrite = 'interrupted'; OneUnit = 'handoff-confirmed'
+                }
+                $events = @(Get-Content -LiteralPath $result.trail | ForEach-Object { $_ | ConvertFrom-Json })
+                Assert-Check ($result.outcome -ceq $expected[$case]) "Manual entry: $case gives $($expected[$case])"
+                Assert-Check ((Invoke-FableDispatcherGuard -StateDirectory $state).execution.executionId -ceq $id.ToString('D')) "Manual entry: reserve ID preserved for $case"
+                if ($case -cin 'ProjectTimeout','PrepareTimeout') {
+                    $interrupted = @($events | Where-Object stage -CEQ 'adapter-interrupted')
+                    Assert-Check ($interrupted.Count -eq 1 -and $interrupted[0].evidence.pipelineStopped -and
+                        $clock.Elapsed.TotalSeconds -lt 10) "Manual entry: $case interrupts the adapter within a bounded interval"
+                }
+                $launches = @($events | Where-Object stage -CEQ 'launch-intent').Count
+                Assert-Check ($launches -eq [int]($case -ceq 'OneUnit')) "Manual entry: expected launch count for $case"
+                if ($case -ceq 'CancelledAfterWrite') {
+                    $readbacks = @($events | Where-Object stage -CEQ 'read-back')
+                    Assert-Check ($projectState.writes -eq 1 -and $projectState.reads -eq 1 -and
+                        $readbacks.Count -eq 1 -and $readbacks[0].evidence.updateError -ceq 'cancelled' -and
+                        !$readbacks[0].evidence.updateAcknowledged -and $readbacks[0].evidence.matched) 'Manual entry: cancelled update with observed effects is read back and remains pending'
+                }
+                if ($case -ceq 'OneUnit') {
+                    Assert-Check ($projectState.workerCalls -eq 1 -and $projectState.writes -eq 5 -and
+                        $projectState.reads -eq 5 -and $projectState.fields.Status -ceq 'In Review') 'Manual entry: one worker with five confirmed writes'
+                    $parameters.ExecutionId = [guid]::NewGuid()
+                    try { & $cycleModule { param($p) Invoke-FableSequentialCycleCore @p } $parameters; throw 'A second work unit was admitted.' }
+                    catch { if ($_.Exception.Message -notmatch 'requires reconciliation') { throw } }
+                    Assert-Check ($projectState.workerCalls -eq 1 -and $projectState.writes -eq 5 -and
+                        ![IO.File]::Exists((Join-Path $state "cycle-$($parameters.ExecutionId).jsonl"))) 'Manual entry: other ID cannot start an overlapping work unit'
+                }
+            } finally {
+                if ($case -cin 'CancelledAfterWrite','OneUnit') { [AppDomain]::CurrentDomain.SetData($fixtureKey, $null) }
+                $cancellation.Dispose()
+                foreach ($file in [IO.Directory]::GetFiles($state)) { [IO.File]::Delete($file) }
+                [IO.Directory]::Delete($state)
+            }
+        }
+    }
+    if (!$LoopStop) { return }
     foreach ($case in 'Handoff','Refill','NoCandidate','ExecutorFull','ReviewerFull','Timeout','Cancelled','Unknown',
         'LaunchFailure','RemoteAmbiguous','ThirdAttempt','ReviewerFilled','OversizedRefill',
         'MissingList','IncompleteHandoff','MissingDependencies','NativeDependencyAdded','StalledWorker','CancelledWhileWaiting','StalledStop') {
@@ -108,7 +325,7 @@ try {
         if ($case -cin @('StalledWorker','CancelledWhileWaiting','StalledStop')) { $parameters.AdapterTimeoutMilliseconds = 1500 }
         try {
             $clock = [Diagnostics.Stopwatch]::StartNew()
-            $result = Invoke-FableSequentialCycle @parameters
+            $result = & $cycleModule { param($p) Invoke-FableSequentialCycleCore @p } $parameters
             $expectation = @{
                 Handoff='handoff-confirmed';Refill='handoff-confirmed';NoCandidate='no-candidate';ExecutorFull='capacity'
                 ReviewerFull='capacity';Timeout='worker-stop-requested';Cancelled='cancelled';Unknown='worker-unconfirmed'
@@ -152,7 +369,7 @@ try {
                 $beforeRetry = & $module { $script:Fixture.writeCalls }
                 $retryId = [guid]::NewGuid()
                 $parameters.ExecutionId = $retryId
-                try { Invoke-FableSequentialCycle @parameters; throw 'A new attempt entered despite uncertain termination.' }
+                try { & $cycleModule { param($p) Invoke-FableSequentialCycleCore @p } $parameters; throw 'A new attempt entered despite uncertain termination.' }
                 catch { if ($_.Exception.Message -notmatch 'requires reconciliation') { throw } }
                 Assert-Check ((& $module { $script:Fixture.writeCalls }) -eq $beforeRetry -and
                     !(Test-Path -LiteralPath (Join-Path $state "cycle-$retryId.jsonl")) -and
@@ -171,10 +388,10 @@ try {
             }
             if ($case -ceq 'Handoff') {
                 $beforeReplay = & $module {$script:Fixture.writeCalls}
-                try { Invoke-FableSequentialCycle @parameters; throw 'Replay was admitted.' }
+                try { & $cycleModule { param($p) Invoke-FableSequentialCycleCore @p } $parameters; throw 'Replay was admitted.' }
                 catch { if ($_.Exception.Message -notmatch 'requires reconciliation') {throw} }
                 Invoke-FableDispatcherGuard -StateDirectory $state -ExecutionId $id -TaskEvidence 'Fixture handoff confirmed' -WorkerEvidence 'Synthetic worker complete' | Out-Null
-                try { Invoke-FableSequentialCycle @parameters; throw 'Reconciled replay was admitted.' }
+                try { & $cycleModule { param($p) Invoke-FableSequentialCycleCore @p } $parameters; throw 'Reconciled replay was admitted.' }
                 catch { if ($_.Exception.Message -notmatch 'already been reconciled') {throw} }
                 Assert-Check ((& $module {$script:Fixture.writeCalls}) -eq $beforeReplay -and
                     @(Get-Content -LiteralPath $result.trail | Where-Object {$_ -match '"stage":"launch-intent"'}).Count -eq 1) 'Loop stop: same pending or reconciled ID cannot add a launch or attempt'

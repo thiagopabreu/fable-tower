@@ -2,7 +2,108 @@
 
 Import-Module (Join-Path $PSScriptRoot 'FableDispatcherGuard.psm1') -ErrorAction Stop
 
+function Assert-PhysicalDispatcherPath([string]$Path) {
+    $current = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+    while ($null -ne $current) {
+        if ($current.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw "Manual entry cannot traverse a reparse point: $($current.FullName)"
+        }
+        $current = if ($current -is [IO.FileInfo]) { $current.Directory } else { $current.Parent }
+    }
+}
+
+function Assert-DispatcherWorktree([string]$Path) {
+    Assert-PhysicalDispatcherPath $Path
+    $pointer = Join-Path $Path '.git'
+    if (!(Test-Path -LiteralPath $pointer -PathType Leaf)) {
+        throw 'Manual entry requires a linked worktree.'
+    }
+    Assert-PhysicalDispatcherPath $pointer
+
+    if ($env:GIT_DIR -or $env:GIT_WORK_TREE -or $env:GIT_COMMON_DIR) {
+        throw 'Manual entry cannot override Git worktree discovery.'
+    }
+    $root = & git -C $Path rev-parse --show-toplevel
+    if ($LASTEXITCODE -ne 0 -or !$root -or [IO.Path]::GetFullPath($root) -ine $Path) {
+        throw 'Git did not resolve the requested root as the current worktree.'
+    }
+    $commonDir = & git -C $Path rev-parse --path-format=absolute --git-common-dir
+    if ($LASTEXITCODE -ne 0 -or !$commonDir) { throw 'Git did not resolve the common directory.' }
+    Assert-PhysicalDispatcherPath $commonDir
+    $gitDir = & git -C $Path rev-parse --absolute-git-dir
+    if ($LASTEXITCODE -ne 0 -or !$gitDir) { throw 'Git did not resolve the linked worktree directory.' }
+    Assert-PhysicalDispatcherPath $gitDir
+    $gitDir = [IO.Path]::GetFullPath($gitDir)
+    $commonDir = [IO.Path]::GetFullPath($commonDir)
+
+    $origin = & git -C $Path config --local --get remote.origin.url
+    if ($LASTEXITCODE -ne 0 -or $origin -inotmatch '^(?:https://github\.com/|git@github\.com:)thiagopabreu/fable-tower(?:\.git)?$') {
+        throw 'Manual entry requires the Fable Tower repository.'
+    }
+    $listing = & git -C $Path worktree list --porcelain -z
+    if ($LASTEXITCODE -ne 0 -or !$listing) { throw 'Git could not list registered worktrees.' }
+    $separator = [string][char]0
+    $records = ($listing -join [Environment]::NewLine) -split ($separator + $separator)
+    $registered = foreach ($record in $records) {
+        $lines = $record -split $separator
+        if ($lines[0].StartsWith('worktree ')) {
+            $listedPath = [IO.Path]::GetFullPath($lines[0].Substring('worktree '.Length))
+            if ($listedPath -ieq $Path) { $lines }
+        }
+    }
+    $branches = @($registered | Where-Object { $_ -clike 'branch refs/heads/*' })
+    if ($branches.Count -ne 1 -or $registered -clike 'prunable*') {
+        throw 'Manual entry requires a registered worktree with an attached branch.'
+    }
+    $ref = & git -C $Path symbolic-ref --quiet HEAD
+    $matchedRef = $LASTEXITCODE -eq 0 -and $branches[0] -ceq "branch $ref"
+    $backlink = Join-Path $gitDir 'gitdir'
+    Assert-PhysicalDispatcherPath $backlink
+    $registeredPointer = [IO.File]::ReadAllText($backlink).TrimEnd([char]10, [char]13)
+    if (!$matchedRef -or [IO.Path]::GetDirectoryName($gitDir) -ine (Join-Path $commonDir 'worktrees') -or
+        ![IO.Path]::IsPathRooted($registeredPointer) -or [IO.Path]::GetFullPath($registeredPointer) -ine $pointer) {
+        throw 'The registered worktree does not match the linked Git metadata.'
+    }
+    $mainWorktree = [IO.Path]::GetDirectoryName($commonDir)
+    $historicalPath = Join-Path (Split-Path $mainWorktree -Parent) 'fable-tower-i3-4-loop-stop'
+    if ($Path -ieq $historicalPath -or $branches[0] -ieq 'branch refs/heads/codex/i3-4-loop-stop' -or
+        $registered -like 'locked *69635101-c147-460a-a8ad-5ab7e0b7f16e*') {
+        throw 'The historical worktree and branch of issue #23 are isolated.'
+    }
+}
+
 function Invoke-FableSequentialCycle {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][guid]$ExecutionId,
+        [Parameter(Mandatory)][scriptblock]$Project,
+        [Parameter(Mandatory)][scriptblock]$PrepareReady,
+        [Parameter(Mandatory)][scriptblock]$RunWorker,
+        [Parameter(Mandatory)][scriptblock]$RequestStop,
+        [ValidateRange(1, 2147483647)][int]$AdapterTimeoutMilliseconds = 30000,
+        [Parameter(Mandatory)][datetimeoffset]$WindowStart,
+        [Parameter(Mandatory)][datetimeoffset]$WindowEnd,
+        [Parameter(Mandatory)][ValidateRange(1, 2147483647)][int]$RunTimeoutMilliseconds,
+        [Parameter(Mandatory)][ValidateRange(0, 1)][int]$AvailableUnits,
+        [Threading.CancellationToken]$CancellationToken = [Threading.CancellationToken]::None
+    )
+
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+    if ($identity.Name -ine 'THIAGO\thpab' -or
+        $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        throw 'Manual entry requires the provisioned non-elevated dispatcher identity.'
+    }
+    $moduleWorktree = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
+    if ((Get-Location).ProviderPath -ine $moduleWorktree) {
+        throw 'Manual entry must run from the linked worktree that contains this module.'
+    }
+    Assert-PhysicalDispatcherPath $PSCommandPath
+    Assert-DispatcherWorktree $moduleWorktree
+    Invoke-FableSequentialCycleCore @PSBoundParameters -Source Manual
+}
+
+function Invoke-FableSequentialCycleCore {
     [CmdletBinding()]
     param(
         [string]$StateDirectory,
@@ -12,13 +113,43 @@ function Invoke-FableSequentialCycle {
         [Parameter(Mandatory)][scriptblock]$PrepareReady,
         [Parameter(Mandatory)][scriptblock]$RunWorker,
         [Parameter(Mandatory)][scriptblock]$RequestStop,
-        [Parameter(Mandatory)][scriptblock]$StopReason,
-        # This timeout applies to RunWorker and RequestStop. The synchronous Project,
-        # PrepareReady and StopReason adapters must enforce their own deadlines (#24).
-        [ValidateRange(1, 2147483647)][int]$AdapterTimeoutMilliseconds = 30000
+        [scriptblock]$StopReason,
+        [ValidateRange(1, 2147483647)][int]$AdapterTimeoutMilliseconds = 30000,
+        [datetimeoffset]$WindowStart,
+        [datetimeoffset]$WindowEnd,
+        [ValidateRange(1, 2147483647)][int]$RunTimeoutMilliseconds,
+        [ValidateRange(0, 1)][int]$AvailableUnits,
+        [Threading.CancellationToken]$CancellationToken = [Threading.CancellationToken]::None
     )
 
     $ErrorActionPreference = 'Stop'
+    $workingDirectory = (Get-Location).ProviderPath
+    $commonData = [Environment]::GetFolderPath('CommonApplicationData')
+    if ([string]::IsNullOrWhiteSpace($commonData)) { throw 'Dispatcher guard requires Windows CommonApplicationData.' }
+    $provisionedDirectory = Join-Path $commonData 'FableTower\Dispatcher'
+    if ($StateDirectory) {
+        $StateDirectory = [IO.Path]::GetFullPath($StateDirectory)
+        $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
+        if (!$StateDirectory.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'An explicit state directory is only supported for temporary fixtures.'
+        }
+    }
+    $useManualLimits = !$StateDirectory -or $PSBoundParameters.ContainsKey('WindowStart') -or
+        $PSBoundParameters.ContainsKey('WindowEnd') -or $PSBoundParameters.ContainsKey('RunTimeoutMilliseconds') -or
+        $PSBoundParameters.ContainsKey('AvailableUnits') -or $PSBoundParameters.ContainsKey('CancellationToken')
+    if ($useManualLimits) {
+        if ($Source -cne 'Manual' -or $StopReason -or !$RunTimeoutMilliseconds -or
+            !$PSBoundParameters.ContainsKey('AvailableUnits') -or
+            !$PSBoundParameters.ContainsKey('WindowStart') -or !$PSBoundParameters.ContainsKey('WindowEnd') -or
+            $WindowEnd -le $WindowStart) {
+            throw 'Manual entry requires a valid window, a run timeout and an explicit budget of zero or one work unit.'
+        }
+        if ($ExecutionId -eq [guid]'69635101-c147-460a-a8ad-5ab7e0b7f16e') {
+            throw 'The historical execution of issue #23 is isolated.'
+        }
+    } elseif (!$StopReason) {
+        throw 'The explicit fixture state directory requires a stop adapter or manual limits.'
+    }
     $policy = Import-PowerShellDataFile (Join-Path $PSScriptRoot '../project-management/PlanningPolicy.psd1')
     $projectFields = (Import-PowerShellDataFile (Join-Path $PSScriptRoot '../github/FableProject.psd1')).Fields.Keys
     # Pilot limits are tighter than the general Kanban policy.
@@ -27,6 +158,7 @@ function Invoke-FableSequentialCycle {
     $refillLimit = [Math]::Min($policy.ReadyCapacity, $policy.ReadyRefillBatchMax)
 
     $entry = {
+        $runClock = [Diagnostics.Stopwatch]::StartNew()
         $id = $ExecutionId.ToString('D')
         $trail = Join-Path $StateDirectory "cycle-$id.jsonl"
         $issueNumber = $null
@@ -61,8 +193,8 @@ function Invoke-FableSequentialCycle {
             }
         }
 
-        function Read-Project($Parameters) {
-            $result = & $Project $Parameters
+        function Read-Project($Parameters, [switch]$Readback) {
+            $result = Invoke-ProjectAdapter $Parameters -Readback:$Readback
             if ($result.ok -cne $true -or $result.ok -isnot [bool] -or $result.data -isnot [Collections.IDictionary]) {
                 throw "Project read failed: $($Parameters.Operation)"
             }
@@ -87,24 +219,37 @@ function Invoke-FableSequentialCycle {
             return $data
         }
 
-        function Assert-NotStopped {
-            $signal = & $StopReason
-            if ($null -ne $signal) {
-                if ($signal -cnotin @('cancelled','timeout')) { throw 'Unknown stop signal.' }
-                throw $signal
+        function Get-StopSignal {
+            if (!$useManualLimits) {
+                $signal = & $StopReason
+                if ($null -ne $signal -and $signal -cnotin @('cancelled','timeout')) { throw 'Unknown stop signal.' }
+                return $signal
             }
+            if ($CancellationToken.IsCancellationRequested) { return 'cancelled' }
+            if ($runClock.ElapsedMilliseconds -ge $RunTimeoutMilliseconds) { return 'timeout' }
+            $now = [datetimeoffset]::UtcNow
+            if ($now -lt $WindowStart -or $now -ge $WindowEnd) { return 'outside-window' }
+            if ($AvailableUnits -eq 0) { return 'budget-exhausted' }
         }
 
-        function Invoke-WorkerAdapter([scriptblock]$Adapter, [array]$Arguments, [string]$Phase, [switch]$ObserveStop) {
+        function Assert-NotStopped {
+            $signal = Get-StopSignal
+            if ($null -ne $signal) { throw $signal }
+        }
+
+        function Invoke-BoundedAdapter([scriptblock]$Adapter, [array]$Arguments, [string]$Phase,
+            [switch]$ObserveStop, [switch]$AllowMultiple) {
             # A separate pipeline lets the coordinator poll cancellation without waiting on the adapter.
             $pipeline = [PowerShell]::Create()
             $pending = $null
             $stopping = $null
             try {
                 [void]$pipeline.AddScript('$ErrorActionPreference = ''Stop''').AddStatement()
+                [void]$pipeline.AddCommand('Set-Location').AddParameter('LiteralPath', $workingDirectory).AddStatement()
                 [void]$pipeline.AddScript($Adapter.ToString())
                 foreach ($argument in $Arguments) { [void]$pipeline.AddArgument($argument) }
                 $clock = [Diagnostics.Stopwatch]::StartNew()
+                if ($useManualLimits -and $ObserveStop) { Assert-NotStopped }
                 $pending = $pipeline.BeginInvoke()
                 while (!$pending.IsCompleted) {
                     if ($ObserveStop) { Assert-NotStopped }
@@ -113,6 +258,7 @@ function Invoke-FableSequentialCycle {
                     [void]$pending.AsyncWaitHandle.WaitOne([int][Math]::Min(50, $remaining))
                 }
                 $output = $pipeline.EndInvoke($pending)
+                if ($AllowMultiple) { return $output }
                 if ($output.Count -ne 1) { throw "Invalid $Phase adapter response." }
                 return ,$output[0]
             } finally {
@@ -126,6 +272,11 @@ function Invoke-FableSequentialCycle {
                     $pipeline.Dispose()
                 }
             }
+        }
+
+        function Invoke-ProjectAdapter($Parameters, [switch]$Readback) {
+            if (!$useManualLimits) { return & $Project $Parameters }
+            return Invoke-BoundedAdapter $Project @($Parameters) ('project-' + $Parameters.Operation) -ObserveStop:(!$Readback)
         }
 
         function Get-NativeDependencySnapshot($Task) {
@@ -153,13 +304,16 @@ function Invoke-FableSequentialCycle {
             $change[$Name] = $Value
             $Expected[$Name] = $Value
             Write-CycleEvent 'write-intent' @{ issue = $Task.number; field = $Name; expected = $Value }
-            try { $result = & $Project @{Operation='Update';IssueNumber=$Task.number;Fields=$change;Apply=$true} }
-            catch { $result = $null }
-            $read = Read-Project @{Operation='Get';IssueNumber=$Task.number}
+            $updateError = $null
+            try { $result = Invoke-ProjectAdapter @{Operation='Update';IssueNumber=$Task.number;Fields=$change;Apply=$true} }
+            catch { $result = $null; $updateError = $_.Exception.Message }
+            # Read back an attempted write even when a run limit has been reached.
+            $read = Read-Project @{Operation='Get';IssueNumber=$Task.number} -Readback
             $confirmed = (Test-TaskSnapshot $read $Task $Expected)
             Write-CycleEvent 'read-back' @{
                 issue = $Task.number; field = $Name; observed = $read.fields[$Name]
-                state = $read.state; updateAcknowledged = ($result.ok -is [bool] -and $result.ok); matched = $confirmed
+                state = $read.state; updateAcknowledged = ($result.ok -is [bool] -and $result.ok)
+                updateError = $updateError; matched = $confirmed
             }
             if ($result.ok -isnot [bool] -or !$result.ok -or !$confirmed) {
                 throw "Unconfirmed Project mutation: issue $($Task.number), $Name"
@@ -168,7 +322,10 @@ function Invoke-FableSequentialCycle {
 
         $stream = [IO.File]::Open($trail, 'CreateNew', 'Write', 'Read')
         try {
-            Write-CycleEvent 'entered' $Source
+            Write-CycleEvent 'entered' @{
+                source = $Source; worktree = $workingDirectory; availableUnits = $AvailableUnits
+                windowStart = $WindowStart; windowEnd = $WindowEnd; runTimeoutMilliseconds = $RunTimeoutMilliseconds
+            }
             Assert-NotStopped
             $null = Read-Project @{Operation='Validate'}
             $snapshot = Read-Project @{Operation='List'}
@@ -179,7 +336,9 @@ function Invoke-FableSequentialCycle {
 
             if (!@($snapshot.items | Where-Object {$_.fields.Status -ceq 'Ready'}).Count) {
                 Assert-NotStopped
-                $prepared = @(& $PrepareReady $snapshot $refillLimit)
+                $prepared = @(if ($useManualLimits) {
+                    Invoke-BoundedAdapter $PrepareReady @($snapshot, $refillLimit) 'prepare-ready' -ObserveStop -AllowMultiple
+                } else { & $PrepareReady $snapshot $refillLimit })
                 if ($prepared.Count -gt $refillLimit -or
                     @($prepared | Select-Object -Unique).Count -ne $prepared.Count -or
                     @($prepared | Where-Object {($_ -isnot [int] -and $_ -isnot [long]) -or $_ -le 0}).Count) {
@@ -245,7 +404,7 @@ function Invoke-FableSequentialCycle {
             Assert-NotStopped
             Write-CycleEvent 'launch-intent' @{ worktree = (Get-Location).ProviderPath }
             # A thrown, timed out or missing receipt leaves launch and worker effects ambiguous.
-            $worker = Invoke-WorkerAdapter $RunWorker @($last, $id) 'worker' -ObserveStop
+            $worker = Invoke-BoundedAdapter $RunWorker @($last, $id) 'worker' -ObserveStop
             if ($worker.executionId -isnot [string] -or $worker.executionId -cne $id -or
                 $worker.runId -isnot [string] -or [string]::IsNullOrWhiteSpace($worker.runId) -or
                 $worker.taskId -isnot [string] -or [string]::IsNullOrWhiteSpace($worker.taskId) -or
@@ -259,10 +418,10 @@ function Invoke-FableSequentialCycle {
                 descendantsExited = $worker.descendantsExited; identityVerified = $worker.identityVerified
                 observation = $worker.observation
             }
-            $signal = & $StopReason
-            if ($worker.outcome -in 'cancelled','timeout' -or $signal -in 'cancelled','timeout') {
+            $signal = Get-StopSignal
+            if ($worker.outcome -in 'cancelled','timeout' -or $null -ne $signal) {
                 Write-CycleEvent 'stop-intent' @{ dispatchId = $dispatchId; signal = $signal; workerOutcome = $worker.outcome }
-                $receipt = Invoke-WorkerAdapter $RequestStop @($dispatchId, $id) 'stop'
+                $receipt = Invoke-BoundedAdapter $RequestStop @($dispatchId, $id) 'stop'
                 Write-CycleEvent 'stop-observed' @{ outcome = $receipt.outcome; processAction = $receipt.processAction }
                 return (Stop-Cycle 'worker-stop-requested')
             }
@@ -285,7 +444,9 @@ function Invoke-FableSequentialCycle {
             return [pscustomobject]@{ outcome = 'handoff-confirmed'; executionId = $id; trail = $trail }
         } catch {
             Write-CycleEvent 'failure' $_.Exception.Message
-            $reason = if ($_.Exception.Message -cin @('cancelled','timeout')) { $_.Exception.Message } else { 'interrupted' }
+            $reason = if ($_.Exception.Message -cin @('cancelled','timeout','outside-window','budget-exhausted')) {
+                $_.Exception.Message
+            } else { 'interrupted' }
             return (Stop-Cycle $reason)
         } finally {
             $stream.Dispose()
@@ -295,9 +456,7 @@ function Invoke-FableSequentialCycle {
     if ($StateDirectory) {
         Invoke-FableDispatcherGuard -StateDirectory $StateDirectory -Source $Source -ExecutionId $ExecutionId -Entry $entry
     } else {
-        $commonData = [Environment]::GetFolderPath('CommonApplicationData')
-        if ([string]::IsNullOrWhiteSpace($commonData)) { throw 'Dispatcher guard requires Windows CommonApplicationData.' }
-        $StateDirectory = Join-Path $commonData 'FableTower\Dispatcher'
+        $StateDirectory = $provisionedDirectory
         & (Join-Path $PSScriptRoot 'Invoke-FableDispatcherGuard.ps1') -Source $Source -ExecutionId $ExecutionId -Entry $entry
     }
 }
