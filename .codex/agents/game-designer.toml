@@ -6,7 +6,7 @@ progressão, economia e balanceamento.
 Utilize para tarefas relacionadas à jogabilidade.
 """
 
-model = "gpt-6.2-sol"
+model = "gpt-6-luna"
 model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
 
