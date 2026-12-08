@@ -113,12 +113,19 @@ public partial class ExpeditionController : Control
 			return;
 		}
 		bool survivors = Run.Army.Any(unit => unit.IsAlive);
-		losses = Run.Settle();
+		var settlement = Run.Settle();
+		losses = settlement.Losses;
 		Board.Interaction.ClearDrag();
 		Inspected = null;
 		Phase = !survivors ? ExpeditionPhase.Defeat :
 			Run.Floor == Run.Rules.FinalFloor ? ExpeditionPhase.Victory : ExpeditionPhase.Reward;
-		note = losses > 0 ? "Each casualty removes one copy of its species from the deck." : "All your creatures survived.";
+		note = settlement.CopiesRemoved switch
+		{
+			0 when losses == 0 => "All your creatures survived.",
+			0 => "Your deck is unchanged.",
+			1 => "One copy was removed from your deck.",
+			_ => $"{settlement.CopiesRemoved} copies were removed from your deck."
+		};
 		Refresh();
 	}
 

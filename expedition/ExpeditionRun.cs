@@ -251,21 +251,23 @@ public sealed class ExpeditionRun
 		return !army.Any(unit => unit.IsAlive) || !foes.Any(unit => unit.IsAlive);
 	}
 
-	/// <summary>Remove as baixas e uma cópia da espécie de cada aliado derrotado. Devolve o número de perdas.</summary>
-	internal int Settle()
+	/// <summary>Remove as baixas e, quando disponível, uma cópia da espécie de cada aliado derrotado.</summary>
+	internal (int Losses, int CopiesRemoved) Settle()
 	{
 		int losses = 0;
+		int copiesRemoved = 0;
 		for (int i = army.Count - 1; i >= 0; i--)
 		{
 			var unit = army[i];
 			if (unit.IsAlive)
 				continue;
 			army.RemoveAt(i);
-			deck.Remove(unit.Definition.SpeciesId);
+			if (deck.Remove(unit.Definition.SpeciesId))
+				copiesRemoved++;
 			losses++;
 		}
 		traces.Clear();
-		return losses;
+		return (losses, copiesRemoved);
 	}
 
 	/// <summary>Aplica a recompensa e a renda até o limite de mana, depois prepara o andar seguinte.</summary>

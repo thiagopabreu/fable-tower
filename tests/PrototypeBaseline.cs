@@ -29,6 +29,8 @@ public partial class PrototypeBaseline : Node
 			CheckFloorProgression();
 			Require(header.Position.IsEqualApprox(editorPosition), "The HUD moved the authored header.");
 			CheckDefeatAndRestart();
+			CheckStalemateAndRestart();
+			CheckCasualtyDeckFeedback();
 			CheckCombatGrid();
 			CheckSharedDefinitions();
 			CheckDeterministicCombat();
@@ -36,7 +38,7 @@ public partial class PrototypeBaseline : Node
 			CheckBoardConfiguration();
 			CheckMovementSpeed();
 			await CheckPointerInput();
-			GD.Print("PASS: shop, synergies, HUD, progression, restart, combat grid, catalog, replay, movement speed and pointer input.");
+			GD.Print("PASS: shop, synergies, HUD, progression, stalemate and restart, casualty deck feedback, combat grid, catalog, replay, movement speed and pointer input.");
 			GetTree().Quit();
 		}
 		catch (Exception error)
@@ -163,6 +165,94 @@ public partial class PrototypeBaseline : Node
 		restart.EmitSignal(BaseButton.SignalName.Pressed);
 		Require(Phase == ExpeditionPhase.Preparation && Army.Count == 1 && Run.Floor == 1,
 			"Restart did not restore the first floor.");
+	}
+
+	private void CheckStalemateAndRestart()
+	{
+		game.Restart();
+		var opening = Run;
+		int startingMana = opening.Mana;
+		var startingDeck = opening.Deck.ToArray();
+		var startingHand = opening.Offers.Select(card => (card.Definition.SpeciesId, card.Mark)).ToArray();
+		var startingAlly = Army.Single();
+		var startingHome = startingAlly.Home;
+		double startingHealth = startingAlly.Health;
+
+		game.Buy(0);
+		int battleMana = Run.Mana;
+		Require(Army.Count == 2 && battleMana < startingMana,
+			"The stalemate setup must spend mana and add an ally so restart can restore both.");
+		// Remove damage from this encounter's units only, leaving the configured roster intact.
+		foreach (var unit in Army.Concat(Run.Foes))
+			unit.Damage = 0;
+
+		hud.GetNode<Button>("Base/Controls/Start").EmitSignal(BaseButton.SignalName.Pressed);
+		const int tickLimit = 3600;
+		const double tick = 1.0 / 60;
+		game._Process((tickLimit - 1) * tick);
+		Require(Phase == ExpeditionPhase.Combat && Run.CombatTicks == tickLimit - 1 && !Run.CombatStalemate,
+			"Combat ended before reaching the 3,600-tick limit.");
+		game._Process(tick);
+		Require(Phase == ExpeditionPhase.Stalemate && Run.CombatStalemate && Run.CombatTicks == tickLimit &&
+			Army.Any(unit => unit.IsAlive) && Run.Foes.Any(unit => unit.IsAlive),
+			"Combat must end in stalemate at exactly 3,600 ticks with both sides alive.");
+
+		var panel = game.Hud.Panel;
+		Require(!panel.GetNode<Button>("Mana").IsVisibleInTree() &&
+			!panel.GetNode<Button>("Discover").IsVisibleInTree() &&
+			!panel.GetNode<ProgressBar>("Progress").IsVisibleInTree(),
+			"A stalemate exposed a reward or the ascent progress bar.");
+		game._Process(3.0);
+		Require(Phase == ExpeditionPhase.Stalemate && Run.Floor == 1 && game.Board.FloorNumber == 1 &&
+			Run.Mana == battleMana && Run.Deck.SequenceEqual(startingDeck),
+			"A stalemate advanced the floor or changed the deck or mana.");
+
+		var restart = panel.GetNode<Button>("Restart");
+		Require(restart.IsVisibleInTree(), "Missing stalemate restart button.");
+		restart.EmitSignal(BaseButton.SignalName.Pressed);
+		Require(Run != opening && Phase == ExpeditionPhase.Preparation && Run.Floor == 1 &&
+			game.Board.FloorNumber == 1 && Run.CombatTicks == 0 && !Run.CombatStalemate &&
+			Run.Mana == startingMana && Run.Deck.SequenceEqual(startingDeck) &&
+			Run.Offers.Select(card => (card.Definition.SpeciesId, card.Mark)).SequenceEqual(startingHand) &&
+			Army.Count == 1 && Army[0].Definition == startingAlly.Definition &&
+			Army[0].Home == startingHome && Army[0].Health == startingHealth,
+			"Restart after stalemate did not restore the opening expedition.");
+	}
+
+	private void CheckCasualtyDeckFeedback()
+	{
+		var originalRules = game.Rules;
+		var rules = (GameRules)originalRules.Duplicate();
+		rules.StartingDeck = [rules.StartingAllyId];
+		game.Rules = rules;
+		game.Restart();
+
+		var message = hud.GetNode<Label>("Message");
+		game.Buy(0);
+		Require(Army.Count == 2 && Run.Deck.Count == 1, "The deck feedback scenario needs two allies and one copy.");
+		Army[0].Health = 0;
+		game.StartBattle();
+		foreach (var enemy in Run.Foes)
+			enemy.Health = 0;
+		game._Process(0.05);
+		Require(Phase == ExpeditionPhase.Reward && Run.Army.Count == 1 && Run.Deck.Count == 0 &&
+			message.Text == "One copy was removed from your deck.",
+			"Losing an ally with a matching copy must remove and report exactly one copy.");
+
+		game.ChooseReward(true);
+		game._Process(3.0);
+		Require(Phase == ExpeditionPhase.Preparation && Run.Floor == 2 && Run.Deck.Count == 0,
+			"Ascending with a mana reward must preserve the deck after the first casualty.");
+
+		Army[0].Health = 0;
+		game.StartBattle();
+		game._Process(0.05);
+		Require(Phase == ExpeditionPhase.Defeat && Run.Army.Count == 0 && Run.Deck.Count == 0 &&
+			message.Text == "Your deck is unchanged.",
+			"Losing an ally after its copies are exhausted must not report another removal.");
+
+		game.Rules = originalRules;
+		game.Restart();
 	}
 
 	private void CheckCombatGrid()
