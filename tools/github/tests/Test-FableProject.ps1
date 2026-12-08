@@ -1,5 +1,5 @@
 ﻿#requires -Version 5.1
-param([switch]$SequentialLoop, [switch]$LoopStop)
+param([switch]$SequentialLoop, [switch]$LoopStop, [switch]$ManualEntry)
 
 $ErrorActionPreference = 'Stop'
 $modulePath = Join-Path (Split-Path $PSScriptRoot -Parent) 'FableProject.psm1'
@@ -553,7 +553,7 @@ Nenhuma
         $policy = Import-PowerShellDataFile (Join-Path $PSScriptRoot '../../project-management/PlanningPolicy.psd1')
         . (Join-Path $PSScriptRoot 'Invoke-SequentialLoopFixture.ps1')
     }
-    if ($LoopStop) {
+    if ($LoopStop -or $ManualEntry) {
         . (Join-Path $PSScriptRoot 'Invoke-LoopStopFixture.ps1')
     }
 } finally {
