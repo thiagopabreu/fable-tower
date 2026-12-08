@@ -8,7 +8,17 @@ param(
     [scriptblock]$Entry,
     [Parameter(Mandatory, ParameterSetName = 'Enter')]
     [Parameter(Mandatory, ParameterSetName = 'Reconcile')]
+    [Parameter(Mandatory, ParameterSetName = 'CodexEvent')]
     [guid]$ExecutionId,
+    [Parameter(ParameterSetName = 'Enter')]
+    [switch]$CodexReservation,
+    [Parameter(Mandatory, ParameterSetName = 'CodexEvent')]
+    [ValidateSet('intent','started','completed','no-dispatch')]
+    [string]$CodexStage,
+    [Parameter(ParameterSetName = 'CodexEvent')]
+    [string]$AgentInstance,
+    [Parameter(ParameterSetName = 'CodexEvent')]
+    [string]$Observation,
     [Parameter(Mandatory, ParameterSetName = 'Reconcile')]
     [string]$TaskEvidence,
     [Parameter(Mandatory, ParameterSetName = 'Reconcile')]

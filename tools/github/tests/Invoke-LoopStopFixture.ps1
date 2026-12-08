@@ -1,4 +1,4 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 # This fixture runs with the in-memory GitHub transport from Test-FableProject.ps1.
 $cycleModule = Import-Module (Join-Path $PSScriptRoot '../../orchestration/FableSequentialCycle.psm1') -PassThru
 $guardModule = Import-Module (Join-Path $PSScriptRoot '../../orchestration/FableDispatcherGuard.psm1') -PassThru
@@ -56,7 +56,7 @@ try {
                 Remove-Item -LiteralPath $resolvedFixture -Recurse -Force
             }
         }
-        foreach ($case in 'ExpiredWindow','NoBudget','Cancelled','ProjectTimeout','PrepareTimeout','CancelledAfterWrite','OneUnit') {
+        foreach ($case in 'ExpiredWindow','NoBudget','Cancelled','ProjectTimeout','PrepareTimeout','CancelledAfterWrite','OneUnit','CodexAdmission','CodexUnavailable') {
             $state = Join-Path ([IO.Path]::GetTempPath()) ('FableTower-manual-' + [guid]::NewGuid().ToString('N'))
             [void][IO.Directory]::CreateDirectory($state)
             $id = [guid]::NewGuid()
@@ -90,7 +90,7 @@ try {
                     }
                     $parameters.PrepareReady = { Start-Sleep -Seconds 30 }
                 }
-                { $_ -cin 'CancelledAfterWrite','OneUnit' } {
+                { $_ -cin 'CancelledAfterWrite','OneUnit','CodexAdmission','CodexUnavailable' } {
                     # Shared memory is limited to this fixture. Production adapters use explicit inputs.
                     $projectState = [hashtable]::Synchronized(@{
                         number = 2; workerCalls = 0; writes = 0; reads = 0; next = $false; fixture = $state; id = $id.ToString('D')
@@ -179,12 +179,17 @@ try {
                         !$entryCommand.Parameters.ContainsKey('Source') -and
                         !$entryCommand.Parameters.ContainsKey('StopReason')) 'Manual entry: public command exposes no guard override'
                 }
+                if ($case -cin 'CodexAdmission','CodexUnavailable') {
+                    $parameters.CodexIssueNumber = if ($case -ceq 'CodexAdmission') { 2 } else { 3 }
+                    $parameters.Remove('RunWorker')
+                    $parameters.Remove('RequestStop')
+                }
                 $clock = [Diagnostics.Stopwatch]::StartNew()
                 $result = & $cycleModule { param($p) Invoke-FableSequentialCycleCore @p } $parameters
                 $expected = @{
                     ExpiredWindow = 'outside-window'; NoBudget = 'budget-exhausted'; Cancelled = 'cancelled'
                     ProjectTimeout = 'timeout'; PrepareTimeout = 'timeout'
-                    CancelledAfterWrite = 'interrupted'; OneUnit = 'handoff-confirmed'
+                    CancelledAfterWrite = 'interrupted'; OneUnit = 'handoff-confirmed'; CodexAdmission = 'codex-admitted'; CodexUnavailable = 'authorized-candidate-unavailable'
                 }
                 $events = @(Get-Content -LiteralPath $result.trail | ForEach-Object { $_ | ConvertFrom-Json })
                 Assert-Check ($result.outcome -ceq $expected[$case]) "Manual entry: $case gives $($expected[$case])"
@@ -196,6 +201,51 @@ try {
                 }
                 $launches = @($events | Where-Object stage -CEQ 'launch-intent').Count
                 Assert-Check ($launches -eq [int]($case -ceq 'OneUnit')) "Manual entry: expected launch count for $case"
+                if ($case -ceq 'CodexAdmission') {
+                    $reconcile = @{ StateDirectory = $state; ExecutionId = $id; TaskEvidence = 'Fixture only'; WorkerEvidence = 'Fixture only' }
+                    foreach ($phase in 'admitted','intent') {
+                        try { Invoke-FableDispatcherGuard @reconcile; throw 'Premature reconciliation succeeded.' }
+                        catch { if ($_.Exception.Message -notmatch 'requires a recorded terminal observation') { throw } }
+                        Assert-Check ((Invoke-FableDispatcherGuard -StateDirectory $state).execution.executionId -ceq $id.ToString('D')) "Codex reservation survives premature reconciliation in phase $phase"
+                        if ($phase -ceq 'admitted') {
+                            $null = Invoke-FableDispatcherGuard -StateDirectory $state -ExecutionId $id -CodexStage intent
+                        }
+                    }
+                    try {
+                        Invoke-FableDispatcherGuard -StateDirectory $state -ExecutionId $id -CodexStage no-dispatch -Observation 'Fixture only'
+                        throw 'Ambiguous launch was cleared.'
+                    } catch { if ($_.Exception.Message -notmatch 'Invalid Codex execution transition') { throw } }
+                    $admitted = @($events | Where-Object stage -CEQ 'codex-admitted')
+                    Assert-Check ($admitted.Count -eq 1 -and $admitted[0].executionId -ceq $id.ToString('D') -and
+                        $admitted[0].issue -eq 2 -and $admitted[0].evidence.unit -ceq '#2/attempt-1' -and
+                        $projectState.writes -eq 4 -and $projectState.reads -eq 4 -and
+                        $projectState.fields.Status -ceq 'In Progress' -and $projectState.workerCalls -eq 0) 'Codex returns the confirmed reservation before dispatch'
+                    $parameters.ExecutionId = [guid]::NewGuid()
+                    try { & $cycleModule { param($p) Invoke-FableSequentialCycleCore @p } $parameters; throw 'A second admission succeeded.' }
+                    catch { if ($_.Exception.Message -notmatch 'requires reconciliation') { throw } }
+                    $null = Invoke-FableDispatcherGuard -StateDirectory $state -ExecutionId $id -CodexStage started -AgentInstance 'fixture-instance'
+                    try { Invoke-FableDispatcherGuard @reconcile; throw 'Active instance was reconciled.' }
+                    catch { if ($_.Exception.Message -notmatch 'requires a recorded terminal observation') { throw } }
+                    try {
+                        Invoke-FableDispatcherGuard -StateDirectory $state -ExecutionId $id -CodexStage completed -AgentInstance 'wrong-instance' -Observation 'Fixture only'
+                        throw 'A different instance was accepted.'
+                    } catch { if ($_.Exception.Message -notmatch 'Invalid Codex execution transition') { throw } }
+                    try { & $cycleModule { param($p) Invoke-FableSequentialCycleCore @p } $parameters; throw 'Active instance allowed a second admission.' }
+                    catch { if ($_.Exception.Message -notmatch 'requires reconciliation') { throw } }
+                    $null = Invoke-FableDispatcherGuard -StateDirectory $state -ExecutionId $id -CodexStage completed -AgentInstance 'fixture-instance' -Observation 'Fixture confirmed termination and effects.'
+                    try { & $cycleModule { param($p) Invoke-FableSequentialCycleCore @p } $parameters; throw 'Unreconciled completion allowed a second admission.' }
+                    catch { if ($_.Exception.Message -notmatch 'requires reconciliation') { throw } }
+                    $null = Invoke-FableDispatcherGuard @reconcile
+                    Assert-Check ((Invoke-FableDispatcherGuard -StateDirectory $state).status -ceq 'available') 'Only the matched terminal Codex observation permits reconciliation'
+                    Assert-Check ($projectState.writes -eq 4 -and
+                        ![IO.File]::Exists((Join-Path $state "cycle-$($parameters.ExecutionId).jsonl"))) 'Codex reservation excludes another admission after return'
+                }
+                if ($case -ceq 'CodexUnavailable') {
+                    Assert-Check ($projectState.writes -eq 0 -and $projectState.workerCalls -eq 0) 'An unavailable authorized issue never admits a different card'
+                    $null = Invoke-FableDispatcherGuard -StateDirectory $state -ExecutionId $id -CodexStage no-dispatch -Observation 'Fixture confirmed no launch or Project mutation.'
+                    $null = Invoke-FableDispatcherGuard -StateDirectory $state -ExecutionId $id -TaskEvidence 'Fixture confirmed zero writes.' -WorkerEvidence 'Fixture confirmed zero launches.'
+                    Assert-Check ((Invoke-FableDispatcherGuard -StateDirectory $state).status -ceq 'available') 'Codex empty admission can be reconciled with no dispatch evidence'
+                }
                 if ($case -ceq 'CancelledAfterWrite') {
                     $readbacks = @($events | Where-Object stage -CEQ 'read-back')
                     Assert-Check ($projectState.writes -eq 1 -and $projectState.reads -eq 1 -and
@@ -212,7 +262,7 @@ try {
                         ![IO.File]::Exists((Join-Path $state "cycle-$($parameters.ExecutionId).jsonl"))) 'Manual entry: other ID cannot start an overlapping work unit'
                 }
             } finally {
-                if ($case -cin 'CancelledAfterWrite','OneUnit') { [AppDomain]::CurrentDomain.SetData($fixtureKey, $null) }
+                if ($case -cin 'CancelledAfterWrite','OneUnit','CodexAdmission','CodexUnavailable') { [AppDomain]::CurrentDomain.SetData($fixtureKey, $null) }
                 $cancellation.Dispose()
                 foreach ($file in [IO.Directory]::GetFiles($state)) { [IO.File]::Delete($file) }
                 [IO.Directory]::Delete($state)
