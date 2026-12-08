@@ -18,8 +18,20 @@ Uma issue está pronta para entrar em `Ready` quando todos os itens aplicáveis 
 Uma tarefa só pode ser concluída depois de atender aos critérios abaixo. Aprovação do Reviewer não substitui aprovação humana nem autoriza merge.
 
 - [ ] Todos os critérios de aceitação foram validados, marcados na issue e acompanhados de evidências.
-- [ ] Testes, build e demais verificações definidos na estratégia foram executados, passaram e tiveram seus resultados registrados.
+- [ ] As verificações proporcionais ao impacto, definidas na estratégia de validação, foram executadas, passaram e tiveram seus resultados registrados. Os checks obrigatórios da CI estão aprovados.
 - [ ] Revisão independente foi concluída quando aplicável, sem achados bloqueadores pendentes.
 - [ ] Aprovações humanas exigidas pela issue ou pela política foram registradas antes da conclusão.
 - [ ] Dependências e integração exigida foram confirmadas; PR aberto ou merge isolado não comprova a conclusão integral.
 - [ ] O Project registra o estado final e a issue contém contexto e evidências suficientes para auditoria.
+
+### Validação proporcional ao impacto
+
+| Alteração | Evidência esperada |
+| --- | --- |
+| Documentação | Conferir consistência, referências e escopo. Registrar a revisão. |
+| Scripts | Executar testes específicos dos comportamentos alterados e dos contratos afetados. |
+| Infraestrutura | Executar ensaios operacionais correspondentes à mudança em ambiente autorizado. |
+| Código do jogo | Compilar e executar os testes pertinentes aos sistemas afetados. |
+| Alterações transversais | Executar validação abrangente das áreas afetadas e de suas integrações. |
+
+Quando uma entrega atingir mais de uma categoria, combinar as verificações aplicáveis. Todos os checks obrigatórios da CI continuam exigidos, inclusive para alterações exclusivamente documentais.

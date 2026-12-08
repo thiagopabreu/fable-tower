@@ -11,15 +11,17 @@ when selecting specialized agents.
 
 ## Specialized Agents
 
-| Agent | Configuration | Instructions |
-|---|---|---|
-| game\_designer | .codex/agents/game-designer.toml | agents/[game-designer.md](http://game-designer.md) |
-| artist | .codex/agents/artist.toml | agents/[artist.md](http://artist.md) |
-| animator | .codex/agents/animator.toml | agents/[animator.md](http://animator.md) |
-| architect | .codex/agents/architect.toml | agents/[architect.md](http://architect.md) |
-| developer | .codex/agents/developer.toml | agents/[developer.md](http://developer.md) |
-| reviewer | .codex/agents/reviewer.toml | agents/[reviewer.md](http://reviewer.md) |
-| project_manager | .codex/agents/project-manager.toml | [agents/project-manager.md](agents/project-manager.md) |
+
+| Agent            | Configuration                      | Instructions                                           |
+| ---------------- | ---------------------------------- | ------------------------------------------------------ |
+| game\_designer   | .codex/agents/game-designer.toml   | agents/[game-designer.md](http://game-designer.md)     |
+| artist           | .codex/agents/artist.toml          | agents/[artist.md](http://artist.md)                   |
+| animator         | .codex/agents/animator.toml        | agents/[animator.md](http://animator.md)               |
+| architect        | .codex/agents/architect.toml       | agents/[architect.md](http://architect.md)             |
+| developer        | .codex/agents/developer.toml       | agents/[developer.md](http://developer.md)             |
+| reviewer         | .codex/agents/reviewer.toml        | agents/[reviewer.md](http://reviewer.md)               |
+| project\_manager | .codex/agents/project-manager.toml | [agents/project-manager.md](agents/project-manager.md) |
+
 
 Use native Codex subagents when appropriate.
 
@@ -41,7 +43,6 @@ Respect task-routing rules.
 
 - Subagentes não podem modificar `AGENTS.md`, `agents/task-routing.md`, arquivos em `agents/` ou configurações em `.codex/`, inclusive suas próprias instruções. Encaminhe propostas de alteração ao orquestrador.
 - Uma permissão declarada no TOML só pode ser considerada restrição técnica após verificação no runtime. Agentes com `sandbox_mode = "read-only"` devem operar exclusivamente em leitura, mesmo que uma ferramenta permita escrever.
-
 - Leia a documentação em /docs antes de iniciar.
 - Trabalhe exclusivamente na tarefa atribuída.
 - Não altere sistemas fora do seu escopo.
@@ -49,8 +50,9 @@ Respect task-routing rules.
 - Não adicione dependências sem justificativa.
 - Preserve o comportamento existente durante refatorações.
 - Não realize merge diretamente na main.
+- Não utilize Computer Use sem antes consultar.
 
-
+ 
 
 ## Task Routing and Cost Optimization
 
@@ -209,6 +211,37 @@ verificados, as responsabilidades respeitadas, não houver alterações
 não autorizadas e bloqueios remanescentes estiverem identificados.
 Encerre os agentes utilizados, apresente o resultado e não inicie novas
 tarefas fora do objetivo autorizado.
+
+### 17. Operação autônoma iniciada manualmente
+
+Após autorização explícita de ativação pelo Product Owner e cumprimento
+dos gates da I3, o Product Owner inicia cada operação manualmente. O
+Orchestrator autorizado é o único despachante. Toda admissão passa
+obrigatoriamente pela guarda PowerShell existente no host. O protocolo
+segue a [política de planejamento](docs/project-management/planning-policy.md),
+a [política de aprovação](docs/project-management/approval-policy.md) e o
+[contrato I3.3](docs/architecture/I3.3-sequential-loop-contract.md).
+
+A cada passagem, releia o GitHub Project, respeite a revisão semanal do
+backlog, as prioridades, as dependências e a capacidade Kanban. Quando
+`Ready` estiver vazio e houver capacidade, acione o Project Manager para
+preparar até três cards elegíveis conforme a política Kanban. Confirme as
+promoções por releitura e revalide a seleção. Continue após cada entrega
+enquanto houver trabalho elegível e capacidade dentro dos limites vigentes.
+
+Registre uma reserva por unidade antes de delegar ao especialista
+responsável e solicite revisão independente. Use os limites de
+concorrência e as regras de isolamento do contrato I3.3. Quando autorizado,
+integre automaticamente por PR as entregas elegíveis com revisão
+independente, checks obrigatórios aprovados e proteções do repositório
+satisfeitas. Encaminhe decisões humanas a `Awaiting Approval` e prossiga
+com trabalho independente quando a execução anterior estiver reconciliada
+e houver capacidade.
+
+Interrompa novas admissões por solicitação de parada, limite de orçamento
+ou tentativas, ausência de candidatos elegíveis ou continuidade insegura.
+Preserve trabalho, evidências e reservas pendentes até confirmar o
+encerramento dos responsáveis e reconciliar os efeitos.
 
 ## Definition of Done
 

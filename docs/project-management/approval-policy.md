@@ -33,4 +33,10 @@ Na ausência de informação suficiente para classificar escopo, risco, autonomi
 
 Reviewer verifica a entrega e recomenda aprovar, corrigir ou escalar. Project Manager identifica o tipo de aprovação e prepara o pedido, sem conceder aprovação de produto. Orchestrator coordena a execução e atualiza estados operacionais. Product Owner/Game Director decide as questões humanas indicadas.
 
-Nenhuma aprovação do Reviewer autoriza merge, publicação, deploy ou ampliação de permissão. Essas operações seguem controles do repositório e exigem autorização própria quando aplicável. `Done` só é permitido depois que critérios, aprovação requerida e integração exigida estiverem efetivamente concluídos.
+A aprovação do Reviewer registra conformidade da entrega. Merge, publicação, deploy e permissões seguem os controles do repositório e o escopo autorizado. `Done` exige critérios validados, aprovação requerida e integração efetiva.
+
+### Integração automática no MVP iniciado manualmente
+
+Após autorização de ativação, o Orchestrator pode aprovar o encaminhamento e integrar automaticamente por PR uma entrega elegível quando houver revisão independente da versão revisada, critérios de aceitação verificados, checks obrigatórios da CI aprovados, dependências e escopo confirmados e controles do repositório satisfeitos. O executor não pode atuar como revisor da própria entrega. Mudanças no PR após a revisão exigem revalidação conforme a política. A autorização mantém as proteções da main e o fluxo por PR.
+
+Decisões sensíveis ou evidência inconclusiva seguem para aprovação humana. Registrar o motivo em Awaiting Approval, preservar as evidências e permitir que a fila prossiga com unidades independentes quando a execução anterior estiver reconciliada e houver capacidade. Uma aprovação pendente nunca libera dependências dessa entrega.

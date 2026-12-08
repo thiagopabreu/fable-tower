@@ -2,6 +2,23 @@
 
 **Status:** `PROPOSED`. O Game Director direcionou a contagem por espécies distintas e as categorias iniciais, mas valores, destinatários, patamares e semântica de efeitos ainda dependem de avaliação. Nada aqui foi implementado.
 
+## Conceitos da J2
+
+| Conceito | Definição de trabalho | Exemplo |
+| --- | --- | --- |
+| Sinergia | Efeito coletivo que a composição aliada habilita ao satisfazer uma condição. Cada regra define quais espécies contam, quem recebe o efeito e quando ele começa ou termina. | Duas espécies Guerreiras podem habilitar um benefício de combate para integrantes da classe. |
+| Classe | Função da criatura em combate, expressa pelo seu comportamento, ataque ou habilidade. A classe orienta como a peça contribui para a formação. | Guerreiro identifica um papel ofensivo na proposta inicial. |
+| Raça | Origem ou natureza compartilhada por espécies. Ela pode se traduzir em uma resposta mecânica comum, como resistência ou vitalidade. | Humano é a identidade de raça associada ao efeito de vida em estudo. |
+| Facção | Vínculo de pertencimento a um grupo do mundo, como uma ordem ou aliança que pode reunir espécies de raças e classes diferentes. | Uma ordem da torre pode reunir combatentes e conjuradores. A categoria fica para uma etapa futura. |
+
+**Espécie** é a identidade da peça usada na contagem. Duas cópias da mesma espécie contam como uma, inclusive quando têm marcas ou aparências diferentes. O Recruta da Torre é um conceito de espécie Humana e Guerreira, sem facção definida. Para ativar cada característica, a formação precisa de outra espécie que compartilhe a característica correspondente.
+
+## O que a mecânica acrescenta ao jogo
+
+A sinergia dá ao jogador um motivo para avaliar o conjunto da formação a cada oferta. Com mana e casas limitadas, comprar uma segunda espécie compatível pode reforçar uma estratégia de combate, enquanto uma cópia pode preencher uma necessidade imediata ou preservar uma posição importante. Durante o combate, a perda de uma espécie pode ameaçar o benefício coletivo. Na subida, o HP preservado e as cópias que restam no baralho influenciam quais composições continuam viáveis.
+
+O primeiro recorte deve mostrar uma escolha de recrutamento compreensível e uma diferença perceptível em combate. Comparar uma equipe com duas espécies compatíveis, uma com duas cópias e uma composição alternativa sob as mesmas condições. As oito casas aliadas seguem sendo um recurso disputado, e a linha de frente continua relevante para proteger a formação. O efeito precisa ser legível na preparação e após baixas quando a regra aprovada mudar naquela fase.
+
 ## Referência e direção
 
 O protótipo concede **+25% de ataque uma vez por criatura** quando dois aliados vivos da mesma raça ou classe estão a até **1,5 células**. Cópias da mesma espécie podem formar esse vínculo. Não há facção implementada. A proposta anterior de vínculos por proximidade em [decisões de design](design-decisions.md#piece-synergy-system) permanece registro histórico `PROPOSED` e foi adiada; suas hipóteses de distância, cópias e facção de abertura não definem esta direção. [Mecânicas atuais](mechanics.md#synergy-and-frontline-defense)

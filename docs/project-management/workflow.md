@@ -43,6 +43,12 @@ Até o operador revisar essas regras, releia o estado e o motivo de fechamento d
 
 Referências do GitHub: [automações nativas](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-built-in-automations), [sincronização de estados](https://docs.github.com/en/issues/tracking-your-work-with-issues/learning-about-issues/about-issue-statuses) e [arquivamento automático](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/archiving-items-automatically).
 
+### Incidente de publicação de 7 de dezembro de 2026
+
+Na primeira publicação do backlog, as issues #6 a #13 foram fechadas como `COMPLETED` logo após serem adicionadas ao Project. A trilha registra mudança de Status pelo bot de automação. A issue #13 chegou a `Done` sem execução, validação ou integração da entrega. A publicação foi interrompida. O operador revisou as automações e testou a reabertura da #6 antes de autorizar a recuperação do lote. [Histórico da #6](https://github.com/thiagopabreu/fable-tower/issues/6) · [Histórico da #13](https://github.com/thiagopabreu/fable-tower/issues/13)
+
+Após criar, reabrir ou atualizar uma issue ou card, releia o estado e o motivo no GitHub e o Status e os metadados esperados no Project. Antes de avançar o lote, confirme também os vínculos relevantes, como milestone e dependências. Se uma mudança automática divergir do resultado esperado, suspenda as escritas, preserve números de issues e RequestIds e registre a evidência da releitura. Ao retomar com autorização, reconcilie os itens existentes antes de criar os seguintes.
+
 ## Eventos que podem disparar replanejamento
 
 - Critério de aceitação validado ou reprovado.
