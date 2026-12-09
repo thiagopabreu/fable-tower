@@ -1,6 +1,6 @@
 # Sistema de sinergias — proposta geral
 
-**Status:** `PROPOSED`. O Game Director direcionou a contagem por espécies distintas e as categorias iniciais, mas valores, destinatários, patamares e semântica de efeitos ainda dependem de avaliação. Nada aqui foi implementado.
+**Status:** a contagem por espécies distintas está implementada na expedição. O primeiro efeito para o elenco jogável aguarda aprovação.
 
 ## Conceitos da J2
 
@@ -21,9 +21,7 @@ O primeiro recorte deve mostrar uma escolha de recrutamento compreensível e uma
 
 ## Referência e direção
 
-O protótipo concede **+25% de ataque uma vez por criatura** quando dois aliados vivos da mesma raça ou classe estão a até **1,5 células**. Cópias da mesma espécie podem formar esse vínculo. Não há facção implementada. A proposta anterior de vínculos por proximidade em [decisões de design](design-decisions.md#piece-synergy-system) permanece registro histórico `PROPOSED` e foi adiada; suas hipóteses de distância, cópias e facção de abertura não definem esta direção. [Mecânicas atuais](mechanics.md#synergy-and-frontline-defense)
-
-Para a nova proposta, a característica ativa com **ao menos duas espécies distintas de aliados vivos no mesmo tabuleiro**, **sem requisito de proximidade**. Cópias da mesma espécie não aumentam a contagem. A morte de uma espécie pode alterar a contagem; o momento exato de atualização e se cópias recebem um efeito já ativado ainda precisam ser definidos. Classe, raça e facção são categorias distintas; facções ficam adiadas nesta etapa. A direção inicial investiga classe como expressão de função de combate e raça como identidade defensiva, sem obrigar que todos os efeitos se encaixem nessas definições.
+A decisão atual do Product Owner substitui a coexistência registrada na [#53](https://github.com/thiagopabreu/fable-tower/issues/53). A expedição usa **duas espécies distintas de aliados vivos com o mesmo traço**, independentemente da distância. Cópias contam uma vez. Quando cai o último aliado vivo de uma espécie, ela deixa de contar. O bônus antigo de **+25% de ataque por proximidade** foi retirado. A HUD mostra contagem e limiar, e o efeito do primeiro traço jogável depende de aprovação.
 
 ## Efeitos iniciais em discussão
 
@@ -31,6 +29,24 @@ Para a nova proposta, a característica ativa com **ao menos duas espécies dist
 | --- | --- | --- |
 | Guerreiro, classe | **+ataque básico e +dano de habilidade somente para Guerreiros.** | Definir valores, ordem de cálculo e se habilidades que escalam com ataque recebem os dois bônus. É necessário evitar aumento duplo acidental: uma fórmula que primeiro aumenta o ataque e depois multiplica o dano derivado dele pode intensificar a habilidade duas vezes. Usar dano de habilidade independente, ou uma regra explícita de cálculo, são alternativas para teste. |
 | Humano, raça | **+HP real do personagem**, com **+30 HP** como exemplo inicial, em vez de escudo temporário. | Definir aumento de vida máxima e atual, aplicação quando a sinergia aparece, perda quando deixa de estar ativa e persistência da vida restante entre andares. Evitar cura repetida por alternância da condição. Testar com a marca Vital e a defesa de linha de frente. |
+
+## Próximas sinergias em concepção
+
+**Direção do Game Director — conceitos escolhidos para desenvolvimento.** Os efeitos abaixo são conceitos de design em avaliação, não regras implementadas. Todos usam o limiar vigente de duas espécies aliadas distintas com o mesmo traço. Os intervalos e percentuais indicados por `X` aguardam definição e balanceamento.
+
+| Característica | Direção escolhida | Regras que ainda precisam de definição |
+| --- | --- | --- |
+| Guardião, classe | Enquanto a sinergia estiver ativa, Guardiões protegem aliados redirecionando para si parte de ataques normais recebidos por aliados próximos. | Definir alcance, quais aliados podem ser protegidos, parcela redirecionada, resolução conjunta com a redução da linha de frente e se a proteção continua após a sinergia desativar. O dano recebido pelo Guardião pode reduzir a vida levada ao próximo andar. |
+| Curandeiro, classe | Curandeiros restauram vida de aliados durante o combate. | Definir gatilho e frequência, escolha do aliado ferido, limite pela vida máxima e comportamento se a sinergia desativar. A vida restaurada permanece relevante entre andares. |
+| Caçador, classe | A cada `X` segundos, o Caçador realiza um ataque básico contra o inimigo com menor vida máxima, com `X%` de dano adicional. O alcance de ataque dobra apenas para esse ataque e retorna ao valor normal em seguida. | Definir se a seleção considera apenas inimigos vivos ao alcance normal ou ampliado, desempate, início e compartilhamento do temporizador, cálculo do dano com outros efeitos e se o ataque extra afeta a cadência básica. |
+| Goblin, raça | Cada Goblin começa o combate com a esquiva disponível enquanto a sinergia estiver ativa. Se não sofrer dano durante `X` segundos, continua com a esquiva disponível, sem acumular cargas. Ao evitar um ataque, perde a esquiva até o cooldown terminar. | Definir como a esquiva interage com dano em área e ataques especiais e se o cooldown continua correndo caso a sinergia deixe de estar ativa. A evasão preserva vida que poderia seguir para o próximo andar. |
+| Orc, raça | Quando um Orc morre durante a rodada, uma fração `X%` de cada um de seus atributos é transferida ao Orc aliado vivo com maiores status. A herança pode permanecer na expedição atual, mas não passa a runs futuras. | Definir o conjunto de atributos transferíveis, como comparar status para identificar o Orc mais forte, como combinar cada atributo incluindo vida atual e máxima, e se heranças recebidas podem ser transmitidas em outra baixa. Sem outro Orc vivo, não há beneficiário. |
+
+**Decisões pendentes.** Para Guardião e Curandeiro, o Game Director selecionou a direção geral, enquanto gatilhos, alvos e valores permanecem em aberto. Para Caçador, estão definidos o alcance dobrado apenas no ataque extra e seu retorno imediato ao valor normal. Para Goblin, estão definidos o estado inicial de esquiva e a recuperação sem acumular cargas após o cooldown. Para Orc, estão definidos a transferência de uma fração de todos os atributos ao Orc vivo com maiores status e o limite à run atual. Os valores `X`, o percentual `X%` e as semânticas operacionais listadas na tabela ainda requerem definição. Nenhum efeito está implementado.
+
+**Riscos para avaliar.** A proteção do Guardião pode acumular com a defesa da linha de frente. A cura pode prolongar combates e aumentar vida persistente. Ataques extras de Caçadores podem concentrar eliminações ou atingir alvos cuja vida máxima seja baixa, mas que não estejam no alcance normal. Evasões Goblin precisam de sinal legível, e o cooldown deve impedir esquiva contínua após ataques sucessivos. Heranças Orc podem criar crescimento em cascata, mudar a vida máxima e atual do herdeiro e tornar vantajoso perder uma unidade.
+
+**Primeira comparação.** Em encontros equivalentes, comparar duas espécies distintas, duplicatas da mesma espécie e uma composição sem a sinergia. Registrar decisões de recrutamento, ataques redirecionados ou evitados, cura, heranças, duração, baixas e vida restante ao avançar. Para Orc, observar também a rodada seguinte se atributos puderem persistir. Os casos de teste e valores experimentais devem ser definidos após fechar os alvos, gatilhos e persistência.
 
 Outras características podem atingir **só seus portadores ou todo o time**. Antes de adicionar efeitos de equipe, definir destinatários e intensidade para que uma peça isolada não se torne escolha obrigatória apenas por conceder um benefício global.
 

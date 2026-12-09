@@ -30,12 +30,11 @@ public partial class CreatureSheet : Control
             origin.RemoveChild(child);
             child.QueueFree();
         }
-        AddBadge(run, unit, definition.Race, "Race");
-        AddBadge(run, unit, definition.ClassName, "Class");
+        AddBadge(unit, definition.Race, "Race");
+        AddBadge(unit, definition.ClassName, "Class");
         trait.Text = unit.Mark == 0 ? "Common trait" : "✦  " + run.MarkNames[unit.Mark];
         description.Text = run.MarkDescriptions[unit.Mark];
-        var bonus = Math.Round(100 * (run.Rules.SynergyMultiplier - 1));
-        effect.Text = $"A nearby ally of the same race or class\ngrants a single +{bonus}% attack bonus.";
+        effect.Text = "Race and class count toward team composition.";
         if (definition.BellStrikeInterval > 0)
             effect.Text = $"Every {definition.BellStrikeInterval} attacks, the bell deals {definition.BellStrikeDamage} damage\nto the other opponents.";
         else if (unit.IsEnemy)
@@ -43,21 +42,20 @@ public partial class CreatureSheet : Control
         UpdateStats(run, unit);
     }
 
-    private void AddBadge(ExpeditionRun run, CreatureState unit, string tag, string category)
+    private void AddBadge(CreatureState unit, string tag, string category)
     {
         var badge = new SynergyBadge();
         origin.AddChild(badge);
-        badge.Configure(tag, category, 0, unit.IsEnemy
-            ? "Trait of this enemy creature." : SynergyBadge.Describe(run.Rules, tag));
+        badge.Configure(tag, category, unit.IsEnemy
+            ? "Trait of this enemy creature." : "Counts once per living species with this trait.");
     }
 
-    /// <summary>Exibe os atributos efetivos do momento, incluindo vida, defesa frontal e ataque com sinergia.</summary>
+    /// <summary>Exibe os atributos efetivos do momento, incluindo vida, defesa frontal e ataque.</summary>
     public void UpdateStats(ExpeditionRun run, CreatureState unit)
     {
         var definition = unit.Definition;
         var defense = run.IsFrontline(unit) ? Math.Round(100 * run.Rules.FrontDamageReduction) : 0;
         string cost = unit.IsEnemy ? "—" : $"{definition.ManaCost} mana";
-        string link = run.IsLinked(unit) ? "  (synergy active)" : "";
-        stats.Text = FormattableString.Invariant($"Health   {Math.Ceiling(unit.Health)} / {unit.MaxHealth}       Cost   {cost}\nAttack   {run.AttackPower(unit):F1}{link}\nInterval   {unit.AttackInterval:F2} s       Range   {Math.Max(1, definition.AttackRange):F1} cells\nMovement   {run.Rules.MovementSpeed:F2} cells/s\nFrontline damage reduction   {defense}%");
+        stats.Text = FormattableString.Invariant($"Health   {Math.Ceiling(unit.Health)} / {unit.MaxHealth}       Cost   {cost}\nAttack   {unit.Damage:F1}\nInterval   {unit.AttackInterval:F2} s       Range   {Math.Max(1, definition.AttackRange):F1} cells\nMovement   {run.Rules.MovementSpeed:F2} cells/s\nFrontline damage reduction   {defense}%");
     }
 }

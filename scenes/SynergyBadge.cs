@@ -17,12 +17,7 @@ public partial class SynergyBadge : HBoxContainer
         ["Boss"] = ("eea45c", "1000001/1100011/0111110/1101011/1111111/0011100/0010100"),
     };
 
-    /// <summary>Gera a descrição do vínculo com o alcance e o multiplicador do balanceamento atual.</summary>
-    public static string Describe(GameRules rules, string tag) => FormattableString.Invariant(
-        $"Two {tag} allies within {rules.SynergyRadius:F1} cells gain +{Math.Round(100 * (rules.SynergyMultiplier - 1))}% attack. The bonus applies once per creature.");
-
-    /// <summary>Combina o símbolo da raça ou classe com o nome e a quantidade de aliados beneficiados.</summary>
-    public void Configure(string tag, string category, int count, string description)
+    public void Configure(string tag, string category, string description)
     {
         TooltipText = $"{category} · {tag}\n{description}";
         MouseFilter = MouseFilterEnum.Stop;
@@ -31,7 +26,7 @@ public partial class SynergyBadge : HBoxContainer
             ("abdace", "0001000/0010100/0100010/1000001/0100010/0010100/0001000"));
         var icon = new BadgeIcon(new Color(color), pixels.Split('/'));
         AddChild(icon);
-        var caption = new Label { Text = count > 0 ? $"{tag}   ×{count}" : tag, MouseFilter = MouseFilterEnum.Ignore };
+        var caption = new Label { Text = tag, MouseFilter = MouseFilterEnum.Ignore };
         caption.AddThemeFontSizeOverride("font_size", 15);
         AddChild(caption);
     }

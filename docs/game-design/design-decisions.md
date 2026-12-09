@@ -6,7 +6,7 @@ This log records choices visible in the playable prototype at revision `908937a`
 | --- | --- | --- | --- | --- |
 | 001 | Commit the formation before automatic combat. | The player decides what to summon and where to put it during preparation. Once the fight starts, inspection lets the player see how those choices play out. | `IMPLEMENTED` | [ExpeditionController.cs](../../expedition/ExpeditionController.cs), [CombatSimulation.cs](../../combat/CombatSimulation.cs) |
 | 002 | Tie frontline protection to the assigned formation cell. | The player can reduce the damage a vulnerable ally takes from normal attacks by placing it on the frontline. Movement during battle leaves that protection in effect. | `IMPLEMENTED` | [BoardLayout.cs](../../combat/BoardLayout.cs), [CombatSimulation.cs](../../combat/CombatSimulation.cs) |
-| 003 | Tie synergy to shared tags and current proximity. | Placement can start creatures within range of a partner, but movement or casualties can break the link. Extra partners can keep a link active while its damage bonus stays the same. | `IMPLEMENTED` | [CombatSimulation.cs](../../combat/CombatSimulation.cs) |
+| 003 | The reference prototype tied synergy to shared tags and current proximity. | The Product Owner retired the rule in favor of counting distinct living species anywhere on the board. | Superseded | [Current synergy direction](synergy-system.md) |
 | 004 | Draw from a reusable deck and remove species copies when allies fall. | A player can summon the same species again in a later draw. Losing a creature can reduce its future availability, and losing the last copy removes that species from the pool. | `IMPLEMENTED` | [ExpeditionRun.cs](../../expedition/ExpeditionRun.cs) |
 | 005 | Carry survivors' remaining health between floors. | The outcome of a fight includes the condition of the formation. Winning with badly wounded allies can make the next preparation more difficult. | `IMPLEMENTED` | [ExpeditionRun.cs](../../expedition/ExpeditionRun.cs) |
 | 006 | Offer a discovery or extra mana after a non-final victory. | Discovery expands the list of species the player can draw. Bonus mana increases the reserve for the next preparation, subject to the cap. | `IMPLEMENTED` | [ExpeditionRun.cs](../../expedition/ExpeditionRun.cs), [ExpeditionController.cs](../../expedition/ExpeditionController.cs) |
@@ -42,7 +42,7 @@ Recommended order for concept validation and creature pre-production, from highe
 
 **Status** — `PROPOSED`. The Game Director deferred the design decision. The rules, values, and faction memberships below are hypotheses for a future prototype comparison.
 
-**Current reference** — Decision 003 remains the playable baseline. A living deployed ally gains +25% attack once while a living ally of the same race or class is within 1.5 cells of its current position. Movement and casualties can break the link. The prototype has no faction synergy. [Synergy and frontline defense](mechanics.md#synergy-and-frontline-defense) · [GameRules.tres](../../balance/GameRules.tres)
+**Historical reference** — Decision 003 granted +25% attack while another living ally of the same race or class was within 1.5 cells. The current expedition counts distinct living species and has no faction effects. [Current mechanics](mechanics.md#synergy-and-frontline-defense)
 
 ### Recommended model
 

@@ -1,6 +1,6 @@
 # J2.4 — Roteiro para comparar composições
 
-**Status:** PROPOSED. O [protocolo J1](playtest-protocol.md) define como fixar a seed, registrar a partida e medir o combate. As fichas abaixo usam o [catálogo e os custos conferidos na J2.2](j2-synergy-compositions.md). A referência executável usa o bônus de ataque por proximidade da [J1](mechanics.md#synergy-and-frontline-defense). O limiar de duas espécies distintas, sem requisito de distância, é [uma direção em estudo para a J2](synergy-system.md). Valores, efeitos e destinatários da J2 ficam sujeitos a aprovação.
+**Status:** PROPOSED. O [protocolo J1](playtest-protocol.md) define como fixar a seed, registrar a partida e medir o combate. As fichas abaixo usam o [catálogo e os custos conferidos na J2.2](j2-synergy-compositions.md). A referência histórica fixada neste roteiro usa o [bônus de ataque por proximidade da J1](design-decisions.md#piece-synergy-system). A [expedição atual](synergy-system.md) conta duas espécies distintas sem considerar distância. O primeiro efeito para essa regra, seus valores e destinatários aguardam aprovação.
 
 ## Estado comum para as três fichas
 

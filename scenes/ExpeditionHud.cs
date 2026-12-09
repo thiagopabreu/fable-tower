@@ -9,17 +9,14 @@ public partial class ExpeditionHud : Control
     [Export] public PackedScene CardScene { get; set; }
     public PhasePanel Panel { get; private set; }
     private HBoxContainer hand, pager;
-    private Label floorLabel, manaLabel, message, pageLabel, synergyTitle, tooltipText, compositionCounts;
-    private Control synergyGroup, tooltip;
-    private VBoxContainer badges;
+    private Label floorLabel, manaLabel, message, pageLabel, compositionCounts;
+    private Control composition;
     private CreatureSheet sheet;
     private Button start, reroll, previous, next;
     private int page;
     private const int PageSize = 5;
     private const int CompositionThreshold = 2;
     private int displayedLivingAllies;
-    private Dictionary<string, int> displayed = new(), counts = new();
-    private bool synergiesInitialized;
     private ExpeditionRun run;
     private Arena board;
 
@@ -37,12 +34,8 @@ public partial class ExpeditionHud : Control
         reroll = GetNode<Button>("Base/Controls/Reroll");
         sheet = GetNode<CreatureSheet>("CreatureSheet");
         Panel = GetNode<PhasePanel>("PhasePanel");
-        synergyGroup = GetNode<Control>("Synergies");
-        synergyTitle = synergyGroup.GetNode<Label>("Title");
-        badges = synergyGroup.GetNode<VBoxContainer>("List");
-        compositionCounts = synergyGroup.GetNode<Label>("Composition/Counts");
-        tooltip = GetNode<Control>("SynergyTooltip");
-        tooltipText = tooltip.GetNode<Label>("Margin/Text");
+        composition = GetNode<Control>("TeamComposition");
+        compositionCounts = composition.GetNode<Label>("Counts");
         foreach (SummonCard card in hand.GetChildren()) BindCard(card);
     }
 
@@ -78,13 +71,11 @@ public partial class ExpeditionHud : Control
         floorLabel.Text = $"Floor {run.Floor:D2} / {run.Rules.FinalFloor:D2}";
         manaLabel.Text = run.Mana.ToString();
         message.Text = note;
-        tooltip.Hide();
-        synergyGroup.Visible = inspected == null && (preparing || phase == ExpeditionPhase.Combat);
+        composition.Visible = inspected == null && (preparing || phase == ExpeditionPhase.Combat);
         start.Visible = reroll.Visible = hand.Visible = preparing;
         pager.Hide();
         sheet.Present(run, inspected, board);
         Panel.Present(phase, run, losses, inspected != null);
-        UpdateSynergies();
         UpdateComposition(run.Army.Count(unit => unit.IsAlive));
         if (preparing) PresentHand();
     }
@@ -119,10 +110,8 @@ public partial class ExpeditionHud : Control
         }
     }
 
-    /// <summary>Atualiza os vínculos e a ficha aberta enquanto o combate altera as posições e os atributos.</summary>
     public void UpdateCombat(CreatureState inspected)
     {
-        UpdateSynergies();
         int livingAllies = run.Army.Count(unit => unit.IsAlive);
         if (livingAllies != displayedLivingAllies)
             UpdateComposition(livingAllies);
@@ -140,45 +129,5 @@ public partial class ExpeditionHud : Control
         compositionCounts.Text = races.Count + classes.Count == 0
             ? "No composition traits present."
             : string.Join("\n", rows);
-    }
-
-    /// <summary>Compara as contagens atuais com as exibidas e reconstrói os emblemas apenas quando elas mudam.</summary>
-    private void UpdateSynergies()
-    {
-        run.CountSynergies(counts);
-        if (synergiesInitialized && displayed.Count == counts.Count &&
-            counts.All(pair => displayed.TryGetValue(pair.Key, out int count) && count == pair.Value)) return;
-        synergiesInitialized = true;
-        (displayed, counts) = (counts, displayed);
-        tooltip.Hide();
-        foreach (Node child in badges.GetChildren())
-        {
-            badges.RemoveChild(child);
-            child.QueueFree();
-        }
-        synergyTitle.Text = $"Active synergies   ·   {displayed.Count}";
-        foreach (string tag in displayed.Keys.Order(StringComparer.Ordinal))
-        {
-            var badge = new SynergyBadge();
-            badges.AddChild(badge);
-            string category = run.Species.Any(species => species.Race == tag) ? "Race" : "Class";
-            badge.Configure(tag, category, displayed[tag],
-                SynergyBadge.Describe(run.Rules, tag) + $"\n{displayed[tag]} allies currently linked.");
-            string text = badge.TooltipText;
-            badge.TooltipText = "";
-            badge.MouseEntered += () => ShowDetails(badge, text);
-            badge.MouseExited += tooltip.Hide;
-        }
-    }
-
-    /// <summary>Posiciona a descrição à esquerda do emblema e limita sua posição vertical à área da HUD.</summary>
-    private void ShowDetails(Control badge, string text)
-    {
-        tooltipText.Text = text;
-        tooltip.ResetSize();
-        var row = GetGlobalTransform().AffineInverse() * badge.GlobalPosition;
-        tooltip.Position = new Vector2(Math.Max(0, row.X - tooltip.Size.X - 12),
-            Mathf.Clamp(row.Y, 0, Math.Max(0, Size.Y - tooltip.Size.Y)));
-        tooltip.Show();
     }
 }

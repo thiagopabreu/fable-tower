@@ -125,7 +125,7 @@ theme_override_fonts/font = SubResource("SystemFont_jwdg6")
 theme_override_font_sizes/font_size = 24
 text = "Floor 01 / 10"
 
-[node name="Synergies" type="VBoxContainer" parent="."]
+[node name="TeamComposition" type="VBoxContainer" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -256
@@ -134,27 +134,16 @@ offset_top = 35
 theme_override_constants/separation = 6
 mouse_filter = 2
 
-[node name="Title" type="Label" parent="Synergies"]
-theme_override_colors/font_color = Color(0.65,0.88,0.8,1)
-text = "Active synergies"
-
-[node name="List" type="VBoxContainer" parent="Synergies"]
-mouse_filter = 2
-
-[node name="Composition" type="VBoxContainer" parent="Synergies"]
-mouse_filter = 2
-theme_override_constants/separation = 3
-
-[node name="Title" type="Label" parent="Synergies/Composition"]
+[node name="Title" type="Label" parent="TeamComposition"]
 theme_override_colors/font_color = Color(0.86, 0.75, 0.56, 1)
-text = "J2 team composition"
+text = "Team composition"
 
-[node name="Counts" type="Label" parent="Synergies/Composition"]
+[node name="Counts" type="Label" parent="TeamComposition"]
 theme_override_font_sizes/font_size = 15
 
-[node name="Effects" type="Label" parent="Synergies/Composition"]
+[node name="Effects" type="Label" parent="TeamComposition"]
 theme_override_font_sizes/font_size = 14
-text = "No J2 effects available"
+text = "Threshold: 2 distinct species.\nNo trait bonuses yet."
 
 [node name="Message" type="Label" parent="."]
 offset_left = 28
@@ -267,23 +256,6 @@ offset_left = 751.0
 offset_top = 97.0
 offset_right = 1123.0
 offset_bottom = 492.0
-
-[node name="SynergyTooltip" type="PanelContainer" parent="."]
-visible = false
-custom_minimum_size = Vector2(258,0)
-mouse_filter = 2
-z_index = 5
-
-[node name="Margin" type="MarginContainer" parent="SynergyTooltip"]
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_bottom = 10
-mouse_filter = 2
-
-[node name="Text" type="Label" parent="SynergyTooltip/Margin"]
-autowrap_mode = 3
-mouse_filter = 2
 
 [connection signal="pressed" from="Base/Controls/Start" to="." method="RequestStart"]
 [connection signal="pressed" from="Base/Controls/Reroll" to="." method="RequestReroll"]

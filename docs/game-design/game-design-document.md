@@ -122,19 +122,19 @@ An attack requires an in-range target, a completed movement step, and a ready co
 
 ### Synergy and frontline defense
 
-A living deployed ally gains **25% attack damage** while at least one other living ally within **1.5 cells** shares its race or class. The bonus applies once per creature even when several neighbors qualify or both tags match. Movement and casualties can change links during the fight. The HUD can show several active tags even when a creature receives a single damage multiplier.
+The expedition counts distinct living allied species per race and class across the board. Two species with the same trait meet its threshold. Copies count once. The HUD updates the count after casualties. The former proximity attack bonus has been retired. Initial Guardião, Caçador, Curandeiro, Goblin, and Orc synergy directions are under design evaluation. See the [synergy proposal](synergy-system.md).
 
 An ally assigned to the frontline takes **15% less damage from normal attacks**, including after moving away from that row. Normal hit damage is the attacker's effective attack multiplied by 0.85 against a frontline ally. A creature falls at zero health. The Bell Guardian's secondary bell damage uses its own flat value.
 
-**Formation example.** Salamander and Oracle share Elemental and Arcanist. If deployed on adjacent cells, both gain the attack bonus. An unmarked Salamander's effective attack is 13.75 while linked. Its attack returns to 11 if Oracle falls or moves out of the 1.5-cell radius and no other ally qualifies.
+**Formation example.** Salamander and Oracle meet the threshold for Elemental and Arcanist from any two allied cells. A second Salamander leaves both counts at two. If Oracle falls, both counts drop to one.
 
 ### Synergy design
 
 **Approved — composition dimensions.** Race describes a creature's origin or nature, class describes its specialization or combat role, and faction describes its affiliation with a group or entity. A creature can have attributes in all three dimensions at once.
 
-**Proposed.** The Game Director's direction for the current class and race exploration counts distinct living allied species across the board without a proximity requirement. The initial threshold and its rationale are recorded in the specialist proposal. Quantity, proximity, conditional activation, tiers, cross-category effects, and access to cards or abilities are design candidates. The playable proximity rule makes movement and placement affect the bonus. Global species counting shifts the emphasis to recruitment and survival while placement still affects protection and combat. [Current synergy proposal](synergy-system.md) · [Historical proximity proposal](design-decisions.md#piece-synergy-system)
+**Approved.** Species counting emphasizes recruitment and survival, while placement still affects protection and combat. See the [current synergy direction](synergy-system.md) and the [historical proximity proposal](design-decisions.md#piece-synergy-system).
 
-**Deferred.** Faction mechanics are deferred in the current synergy exploration. The earlier expanded proximity variant is also deferred. **Open Decision.** Define activation and loss timing, who benefits, what copies receive, how categories interact, and whether the roster and board support additional tiers. [Synergy decisions](synergy-system.md#decisões-pendentes-do-game-director)
+**Proposed.** Initial class and race effects are being explored for Guardião, Caçador, Curandeiro, Goblin, and Orc. Their triggers, targets, values, and interactions remain open. See the [synergy proposal](synergy-system.md#próximas-sinergias-em-concepção). **Deferred.** Faction mechanics are deferred in the current synergy exploration. The earlier expanded proximity variant is also deferred. **Open Decision.** Define activation and loss timing, who benefits, what copies receive, how categories interact, and whether the roster and board support additional tiers. [Synergy decisions](synergy-system.md#decisões-pendentes-do-game-director)
 
 ### Cards and real-time spells
 
@@ -182,7 +182,7 @@ An ally assigned to the frontline takes **15% less damage from normal attacks**,
 | Watcher | Discovery | Automaton | Arcanist | 94 | 12 | 1.35 | 1.00 | 3 |
 | Fenrir | Discovery | Bestial | Duelist | 67 | 10 | 0.78 | 0.95 → 1.00 | 3 |
 
-Bastion and Watcher share Automaton, while Watcher can also link with the Arcanists Salamander and Oracle. Moon Wolf and Fenrir share Bestial and Duelist. Duplicate species can form links under the same proximity rule.
+Bastion and Watcher share Automaton. Watcher also shares Arcanist with Salamander and Oracle. Moon Wolf and Fenrir share Bestial and Duelist. Each species counts once per trait.
 
 ### Enemies
 

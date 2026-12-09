@@ -8,7 +8,7 @@ Each expedition starts with 2 mana, a deployed Bastion, and a summon deck contai
 
 During preparation, the player can inspect creatures and offers, summon, reroll, and drag allies between formation cells. Dropping onto an empty allied cell moves the unit there. Dropping onto an occupied allied cell swaps the two units. An invalid drop leaves the formation in place. A summon fills the first free allied cell, scanning each row from left to right and starting with the frontline.
 
-An ally's assigned cell (`Home`) controls frontline protection and where the ally returns when the expedition reaches the next floor. Its current position changes during combat and determines attack range, targeting distance, and synergy. **Start battle** commits the formation. The player can still inspect creatures while the fight resolves automatically.
+An ally's assigned cell (`Home`) controls frontline protection and where the ally returns when the expedition reaches the next floor. Its current position changes during combat and determines attack range and targeting distance. **Start battle** commits the formation. The player can still inspect creatures while the fight resolves automatically.
 
 [ExpeditionController.cs](../../expedition/ExpeditionController.cs) · [ExpeditionRun.cs](../../expedition/ExpeditionRun.cs) · [BoardLayout.cs](../../combat/BoardLayout.cs) · [GameRules.tres](../../balance/GameRules.tres)
 
@@ -41,9 +41,7 @@ Enemies and newly summoned allies enter combat with a random cooldown between 0.
 
 ### Synergy and frontline defense
 
-A living deployed ally gains 25% attack damage while another living ally within 1.5 cells shares its race or class. This includes diagonally adjacent cells. Each creature gains the bonus once. The HUD can display both matching tags or several partners without increasing the multiplier.
-
-For example, a Watcher adjacent to Bastion and Salamander can link to Bastion through Automaton and to Salamander through Arcanist. Watcher still receives a single 25% bonus. If Bastion falls, Watcher keeps the bonus as long as Salamander stays within range. If Salamander also moves out of range and no other ally qualifies, the bonus ends.
+Team composition counts distinct living allied species by race and class anywhere on the board. Bastion and Watcher reach two Automaton species. A second Bastion still counts as one species, and losing the last living Watcher reduces the count to one. Trait bonuses are pending.
 
 A frontline ally receives 15% less damage from normal attacks. An ally assigned to the frontline keeps that protection during movement. A rear-row ally that moves into the frontline during combat still takes normal damage at full strength.
 

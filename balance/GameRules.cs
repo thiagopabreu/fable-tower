@@ -24,8 +24,6 @@ public partial class GameRules : Resource
 	[ExportGroup("Combat")]
 	[Export] public int FinalFloor { get; set; }
 	[Export] public double MovementSpeed { get; set; }
-	[Export] public double SynergyMultiplier { get; set; }
-	[Export] public double SynergyRadius { get; set; }
 	[Export] public double FrontDamageReduction { get; set; }
 
 	[ExportGroup("Board")]

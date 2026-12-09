@@ -227,8 +227,6 @@ public sealed class ExpeditionRun
 		return "All allied cells are occupied.";
 	}
 
-	internal void CountSynergies(IDictionary<string, int> counts) => combat.CountSynergies(army, counts);
-
 	internal (Dictionary<string, int> Races, Dictionary<string, int> Classes) CountComposition()
 	{
 		var speciesSeen = new HashSet<string>(StringComparer.Ordinal);
@@ -255,8 +253,6 @@ public sealed class ExpeditionRun
 		}
 	}
 
-	public bool IsLinked(CreatureState unit) => combat.IsLinked(unit, army);
-	public double AttackPower(CreatureState unit) => combat.AttackPower(unit, army);
 	public bool IsFrontline(CreatureState unit) => combat.IsFrontline(unit, army);
 
 	/// <summary>Acumula o tempo entre quadros e simula passos fixos até decidir o combate.</summary>

@@ -65,21 +65,36 @@ public partial class PrototypeBaseline : Node
 			Run.Mana == 0 &&
 			hud.GetNode<Label>("Base/Controls/Reserve/Mana").Text == "0", "Purchase failed.");
 
-		var center = Army[0];
-		Require(Run.TryPlaceAlly(Army[1], center.Home + Vector2.Right), "Could not place a matching neighbor.");
+		var bastion = Army[0];
+		var partner = Army[1];
+		var counts = hud.GetNode<Label>("TeamComposition/Counts");
+		Require(hud.GetNode<Label>("TeamComposition/Title").Text == "Team composition" &&
+			counts.Text.Contains("Automaton  1/2"), "A copy must count as the same species.");
+
+		partner.Definition = Run.Species.Single(species => species.SpeciesId == "watcher");
+		var distantCell = Run.Layout.AlliedCells.MaxBy(cell => cell.DistanceSquaredTo(bastion.Home));
+		Require(Run.TryPlaceAlly(partner, distantCell), "Could not place the distant partner.");
 		game.Refresh();
-		var list = hud.GetNode("Synergies/List");
-		Require(list.GetChildCount() == 2 && Mathf.IsEqualApprox(
-			Run.AttackPower(center), center.Damage * 1.25f),
-			"Matching neighbors must grant one attack bonus.");
-		var badge = list.GetChild<Control>(0);
-		badge.EmitSignal(Control.SignalName.MouseEntered);
-		var tooltip = hud.GetNode<Control>("SynergyTooltip");
-		Require(tooltip.Visible && tooltip.GetNode<Label>("Margin/Text").Text.Contains("25%") &&
-			tooltip.GetGlobalRect().End.X < hud.GetNode<Control>("Synergies").GlobalPosition.X,
-			"Missing or misplaced synergy details.");
-		badge.EmitSignal(Control.SignalName.MouseExited);
-		Require(!tooltip.Visible, "The synergy details stayed open.");
+		Require(counts.Text.Contains("Automaton  2/2"), "Distinct distant species must count.");
+
+		Require(Run.TryPlaceAlly(partner, bastion.Home + Vector2.Right), "Could not place the adjacent partner.");
+		game.Refresh();
+		Require(counts.Text.Contains("Automaton  2/2"), "Moving the partner must not change composition.");
+
+		var target = Run.Foes[0];
+		target.Position = bastion.Position + Vector2.Up;
+		target.Cooldown = 100;
+		partner.Cooldown = 100;
+		bastion.Cooldown = 0;
+		double healthBefore = target.Health;
+		var combat = new CombatSimulation(Run.Rules, Run.Layout, Run.Rules.MovementSpeed);
+		combat.Tick(1.0 / 60, [bastion, partner], [target], []);
+		Require(Mathf.IsEqualApprox(target.Health, healthBefore - bastion.Damage),
+			"Adjacent allies must not add a proximity attack bonus.");
+
+		partner.Health = 0;
+		((ExpeditionHud)hud).UpdateCombat(null);
+		Require(counts.Text.Contains("Automaton  1/2"), "A defeated species must stop counting.");
 		game.Restart();
 	}
 

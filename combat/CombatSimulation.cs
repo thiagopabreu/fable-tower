@@ -13,48 +13,6 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 	public bool IsFrontline(CreatureState unit, IList<CreatureState> army) =>
 		!unit.IsEnemy && unit.Home.Y == layout.FrontRow && army.Contains(unit);
 
-	/// <summary>Identifica raça e classe compartilhadas com vizinhos vivos. Cada vínculo conta uma vez por criatura.</summary>
-	private (string Race, string Role) MatchingTags(CreatureState unit, IList<CreatureState> army)
-	{
-		if (unit.IsEnemy || !unit.IsAlive || !army.Contains(unit))
-			return default;
-
-		bool race = false, role = false;
-		foreach (var neighbor in army)
-		{
-			if (neighbor == unit || !neighbor.IsAlive || unit.Position.DistanceTo(neighbor.Position) > rules.SynergyRadius)
-				continue;
-			race |= unit.Definition.Race == neighbor.Definition.Race;
-			role |= unit.Definition.ClassName == neighbor.Definition.ClassName;
-		}
-		return (race ? unit.Definition.Race : null,
-			role && (!race || unit.Definition.ClassName != unit.Definition.Race) ? unit.Definition.ClassName : null);
-	}
-
-	/// <summary>Preenche a coleção recebida com o total de aliados beneficiados por cada vínculo.</summary>
-	public void CountSynergies(IList<CreatureState> army, IDictionary<string, int> counts)
-	{
-		counts.Clear();
-		foreach (var unit in army)
-		{
-			var (race, role) = MatchingTags(unit, army);
-			AddTag(counts, race);
-			AddTag(counts, role);
-		}
-	}
-
-	private static void AddTag(IDictionary<string, int> counts, string tag)
-	{
-		if (tag != null)
-			counts[tag] = counts.TryGetValue(tag, out int count) ? count + 1 : 1;
-	}
-
-	public bool IsLinked(CreatureState unit, IList<CreatureState> army) => MatchingTags(unit, army) != default;
-
-	/// <summary>Aplica um único multiplicador ao ataque se a criatura estiver vinculada.</summary>
-	public double AttackPower(CreatureState unit, IList<CreatureState> army) =>
-		unit.Damage * (IsLinked(unit, army) ? rules.SynergyMultiplier : 1);
-
 	/// <summary>Reserva as casas dos dois times antes de processar o movimento e os ataques de cada peça.</summary>
 	public void Tick(double dt, List<CreatureState> army, List<CreatureState> foes, List<AttackTrace> traces)
 	{
@@ -141,7 +99,7 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 		unit.Cooldown = unit.AttackInterval;
 		unit.Hits++;
 		double multiplier = IsFrontline(nearest, allies) ? 1 - rules.FrontDamageReduction : 1;
-		Strike(unit, nearest, AttackPower(unit, allies) * multiplier, traces);
+		Strike(unit, nearest, unit.Damage * multiplier, traces);
 		var ability = unit.Definition;
 		if (ability.BellStrikeInterval > 0 && unit.Hits % ability.BellStrikeInterval == 0)
 			foreach (var target in targets)

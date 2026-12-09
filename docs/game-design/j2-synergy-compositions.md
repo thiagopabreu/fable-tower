@@ -1,6 +1,6 @@
 # J2.2 — Composições candidatas para sinergias
 
-Este inventário usa o [catálogo versionado de aliados](../../balance/AlliedCreatures.tres) e as [regras da expedição](../../balance/GameRules.tres). Os pares compartilham raça ou classe no catálogo atual. O limiar por espécies distintas sem requisito de distância pertence à [proposta J2](synergy-system.md); o protótipo ainda usa proximidade e pode contar cópias. Os cenários abaixo indicam quais formações podem ser montadas, sem prever resultados de combate.
+Este inventário usa o [catálogo versionado de aliados](../../balance/AlliedCreatures.tres) e as [regras da expedição](../../balance/GameRules.tres). Os pares compartilham raça ou classe no catálogo atual. A [regra atual](synergy-system.md) conta espécies distintas sem requisito de distância. Os cenários abaixo indicam quais formações podem ser montadas, sem prever resultados de combate. As comparações com a regra de proximidade se referem à versão histórica da J1.
 
 ## Elenco jogável
 
@@ -31,7 +31,7 @@ Entre as três espécies do baralho inicial não há par de espécies distintas 
 
 ## Recorte proposto para comparação
 
-**PROPOSED.** Usar primeiro o catálogo atual, em um andar previamente escolhido após a descoberta de Watcher. Manter o Bastion inicial nas três formações e alternar apenas a segunda casa. Comparar **Bastion + Watcher** (Automaton, duas espécies; compra de 3), **Bastion + Bastion** (Automaton, uma espécie; compra de 2) e **Bastion + Moon Wolf** (sem característica comum; compra de 2). São duas casas ocupadas em cada caso. Sob o limiar J2, apenas o primeiro caso qualifica Automaton. Em J1, a duplicata adjacente ainda pode ativar o bônus atual.
+**PROPOSED.** Usar primeiro o catálogo atual, em um andar previamente escolhido após a descoberta de Watcher. Manter o Bastion inicial nas três formações e alternar apenas a segunda casa. Comparar **Bastion + Watcher** (Automaton, duas espécies; compra de 3), **Bastion + Bastion** (Automaton, uma espécie; compra de 2) e **Bastion + Moon Wolf** (sem característica comum; compra de 2). São duas casas ocupadas em cada caso. Sob o limiar J2, apenas o primeiro caso qualifica Automaton. Na versão histórica da J1, a duplicata adjacente ativava o bônus de ataque por proximidade.
 
 Fixar versão, seed, andar, inimigos, posições e marcas. Registrar ofertas, custo, mana inicial e restante e as diferenças de atributos entre as espécies. A compra de Watcher custa 1 a mais e as unidades têm atributos e classes diferentes. Por isso, duração e HP restante descrevem a composição inteira, sem isolar o efeito da sinergia. Para comparar a mudança de regra, confrontar a mesma formação e condições entre J1 e uma futura variante J2, seguindo o [protocolo J1](playtest-protocol.md).
 

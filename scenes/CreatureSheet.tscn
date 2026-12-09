@@ -117,6 +117,6 @@ offset_top = 312
 offset_right = 360
 offset_bottom = 370
 mouse_filter = 2
-text = "A nearby ally of the same race or class\nactivates the synergy."
+text = "Race and class count toward team composition."
 theme_override_font_sizes/font_size = 14
 vertical_alignment = 1
