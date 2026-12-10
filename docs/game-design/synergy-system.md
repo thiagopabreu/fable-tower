@@ -38,11 +38,29 @@ A decisão atual do Product Owner substitui a coexistência registrada na [#53](
 | --- | --- | --- |
 | Guardião, classe | Enquanto a sinergia estiver ativa, Guardiões protegem aliados redirecionando para si parte de ataques normais recebidos por aliados próximos. | Definir alcance, quais aliados podem ser protegidos, parcela redirecionada, resolução conjunta com a redução da linha de frente e se a proteção continua após a sinergia desativar. O dano recebido pelo Guardião pode reduzir a vida levada ao próximo andar. |
 | Curandeiro, classe | Curandeiros restauram vida de aliados durante o combate. | Definir gatilho e frequência, escolha do aliado ferido, limite pela vida máxima e comportamento se a sinergia desativar. A vida restaurada permanece relevante entre andares. |
-| Caçador, classe | A cada `X` segundos, o Caçador realiza um ataque básico contra o inimigo com menor vida máxima, com `X%` de dano adicional. O alcance de ataque dobra apenas para esse ataque e retorna ao valor normal em seguida. | Definir se a seleção considera apenas inimigos vivos ao alcance normal ou ampliado, desempate, início e compartilhamento do temporizador, cálculo do dano com outros efeitos e se o ataque extra afeta a cadência básica. |
+| Caçador, classe | **Aprovado (decisões 024 a 036):** regra completa na seção [Caçador (classe): regra aprovada](#caçador-classe-regra-aprovada). | Valores das espécies de teste em validação. Nenhum efeito implementado. |
 | Goblin, raça | Cada Goblin começa o combate com a esquiva disponível enquanto a sinergia estiver ativa. Se não sofrer dano durante `X` segundos, continua com a esquiva disponível, sem acumular cargas. Ao evitar um ataque, perde a esquiva até o cooldown terminar. | Definir como a esquiva interage com dano em área e ataques especiais e se o cooldown continua correndo caso a sinergia deixe de estar ativa. A evasão preserva vida que poderia seguir para o próximo andar. |
 | Orc, raça | Quando um Orc morre durante a rodada, uma fração `X%` de cada um de seus atributos é transferida ao Orc aliado vivo com maiores status. A herança pode permanecer na expedição atual, mas não passa a runs futuras. | Definir o conjunto de atributos transferíveis, como comparar status para identificar o Orc mais forte, como combinar cada atributo incluindo vida atual e máxima, e se heranças recebidas podem ser transmitidas em outra baixa. Sem outro Orc vivo, não há beneficiário. |
 
-**Decisões pendentes.** Para Guardião e Curandeiro, o Game Director selecionou a direção geral, enquanto gatilhos, alvos e valores permanecem em aberto. Para Caçador, estão definidos o alcance dobrado apenas no ataque extra e seu retorno imediato ao valor normal. Para Goblin, estão definidos o estado inicial de esquiva e a recuperação sem acumular cargas após o cooldown. Para Orc, estão definidos a transferência de uma fração de todos os atributos ao Orc vivo com maiores status e o limite à run atual. Os valores `X`, o percentual `X%` e as semânticas operacionais listadas na tabela ainda requerem definição. Nenhum efeito está implementado.
+### Caçador (classe): regra aprovada
+
+**Status:** regra `APPROVED` pelo Game Director em 2026-12-10 (decisões 024 a 036 em [design-decisions.md](design-decisions.md)). Não implementado. Os valores das espécies de teste estão nas fichas de [Arqueiro da Torre](creature-concepts/arqueiro-da-torre.md) e [Rastreador da Torre](creature-concepts/rastreador-da-torre.md).
+
+1. **Limiar.** Duas espécies distintas da classe Caçador vivas no início do combate. Cópias contam uma vez. Não há tiers adicionais por enquanto.
+2. **Temporizador.** Cada Caçador ativo tem temporizador próprio de 6 s, iniciado no começo do combate. O temporizador reinicia quando o disparo é resolvido.
+3. **Disparo.** Ao completar 6 s, o Caçador fica com um disparo pendente, no máximo um. O disparo substitui o próximo ataque básico: resolve-se no primeiro instante em que o Caçador iniciaria um ataque básico e existe alvo elegível. Não adiciona ataque; a cadência do Caçador não muda.
+4. **Sem alvo.** Se não houver alvo elegível, o disparo pendente espera até existir um. Não há acúmulo de disparos.
+5. **Alvo elegível.** Inimigo vivo a até 3,5 células da posição atual do Caçador (alcance básico de 1,5 + 2,0). Pode estar fora do alcance básico. O alvo é o de menor vida máxima; em empate, o de menor vida atual.
+6. **Dano.** 175% do Ataque do Caçador.
+7. **Pré-aviso.** Ao escolher o alvo, aparece uma mira sobre ele que começa grande e encolhe até o tamanho mínimo no instante em que o projétil acerta. Duração de 300 ms. O dano ocorre no impacto. É a única exceção à decisão 021, válida só para este disparo.
+8. **Alvo perdido.** Se o alvo morrer ou sair do alcance antes do impacto, o disparo se dissipa sem dano.
+9. **Mesmo alvo.** Dois Caçadores podem atingir o mesmo alvo.
+10. **Morte do Caçador.** Cancela apenas o disparo pendente dele, sem dano.
+11. **Contagem.** A ativação é fixada no início do combate e só é atualizada no próximo combate (decisão 034, válida para todas as sinergias).
+
+**Pendências:** empate residual (mesma vida máxima e mesma vida atual) sem critério definido; validar em playtest a leitura do alvo por menor vida máxima e o alcance de 3,5, que torna a posição do Caçador pouco relevante para o disparo; confirmar com o Animator a legibilidade da mira de 300 ms.
+
+**Decisões pendentes.** Para Guardião e Curandeiro, o Game Director selecionou a direção geral, enquanto gatilhos, alvos e valores permanecem em aberto. Para Caçador, as regras estão aprovadas na seção [Caçador (classe): regra aprovada](#caçador-classe-regra-aprovada). Para Goblin, estão definidos o estado inicial de esquiva e a recuperação sem acumular cargas após o cooldown. Para Orc, estão definidos a transferência de uma fração de todos os atributos ao Orc vivo com maiores status e o limite à run atual. Os valores `X`, o percentual `X%` e as semânticas operacionais listadas na tabela ainda requerem definição. Nenhum efeito está implementado.
 
 **Riscos para avaliar.** A proteção do Guardião pode acumular com a defesa da linha de frente. A cura pode prolongar combates e aumentar vida persistente. Ataques extras de Caçadores podem concentrar eliminações ou atingir alvos cuja vida máxima seja baixa, mas que não estejam no alcance normal. Evasões Goblin precisam de sinal legível, e o cooldown deve impedir esquiva contínua após ataques sucessivos. Heranças Orc podem criar crescimento em cascata, mudar a vida máxima e atual do herdeiro e tornar vantajoso perder uma unidade.
 
@@ -68,7 +86,7 @@ Facções permanecem adiadas. Aura, campo ou evento são alternativas futuras pa
 
 ## Decisões pendentes do Game Director
 
-1. Quando a contagem de aliados vivos é atualizada e quando um efeito pode começar ou terminar?
+1. ~~Quando a contagem de aliados vivos é atualizada e quando um efeito pode começar ou terminar?~~ Resolvida pela decisão 034: a contagem é fixada no início do combate e atualizada somente no próximo combate.
 2. Cópias recebem os efeitos ativados por outras espécies, embora não aumentem a contagem?
 3. Quais efeitos atingem portadores e quais atingem todo o time?
 4. Qual fórmula separa ataque básico de dano de habilidade, e quais são os valores de Guerreiro?
