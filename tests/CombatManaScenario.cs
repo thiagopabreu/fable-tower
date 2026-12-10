@@ -27,6 +27,8 @@ internal static class CombatManaScenario
 		CheckPerCreatureMaximum(rules, mage, enemies.Species[0]);
 		CheckCancelledAttacks(rules, mage, enemies.Species[0]);
 		CheckFireballProjectile(rules, fixtureAllies, enemies, mage);
+		CheckFireballAcceptance(rules, recruit, mage, enemies.Species[0]);
+		CheckFrameRateIndependence(rules, fixtureAllies, enemies);
 		CheckPhysicalAndMagicDamage(rules, recruit, mage, enemies.Species[0]);
 		CheckSynergiesWithoutInterference(rules, fixtureAllies, enemies, recruit, mage);
 		CheckSynergyCatalog(rules, fixtureAllies, enemies);
@@ -315,15 +317,249 @@ internal static class CombatManaScenario
 		Require(log.Contains("Released") && log == First(), "The projectile events must be deterministic for one seed.");
 	}
 
-	private static string RunMageCombat(GameRules rules, CreatureRoster allies, EnemyRoster enemies)
+	private static string RunMageCombat(GameRules rules, CreatureRoster allies, EnemyRoster enemies, double delta = CombatStep)
 	{
 		var run = new ExpeditionRun(rules, allies, enemies, FixtureSeed);
 		run.Army[1].Mana = run.Army[1].Definition.Ability.MaxMana;
 		var log = new System.Text.StringBuilder();
-		for (int tick = 0; tick < 3600 && !run.AdvanceCombat(CombatStep); tick++)
+		for (int call = 0; call < 200000 && !run.AdvanceCombat(delta); call++)
 			foreach (var e in run.ProjectileEvents)
 				log.Append(FormattableString.Invariant($"{e.Kind}:{e.Id}:{e.SimTime:F6}:{e.Target.Health};"));
 		return log.ToString();
+	}
+
+	/// <summary>Critérios 1 a 16 da ficha do Mago de Fogo, com o relógio contado em ticks desde o início da ação (soltura no 29, impacto no 47, clipe no 54, intervalo de 84).</summary>
+	private static void CheckFireballAcceptance(GameRules rules, CreatureDefinition recruit, CreatureDefinition mage,
+		CreatureDefinition enemy)
+	{
+		const int Release = 29, Impact = 47, ClipEnd = 54, Interval = 84;
+
+		// Criterios 1, 2, 3, 5 e 16: o ciclo completo com um alvo que sempre acerta.
+		var duel = new Duel(rules, Spawn(mage, new Vector2(0, 2)), enemy);
+		var manaAt = new List<int> { 0 };
+		var healthAt = new List<double> { duel.Target.Health };
+		var attackActive = new List<bool> { false };
+		var actions = new List<(int Tick, bool Special)>();
+		TimedAttack last = null;
+		for (int tick = 1; tick <= Interval * 6 + 10; tick++)
+		{
+			duel.Tick(1);
+			manaAt.Add(duel.Actor.Mana);
+			healthAt.Add(duel.Target.Health);
+			attackActive.Add(duel.Actor.Attack != null);
+			if (duel.Actor.Attack != null && duel.Actor.Attack != last)
+				actions.Add((tick, duel.Actor.Attack.IsSpecial));
+			last = duel.Actor.Attack ?? last;
+		}
+		Require(actions.Count >= 6 && actions.Take(6).Select(a => a.Special).SequenceEqual([false, false, false, false, true, false]),
+			"The action sequence must be four basics, the Fire Ball, then a basic again (criterion 1).");
+		for (int index = 1; index < 6; index++)
+			Require(actions[index].Tick - actions[index - 1].Tick == Interval,
+				"Actions must start 1.40 s (84 ticks) apart (criterion 5).");
+		Require(manaAt.Max() == 60 && manaAt[actions[0].Tick] == 0, "The mana must start at 0 and never pass 60 (criterion 2).");
+		for (int index = 0; index < 4; index++)
+		{
+			int start = actions[index].Tick;
+			Require(manaAt[start + 11] == 15 * index && manaAt[start + 12] == 15 * (index + 1) &&
+				manaAt[start + ClipEnd] == 15 * (index + 1), "Each basic must add 15 mana exactly at its 200 ms contact (criterion 2).");
+		}
+		int fire = actions[4].Tick;
+		Require(manaAt[fire + Release - 1] == 60 && manaAt[fire + Release] == 0 && healthAt[fire + Impact - 1] == healthAt[fire - 1] &&
+			healthAt[fire + Impact] < healthAt[fire + Impact - 1],
+			"The mana must reach 0 at the release (tick 29) and the damage must land at the impact (tick 47) (criteria 3 and 5).");
+		Require(attackActive[fire + ClipEnd - 1] && !attackActive[fire + ClipEnd] && actions[5].Tick - fire == Interval,
+			"The Fire Ball clip must end at 900 ms without moving the next action (criterion 5).");
+		Require(Near(healthAt[actions[0].Tick - 1] - healthAt[actions[5].Tick - 1], 40) &&
+			actions[5].Tick - actions[0].Tick == 420,
+			"Without synergy the observed cycle must be 7.00 s and 40 damage (criterion 16).");
+
+		// Criterio 2: um basico cancelado nao altera a mana (alem de CheckCancelledAttacks, no contato exato).
+		duel = new Duel(rules, Spawn(mage, new Vector2(0, 2)), enemy);
+		duel.Actor.Mana = 30;
+		duel.Launch();
+		duel.Tick(11);
+		duel.Target.Health = 0;
+		duel.Tick(5);
+		Require(duel.Actor.Mana == 30, "A basic attack cancelled just before the contact must not change the mana (criterion 2).");
+
+		// Criterio 4: sem devolucao, e sao necessarios quatro novos basicos.
+		duel = new Duel(rules, Spawn(mage, new Vector2(0, 2)), enemy);
+		duel.Actor.Mana = 60;
+		duel.Launch();
+		duel.Tick(Release);
+		duel.Target.Health = 0;
+		duel.Tick(Impact - Release + 5);
+		Require(duel.Actor.Mana == 0 && duel.Combat.ProjectileEvents[^1].Kind == ProjectileEventKind.Dissipated,
+			"The dissipated projectile must leave the mana at 0 (criterion 4).");
+		duel.Target.Health = duel.Target.MaxHealth;
+		var next = new List<bool>();
+		last = duel.Actor.Attack;
+		for (int tick = 0; tick < Interval * 5 + 10; tick++)
+		{
+			duel.Tick(1);
+			if (duel.Actor.Attack != null && duel.Actor.Attack != last)
+				next.Add(duel.Actor.Attack.IsSpecial);
+			last = duel.Actor.Attack ?? last;
+		}
+		Require(next.Take(5).SequenceEqual([false, false, false, false, true]),
+			"Four new basics must be needed before the next Fire Ball (criterion 4).");
+
+		// Criterios 6 e 9: alvo fixado na soltura; a morte antes do impacto dissipa. (CheckCancelledAttacks cobre a troca do mais proximo.)
+		duel = new Duel(rules, Spawn(mage, new Vector2(0, 2)), enemy);
+		var other = duel.AddFoe(Vector2.Right);
+		duel.Actor.Mana = 60;
+		duel.Launch();
+		duel.Tick(Release);
+		var chosen = duel.Combat.ProjectileEvents[^1].Target;
+		Require(chosen == duel.Target, "The release must pick the nearest living enemy.");
+		duel.Target.Position += Vector2.Right * 3;
+		other.Position = duel.Actor.Position + Vector2.Right;
+		duel.Tick(Impact - Release);
+		Require(duel.Combat.ProjectileEvents[^1].Target == chosen && duel.Combat.ProjectileEvents[^1].Kind == ProjectileEventKind.Dissipated &&
+			other.Health == other.MaxHealth, "A change of the nearest enemy after the release must not change the target (criterion 6).");
+
+		// Criterio 7: alcance de 3 celulas medido no impacto, a partir do Mago (inclusive).
+		foreach (var (distance, hit) in new[] { (3f, true), (3.02f, false) })
+		{
+			duel = new Duel(rules, Spawn(mage, new Vector2(0, 2)), enemy);
+			duel.Actor.Mana = 60;
+			duel.Launch();
+			duel.Tick(Release);
+			duel.Target.Position = duel.Actor.Position + Vector2.Right * 5;
+			duel.Tick(Impact - Release - 1);
+			Require(duel.Target.Health == duel.Target.MaxHealth, "The range must not be checked before the impact.");
+			duel.Target.Position = duel.Actor.Position + Vector2.Right * distance;
+			duel.Tick(1);
+			Require((duel.Target.Health < duel.Target.MaxHealth) == hit && duel.Combat.ProjectileEvents[^1].Kind ==
+				(hit ? ProjectileEventKind.Impacted : ProjectileEventKind.Dissipated),
+				$"The range check at the impact failed for a target at {distance} cells (criterion 7).");
+		}
+
+		// Criterios 8 e 12: Mago morto entre 480 e 779 ms; o alcance parte da casa dele.
+		foreach (var (killAfter, distance, hit) in new[] { (0, 3f, true), (Impact - Release - 1, 3f, true), (0, 3.02f, false) })
+		{
+			duel = new Duel(rules, Spawn(mage, new Vector2(0, 2)), enemy);
+			duel.Actor.Mana = 60;
+			duel.Launch();
+			duel.Tick(Release);
+			duel.Tick(killAfter);
+			var cell = duel.Actor.Position;
+			duel.Actor.Health = 0;
+			duel.Target.Position = cell + Vector2.Right * distance;
+			duel.Tick(Impact - Release - killAfter);
+			Require(duel.Actor.Position == cell && (duel.Target.Health < duel.Target.MaxHealth) == hit &&
+				duel.Combat.ProjectileEvents[^1].Kind == (hit ? ProjectileEventKind.Impacted : ProjectileEventKind.Dissipated) &&
+				duel.Combat.Projectiles.Count == 0, "A Mage defeated after the release must resolve from its own cell (criteria 8 and 12).");
+		}
+
+		// Criterio 10: o dano fica fixado no Poder efetivo da soltura, para cima e para baixo.
+		foreach (var (before, after, expected) in new[] { (1.25, 1.0, 20.0), (1.0, 1.25, 16.0) })
+		{
+			duel = new Duel(rules, Spawn(mage, new Vector2(0, 2)), enemy);
+			duel.Actor.PowerMultiplier = before;
+			duel.Actor.Mana = 60;
+			duel.Launch();
+			duel.Tick(Release);
+			duel.Actor.PowerMultiplier = after;
+			duel.Tick(Impact - Release);
+			Require(Near(duel.Target.MaxHealth - duel.Target.Health, expected),
+				"A Power change between the release and the impact must not change the damage (criterion 10).");
+		}
+
+		// Criterio 11: morte antes da soltura (ticks 0 a 28), inclusive no ultimo tick antes dela.
+		foreach (int alive in new[] { 0, 14, Release - 1 })
+		{
+			duel = new Duel(rules, Spawn(mage, new Vector2(0, 2)), enemy);
+			duel.Actor.Mana = 60;
+			duel.Launch();
+			duel.Tick(alive);
+			duel.Actor.Health = 0;
+			duel.Tick(Impact + 10);
+			Require(duel.Combat.ProjectileEvents.Count == 0 && duel.Combat.Projectiles.Count == 0 && duel.Actor.Mana == 60 &&
+				duel.Target.Health == duel.Target.MaxHealth, "A Mage defeated before the release must deal no damage and keep the mana (criterion 11).");
+		}
+
+		// Criterio 13: so o alvo escolhido sofre dano, sem area nem dano ao longo do tempo.
+		duel = new Duel(rules, Spawn(mage, new Vector2(0, 2)), enemy);
+		var beside = duel.AddFoe(Vector2.Up);
+		var behind = duel.AddFoe(Vector2.Right);
+		duel.Actor.Mana = 60;
+		duel.Launch();
+		duel.Tick(Impact);
+		double dealt = duel.Target.MaxHealth - duel.Target.Health;
+		duel.Tick(Interval - Impact - 2);
+		Require(Near(dealt, 16) && Near(duel.Target.MaxHealth - duel.Target.Health, 16) && beside.Health == beside.MaxHealth &&
+			behind.Health == behind.MaxHealth, "The Fire Ball must hit only the selected target, without area or damage over time (criterion 13).");
+
+		// Criterio 14: a mana do Mago e o contador do Recruta sao isolados.
+		var recruitAlone = ActionLog(rules, recruit, null, enemy, recruitCounter: 0, mageMana: 0, Interval * 6)[0];
+		var mageAlone = ActionLog(rules, null, mage, enemy, recruitCounter: 0, mageMana: 0, Interval * 6)[1];
+		var together = ActionLog(rules, recruit, mage, enemy, recruitCounter: 0, mageMana: 60, Interval * 6);
+		Require(together[0].SequenceEqual(recruitAlone), "The Mage mana must not alter the Recruit special cadence (criterion 14).");
+		together = ActionLog(rules, recruit, mage, enemy, recruitCounter: 2, mageMana: 0, Interval * 6);
+		Require(together[1].SequenceEqual(mageAlone), "The Recruit counter must not alter the Mage cadence (criterion 14).");
+
+		// Criterio 15: o marco visual de soltura existe aos 480 ms e a simulacao entrega soltura e impacto a 480 e 780 ms.
+		using var json = System.Text.Json.JsonDocument.Parse(
+			Godot.FileAccess.GetFileAsString("res://art/characters/fire-mage/special-attack/animation.json"));
+		var release = json.RootElement.GetProperty("events").EnumerateArray()
+			.Single(e => e.GetProperty("name").GetString() == "visual_fireball_release");
+		Require(release.GetProperty("time_ms").GetInt32() == 480 && Near(mage.Ability.Contact, 0.48) &&
+			Near(mage.Ability.Contact + mage.Ability.ProjectileFlight, 0.78) && Near(mage.Ability.Duration, 0.9),
+			"The visual release marker and the simulated release and impact times must be 480 ms and 780 ms (criterion 15).");
+
+		// Decisao 022 e sem duplicidade: dissipar no fim do combate nao deixa projetil nem evento orfao.
+		duel = new Duel(rules, Spawn(mage, new Vector2(0, 2)), enemy);
+		duel.Actor.Mana = 60;
+		duel.Launch();
+		duel.Tick(Release + 5);
+		duel.Combat.DissipatePending();
+		int events = duel.Combat.ProjectileEvents.Count;
+		duel.Tick(Impact);
+		Require(events == 2 && duel.Combat.ProjectileEvents.Count == 2 && duel.Target.Health == duel.Target.MaxHealth,
+			"A projectile dissipated at the combat end must not impact or emit a second terminal event.");
+	}
+
+	/// <summary>Registra, por ator, o tick e o tipo de cada ação iniciada. Cria Recruta e Mago no mesmo duelo quando ambos vêm preenchidos.</summary>
+	private static List<(int Tick, bool Special)>[] ActionLog(GameRules rules, CreatureDefinition recruit, CreatureDefinition mage,
+		CreatureDefinition enemy, int recruitCounter, int mageMana, int ticks)
+	{
+		var units = new List<CreatureState>();
+		if (mage != null)
+			units.Add(Spawn(mage, new Vector2(0, 2)));
+		if (recruit != null)
+			units.Add(Spawn(recruit, new Vector2(1, 1)));
+		var duel = new Duel(rules, units[0], enemy);
+		for (int index = 1; index < units.Count; index++)
+			duel.AddAlly(units[index]);
+		foreach (var unit in units)
+		{
+			unit.BasicHitsSinceSpecial = unit.UsesMana ? 0 : recruitCounter;
+			unit.Mana = unit.UsesMana ? mageMana : 0;
+		}
+		var logs = new List<(int, bool)>[2] { [], [] };
+		var last = new TimedAttack[2];
+		for (int tick = 1; tick <= ticks; tick++)
+		{
+			duel.Tick(1);
+			foreach (var unit in units)
+			{
+				int slot = unit.UsesMana ? 1 : 0;
+				if (unit.Attack != null && unit.Attack != last[slot])
+					logs[slot].Add((tick, unit.Attack.IsSpecial));
+				last[slot] = unit.Attack ?? last[slot];
+			}
+		}
+		return logs;
+	}
+
+	/// <summary>Os eventos do projétil dependem apenas dos passos fixos, não do tamanho dos quadros entregues.</summary>
+	private static void CheckFrameRateIndependence(GameRules rules, CreatureRoster allies, EnemyRoster enemies)
+	{
+		string reference = RunMageCombat(rules, allies, enemies);
+		Require(reference.Contains("Released") && reference == RunMageCombat(rules, allies, enemies, 1.0 / 144) &&
+			reference == RunMageCombat(rules, allies, enemies, 1.0 / 30) && reference == RunMageCombat(rules, allies, enemies, 0.0071),
+			"The projectile events must not depend on the frame rate.");
 	}
 
 	/// <summary>Habilidade Física escala com o Ataque e a de Magia com o Poder, sem misturar os atributos.</summary>
@@ -563,6 +799,8 @@ internal static class CombatManaScenario
 			army = [Actor];
 			foes = [Target];
 		}
+
+		public void AddAlly(CreatureState ally) => army.Add(ally);
 
 		public CreatureState AddFoe(Vector2 offsetFromTarget)
 		{
