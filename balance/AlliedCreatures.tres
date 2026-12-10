@@ -2,97 +2,69 @@
 
 [ext_resource type="Script" path="res://balance/CreatureRoster.cs" id="1_roster"]
 [ext_resource type="Script" path="res://balance/CreatureDefinition.cs" id="2_definition"]
+[ext_resource type="Resource" path="res://balance/RecrutaVisuals.tres" id="3_recruit_visuals"]
+[ext_resource type="Script" path="res://balance/TimedAttackDefinition.cs" id="4_timed_attack"]
+[ext_resource type="Resource" path="res://balance/FireMageVisuals.tres" id="5_fire_mage_visuals"]
 
-[sub_resource type="Resource" id="Species_0"]
-resource_name = "Bastion"
+[sub_resource type="Resource" id="TimedAttack_recruit"]
+script = ExtResource("4_timed_attack")
+BasicContact = 0.37
+BasicDuration = 0.7
+SpecialName = "Golpe Certeiro"
+BasicHitsPerSpecial = 2
+SpecialScaling = 0
+SpecialDamage = 0
+SpecialRatio = 1.75
+SpecialContact = 0.455
+SpecialDuration = 0.835
+
+[sub_resource type="Resource" id="Species_recruit"]
 script = ExtResource("2_definition")
-SpeciesId = "bastion"
-AtlasColumn = 0
-DisplayName = "Bastion"
-Race = "Automaton"
-ClassName = "Sentinel"
-BaseHealth = 88
-BaseDamage = 9
-AttackInterval = 1.45
-AttackRange = 0.9
+SpeciesId = "tower_recruit"
+DisplayName = "Recruta da Torre"
+Race = "Human"
+ClassName = "Warrior"
+Level = 1
+BaseHealth = 62
+BaseDamage = 8
+AttackInterval = 1.15
+AttackRange = 1.0
 ManaCost = 2
-CardTint = Color(0.8588235294, 0.6980392157, 0.462745098, 1)
+CardTint = Color(0.7490196078, 0.5019607843, 0.3764705882, 1)
+TimedAttack = SubResource("TimedAttack_recruit")
+Visuals = ExtResource("3_recruit_visuals")
 
-[sub_resource type="Resource" id="Species_1"]
-resource_name = "Salamander"
+[sub_resource type="Resource" id="TimedAttack_fire_mage"]
+script = ExtResource("4_timed_attack")
+BasicContact = 0.2
+BasicDuration = 0.52
+SpecialName = "Bola de Fogo"
+SpecialScaling = 1
+SpecialDamage = 0
+SpecialRatio = 2.0
+SpecialContact = 0.48
+SpecialDuration = 0.9
+SpecialProjectileFlight = 0.3
+
+[sub_resource type="Resource" id="Species_fire_mage"]
 script = ExtResource("2_definition")
-SpeciesId = "salamander"
-AtlasColumn = 1
-DisplayName = "Salamander"
-Race = "Elemental"
-ClassName = "Arcanist"
-BaseHealth = 48
-BaseDamage = 11
-AttackInterval = 1.25
-AttackRange = 2.1
+SpeciesId = "fire_mage"
+DisplayName = "Mago de Fogo"
+Race = "Human"
+ClassName = "Mage"
+Level = 1
+BaseHealth = 40
+BaseDamage = 6
+BasePower = 8
+MaxMana = 60
+ManaPerHit = 15
+AttackInterval = 1.4
+AttackRange = 2.0
 ManaCost = 2
-CardTint = Color(0.9411764706, 0.5764705882, 0.4039215686, 1)
-
-[sub_resource type="Resource" id="Species_2"]
-resource_name = "Moon Wolf"
-script = ExtResource("2_definition")
-SpeciesId = "moon_wolf"
-AtlasColumn = 2
-DisplayName = "Moon Wolf"
-Race = "Bestial"
-ClassName = "Duelist"
-BaseHealth = 54
-BaseDamage = 7
-AttackInterval = 0.82
-AttackRange = 0.85
-ManaCost = 2
-CardTint = Color(0.6156862745, 0.7333333333, 0.8588235294, 1)
-
-[sub_resource type="Resource" id="Species_3"]
-resource_name = "Oracle"
-script = ExtResource("2_definition")
-SpeciesId = "oracle"
-AtlasColumn = 3
-DisplayName = "Oracle"
-Race = "Elemental"
-ClassName = "Arcanist"
-BaseHealth = 56
-BaseDamage = 14
-AttackInterval = 1.55
-AttackRange = 2.6
-ManaCost = 3
-CardTint = Color(0.5019607843, 0.8549019608, 0.8, 1)
-
-[sub_resource type="Resource" id="Species_4"]
-resource_name = "Watcher"
-script = ExtResource("2_definition")
-SpeciesId = "watcher"
-AtlasColumn = 4
-DisplayName = "Watcher"
-Race = "Automaton"
-ClassName = "Arcanist"
-BaseHealth = 94
-BaseDamage = 12
-AttackInterval = 1.35
-AttackRange = 1
-ManaCost = 3
-CardTint = Color(0.6941176471, 0.6352941176, 0.9215686275, 1)
-
-[sub_resource type="Resource" id="Species_5"]
-resource_name = "Fenrir"
-script = ExtResource("2_definition")
-SpeciesId = "fenrir"
-AtlasColumn = 5
-DisplayName = "Fenrir"
-Race = "Bestial"
-ClassName = "Duelist"
-BaseHealth = 67
-BaseDamage = 10
-AttackInterval = 0.78
-AttackRange = 0.95
-ManaCost = 3
-CardTint = Color(0.7843137255, 0.8470588235, 0.6, 1)
+CardTint = Color(0.9411764706, 0.4509803922, 0.2352941176, 1)
+TimedAttack = SubResource("TimedAttack_fire_mage")
+Visuals = ExtResource("5_fire_mage_visuals")
 
 [resource]
 script = ExtResource("1_roster")
-Species = Array[ExtResource("2_definition")]([SubResource("Species_0"), SubResource("Species_1"), SubResource("Species_2"), SubResource("Species_3"), SubResource("Species_4"), SubResource("Species_5")])
+Species = Array[ExtResource("2_definition")]([SubResource("Species_recruit"), SubResource("Species_fire_mage")])

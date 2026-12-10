@@ -15,7 +15,6 @@ public partial class ExpeditionHud : Control
     private Button start, reroll, previous, next;
     private int page;
     private const int PageSize = 5;
-    private const int CompositionThreshold = 2;
     private int displayedLivingAllies;
     private ExpeditionRun run;
     private Arena board;
@@ -123,11 +122,20 @@ public partial class ExpeditionHud : Control
         displayedLivingAllies = livingAllies;
         var (races, classes) = run.CountComposition();
         var rows = races.OrderBy(pair => pair.Key, StringComparer.Ordinal)
-            .Select(pair => $"Race: {pair.Key}  {pair.Value}/{CompositionThreshold}")
+            .Select(pair => CompositionLine("Race", pair, pair.Key == CombatSynergies.Human, run.Synergies.HumanActive))
             .Concat(classes.OrderBy(pair => pair.Key, StringComparer.Ordinal)
-                .Select(pair => $"Class: {pair.Key}  {pair.Value}/{CompositionThreshold}"));
+                .Select(pair => CompositionLine("Class", pair, pair.Key is CombatSynergies.Warrior or CombatSynergies.Mage,
+                    pair.Key == CombatSynergies.Warrior ? run.Synergies.WarriorActive : run.Synergies.MageActive)));
         compositionCounts.Text = races.Count + classes.Count == 0
             ? "No composition traits present."
             : string.Join("\n", rows);
+    }
+
+    private static string CompositionLine(string category, KeyValuePair<string, int> trait, bool hasEffect, bool active)
+    {
+        string row = $"{category}: {trait.Key}  {trait.Value}/{CombatSynergies.Threshold}";
+        if (!hasEffect)
+            return row;
+        return active ? $"{row} (active)" : trait.Value >= CombatSynergies.Threshold ? $"{row} (ready)" : row;
     }
 }

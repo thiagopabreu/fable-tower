@@ -67,6 +67,7 @@ public partial class ExpeditionController : Control
 	{
 		if (Phase != ExpeditionPhase.Preparation) return;
 		Inspected = null;
+		Run.BeginCombat();
 		Phase = ExpeditionPhase.Combat;
 		note = "Combat is automatic. Click a creature to inspect it.";
 		Refresh();
@@ -102,6 +103,7 @@ public partial class ExpeditionController : Control
 		bool finished = Run.AdvanceCombat(delta);
 		Hud.UpdateCombat(Inspected);
 		if (!finished) return;
+		Board.EndBattle();
 		if (Run.CombatStalemate)
 		{
 			Board.Interaction.ClearDrag();

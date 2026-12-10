@@ -15,3 +15,6 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 & $godot --headless --path $projectRoot 'res://tests/J2SynergyScenario.tscn'
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+& $godot --headless --path $projectRoot 'res://tests/FireballVfxScenario.tscn'
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://ba1wsmi24r6j6"]
 
-[ext_resource type="Texture2D" uid="uid://b2n77y4ydunqf" path="res://art/creatures.png" id="1_1acig"]
+[ext_resource type="Texture2D" uid="uid://b2n77y4ydunqf" path="res://art/prototype/creature-atlas.png" id="1_1acig"]
 [ext_resource type="Script" uid="uid://c4auuooffqn7u" path="res://scenes/CardEtching.cs" id="art"]
 [ext_resource type="Shader" uid="uid://bm2q8plf37rpa" path="res://scenes/CardGlow.gdshader" id="brilho"]
 [ext_resource type="Script" uid="uid://b6j0l3dxxjnnq" path="res://scenes/SummonCard.cs" id="card"]
@@ -117,7 +117,7 @@ script = ExtResource("card")
 layout_mode = 0
 offset_right = 159.0
 offset_bottom = 202.0
-tooltip_text = "Inspect Bastion"
+tooltip_text = "Inspect creature"
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
 theme_override_colors/font_pressed_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
@@ -177,7 +177,7 @@ offset_bottom = 132.0
 theme_override_colors/font_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
 theme_override_fonts/font = SubResource("SystemFont_jwdg6")
 theme_override_font_sizes/font_size = 18
-text = "Bastion"
+text = "Creature"
 vertical_alignment = 1
 
 [node name="Trait" type="Label" parent="." unique_id=1615378822]

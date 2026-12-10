@@ -5,4 +5,7 @@
     <RootNamespace>FableTower</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="art-dev/**" />
+  </ItemGroup>
 </Project>

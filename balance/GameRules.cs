@@ -11,7 +11,7 @@ public partial class GameRules : Resource
 	[Export] public int RerollCost { get; set; }
 
 	[ExportGroup("Summoning")]
-	[Export] public string StartingAllyId { get; set; } = string.Empty;
+	[Export] public string[] StartingAllyIds { get; set; } = [];
 	[Export] public string[] StartingDeck { get; set; } = [];
 	[Export] public int HandLimit { get; set; }
 	[Export] public double MarkChance { get; set; }

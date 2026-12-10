@@ -1,0 +1,21 @@
+{
+  "name": "run",
+  "frame_size": [64, 64],
+  "pivot": [32, 62],
+  "loop": true,
+  "frame_files": [
+    "frames/00.png", "frames/01.png", "frames/02.png", "frames/03.png",
+    "frames/04.png", "frames/05.png", "frames/06.png", "frames/07.png"
+  ],
+  "durations_ms": [70, 60, 60, 50, 70, 60, 60, 50],
+  "duration_ms": 480,
+  "sheet": {"file": "sheet.png", "columns": 4, "rows": 2, "margin": 0, "spacing": 0, "order": "row_major"},
+  "events": [
+    {"name": "right_foot_contact", "frame_index": 0, "time_ms": 0},
+    {"name": "left_foot_contact", "frame_index": 4, "time_ms": 240}
+  ],
+  "root_motion": false,
+  "movement": "in_place; apply horizontal displacement to the actor in game",
+  "texture_filter": "nearest",
+  "mipmaps": false
+}
