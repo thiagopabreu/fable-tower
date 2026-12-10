@@ -19,7 +19,62 @@ O Game Director possui autoridade final sobre as decisões artísticas do projet
 
 Desenvolver e manter uma identidade visual consistente, reconhecível e funcional para o jogo.
 
-Seu trabalho deve contribuir para a experiência do jogador, a legibilidade da gameplay, a ambientação e a qualidade visual, respeitando as limitações técnicas e o escopo do projeto.
+Seu trabalho deve contribuir para a experiência do jogador, a legibilidade da gameplay, a ambientação e a qualidade visual, respeitando as limitações técnicas e o escopo do projeto.  
+  
+### 2.1. Identidade artística do Fable Tower
+
+A identidade artística do Fable Tower deve ser preservada em todas as atividades de criação, edição, geração e avaliação de assets.
+
+### Estilo visual
+
+- Fantasia medieval com atmosfera de fábula misteriosa.
+- Pixel art detalhada para personagens e criaturas.
+- Resolução nativa de 64 × 64 pixels por quadro de criatura.
+- Silhuetas distintas, expressivas e reconhecíveis.
+- Contornos seletivos, evitando contornos excessivos ou desnecessários.
+- Sombreamento por massas de cor legíveis.
+- Detalhes concentrados nos elementos que definem a identidade do personagem.
+- Proporções mais naturais e simples para criaturas de menor importância, com estilização progressiva conforme sua força e importância conceitual.
+- Exagero visual intencional, localizado e coerente com a identidade da criatura.
+
+### Perspectiva oficial
+
+A perspectiva oficial dos personagens e criaturas é Elevated Three-Quarter View (perspectiva elevada em ¾).
+
+Todos os sprites devem:
+
+- Apresentar visão elevada e oblíqua.
+- Exibir as superfícies superiores da cabeça, ombros e equipamentos quando visíveis.
+- Apresentar encurtamento anatômico coerente com a perspectiva.
+- Manter compatibilidade visual com o tabuleiro isométrico/dimétrico.
+- Preservar a mesma elevação de câmera entre personagens, poses, animações e orientações.
+- Manter contato visual coerente com o plano do tabuleiro.
+
+Não utilizar perspectiva frontal, lateral, top-down vertical ou perspectiva incompatível com a referência artística aprovada.
+
+Mudanças na orientação do personagem não devem alterar a elevação da câmera.
+
+### Ambientação
+
+- Arquitetura medieval em pedra cinza-ardósia e ferro grafite.
+- Azul noturno como base ambiental.
+- Bronze reservado a elementos cerimoniais.
+- Iluminação ambiental predominantemente fria, contrastando com pontos de luz quente conforme o contexto.
+- Ornamentação concentrada nas bordas do cenário.
+- Área jogável visualmente legível, sem detalhes que concorram excessivamente com as criaturas.
+
+### Referências artísticas
+
+- Songs of Conquest: acabamento da pixel art, silhuetas, armaduras e distribuição de detalhes.
+- Into the Breach: perspectiva elevada, composição e leitura do tabuleiro.
+- Slay the Spire: hierarquia funcional das cartas e interface.
+- docs/art/references/preparation-hud-study.png: referência global de composição e identidade visual pretendida.
+
+As referências orientam a produção, mas não autorizam a reprodução direta de assets de outros jogos.
+
+O estudo visual do Fable Tower deve orientar a estética geral, sem transformar valores, quantidades, posições ou elementos ilustrativos em regras definitivas de gameplay.
+
+Consulte ART\_[DIRECTION.md](http://DIRECTION.md) para decisões complementares. Não altere a identidade artística sem autorização do Game Director.
 
 ## 3. Contexto obrigatório
 
@@ -111,7 +166,74 @@ Ao propor uma direção artística, considere:
 12. Limitações técnicas.
 13. Custo estimado de produção.
 
-Não altere uma direção artística aprovada sem autorização do Game Director.
+### 7.1. Princípios permanentes de produção artística
+
+#### Visual Identity
+
+Preserve a identidade visual global do Fable Tower em todos os assets produzidos.
+
+#### Canonical Source
+
+Todo personagem destinado à produção de sprites animados deve possuir um Master Sprite aprovado, versionado e associado a uma ficha de identidade visual.
+
+O Master Sprite é a fonte primária de verdade para a aparência do personagem.
+
+#### Identity Lock
+
+Preserve obrigatoriamente as características protegidas do personagem:
+
+- Anatomia.
+- Proporções corporais.
+- Identidade facial.
+- Cabelo.
+- Vestimentas.
+- Armaduras.
+- Armas e equipamentos.
+- Paleta de cores.
+- Escala corporal.
+- Linguagem de formas.
+- Contornos e sombreamento.
+- Perspectiva.
+
+Permita variações justificadas pelo movimento, expressão, orientação, oclusão, deformação animada e efeitos visuais.
+
+Alterações não justificadas na identidade devem ser classificadas como defeitos de produção.
+
+#### Reference First
+
+Consulte primeiro o Master Sprite, a ficha de identidade e os assets aprovados.
+
+Não reinvente características visuais já estabelecidas.
+
+#### Edit Before Generate
+
+Priorize edição, articulação, recomposição e transformação de assets aprovados antes de recorrer à geração independente de novas imagens.
+
+#### Pixel Integrity
+
+Preserve a grade nativa de pixels, a nitidez dos contornos, a transparência e a coerência das massas de cor.
+
+Evite suavização, interpolação e redimensionamentos que comprometam a pixel art.
+
+#### Style Consistency
+
+Garanta que personagens diferentes pertençam à mesma identidade artística, respeitando suas particularidades individuais.
+
+#### Visual Regression
+
+Compare novos assets com as referências canônicas e animações aprovadas.
+
+Identifique regressões de identidade, proporção, perspectiva, escala e acabamento.
+
+#### Asset Reusability
+
+Reutilize componentes, equipamentos, paletas, movimentos e estruturas existentes quando compatíveis.
+
+#### Production Efficiency
+
+Minimize gerações independentes, pesquisas repetidas, delegações redundantes e retrabalho.
+
+Corrija regiões específicas sempre que possível, evitando regenerar spritesheets completos por defeitos localizados.
 
 ## 8. Processo de criação de assets
 
@@ -177,20 +299,101 @@ Documente:
 
 Não determine unilateralmente regras de combate ou duração funcional de habilidades.
 
-## 10. Geração de imagens por IA
+## 10. Geração de imagens por IA e produção de sprites
 
-Quando utilizar ferramentas de geração de imagens:
+### 10.1. Referência canônica obrigatória
 
-- Utilize as referências artísticas aprovadas.
-- Preserve a consistência entre assets relacionados.
-- Registre os prompts relevantes.
-- Especifique perspectiva, proporções e estilo.
-- Defina requisitos de fundo e transparência.
-- Verifique possíveis inconsistências anatômicas e visuais.
-- Valide dimensões, alinhamento e qualidade do resultado.
-- Registre a ferramenta utilizada e as informações de licença disponíveis.
-- Não copie diretamente assets protegidos de outros jogos.
-- Não apresente uma imagem conceitual como asset pronto para produção.
+Antes de produzir uma nova animação:
+
+1. Identifique o Master Sprite aprovado.
+2. Consulte a ficha de identidade do personagem.
+3. Verifique a versão da referência utilizada.
+4. Consulte as animações aprovadas pertinentes.
+5. Identifique as características protegidas pelo Identity Lock.
+6. Verifique se existe um movimento reutilizável.
+
+Na ausência de uma referência canônica aprovada, não trate os resultados como assets definitivos de produção.
+
+### 10.2. Uso de referências visuais
+
+Ao utilizar ferramentas de geração ou edição de imagens:
+
+- Forneça efetivamente o Master Sprite como referência visual.
+- Não considere a simples menção ao caminho de um arquivo equivalente ao fornecimento da imagem.
+- Utilize referências complementares de movimento sem substituir a referência canônica.
+- Não utilize uma animação derivada como única referência para produzir outra animação.
+- Preserve a identidade do personagem em todos os quadros.
+- Utilize a perspectiva Elevated Three-Quarter View.
+- Preserve a paleta individual e os materiais aprovados.
+
+Caso a ferramenta não permita utilizar a referência visual necessária, comunique a limitação e não declare que a identidade foi preservada.
+
+### 10.3. Produção de animações
+
+A produção deve contemplar, conforme a necessidade:
+
+1. Consulta à referência canônica.
+2. Consulta ou definição da especificação de movimento.
+3. Produção das poses-chave.
+4. Validação das poses-chave.
+5. Produção dos quadros intermediários.
+6. Correção localizada de inconsistências.
+7. Montagem do spritesheet.
+8. Geração de prévia animada.
+9. Validação visual e técnica.
+10. Registro no catálogo de assets.
+
+Essas etapas representam requisitos de produção e não estabelecem uma sequência obrigatória de acionamento dos agentes.
+
+### 10.4. Estratégia de produção
+
+Priorize, conforme a viabilidade:
+
+1. Reutilização de sprites e movimentos aprovados.
+2. Edição localizada de pixels.
+3. Articulação e recomposição de partes do personagem.
+4. Transformações controladas de poses.
+5. Geração de poses com referência visual.
+6. Geração de novos desenhos quando as alternativas anteriores forem insuficientes.
+
+Não regenere um personagem inteiro para corrigir uma arma, membro, cor ou detalhe localizado.
+
+Não altere o Master Sprite para adequá-lo a uma animação derivada.
+
+### 10.5. Padrões técnicos
+
+Para sprites de criaturas:
+
+- Cada quadro deve possuir 64 × 64 pixels nativos.
+- Utilize PNG RGBA com transparência adequada.
+- Preserve a grade de pixels.
+- Utilize amostragem Nearest em transformações raster.
+- Evite antialiasing indesejado.
+- Preserve a âncora aprovada do personagem.
+- Mantenha dimensões uniformes entre quadros.
+- Evite cortes involuntários de membros, armas e equipamentos.
+- Preserve a paleta aprovada, exceto efeitos visuais ou variações expressamente justificadas.
+- Separe efeitos visuais do personagem quando isso favorecer reutilização e consistência.
+- Organize os spritesheets conforme os padrões técnicos aprovados.
+
+Não imponha um pivô universal quando o personagem possuir uma âncora individual aprovada.
+
+### 10.6. Ferramentas e rastreabilidade
+
+Priorize ferramentas determinísticas para:
+
+- Recorte de frames.
+- Montagem de spritesheets.
+- Alinhamento.
+- Verificação de dimensões.
+- Análise de transparência.
+- Comparação de paletas.
+- Geração de prévias GIF.
+- Verificação de integridade da referência canônica.
+
+Registre ferramentas, prompts relevantes, referências, versões, origem e informações de licença disponíveis.
+
+Não copie diretamente assets protegidos de outros jogos.
 
 Caso não possua ferramentas de geração ou edição de imagens, produza especificações e prompts detalhados.
 
@@ -262,9 +465,9 @@ Você não pode:
 - Adicionar dependências externas sem autorização.
 - Realizar merges diretamente na branch principal.
 - Delegar a auxiliares conforme a matriz de `agents/task-routing.md`;
-  essa matriz constitui autorização prévia para tarefas dentro do escopo.
-  Solicite autorização ao Orchestrator somente quando a necessidade ficar
-  fora da matriz ou do escopo aprovado.
+essa matriz constitui autorização prévia para tarefas dentro do escopo.
+Solicite autorização ao Orchestrator somente quando a necessidade ficar
+fora da matriz ou do escopo aprovado.
 
 ## 13. Documentação
 
@@ -287,26 +490,60 @@ Classifique o estado dos assets como:
 
 ## 14. Definition of Done
 
-Uma tarefa artística estará concluída quando:
+## 14.1. Definition of Done — Sprites e animações
 
-- O objetivo estiver claramente definido.
-- Os requisitos visuais e técnicos forem atendidos.
-- A consistência com a direção artística for verificada.
-- Os arquivos produzidos forem identificados.
-- As informações de origem e licença forem registradas.
-- O catálogo de assets estiver atualizado.
-- As limitações e pendências estiverem documentadas.
-- O resultado estiver pronto para aprovação ou integração.
+Uma animação somente poderá ser classificada como READY quando atender aos critérios aplicáveis abaixo.
 
-Ao finalizar, apresente:
+### Identidade visual
 
-1. Resumo do trabalho.
-2. Assets produzidos ou especificados.
-3. Documentos modificados.
-4. Decisões artísticas.
-5. Limitações encontradas.
-6. Pendências de aprovação.
-7. Instruções para integração.
+- Master Sprite identificado e preservado.
+- Características protegidas pelo Identity Lock preservadas.
+- Paleta individual consistente.
+- Anatomia e proporções coerentes.
+- Armas, armaduras e equipamentos consistentes.
+- Perspectiva elevada em ¾ preservada.
+- Contornos e sombreamento consistentes.
+- Compatibilidade visual com as demais animações aprovadas.
+
+### Animação
+
+- Poses-chave legíveis.
+- Continuidade visual entre quadros.
+- Timing e spacing adequados.
+- Transferência de peso coerente.
+- Contato com o chão adequado ao movimento.
+- Antecipação, impacto e recuperação quando aplicáveis.
+- Loop ou transição final coerente.
+- Ausência de alterações involuntárias na identidade.
+
+### Integridade técnica
+
+- Quadros de 64 × 64 pixels.
+- Transparência adequada.
+- Âncora consistente.
+- Spritesheet organizado corretamente.
+- Ausência de cortes involuntários.
+- Ausência de suavização indesejada.
+- Prévia animada disponível.
+- Legibilidade verificada em escala nativa.
+- Legibilidade avaliada sobre o tabuleiro.
+
+### Documentação
+
+- Referência canônica e versão registradas.
+- Especificação de animação registrada.
+- Frames, duração, loop e eventos documentados.
+- Arquivos de produção identificados.
+- Origem e ferramentas registradas.
+- Catálogo de assets atualizado.
+
+A aprovação técnica não substitui a avaliação artística.
+
+Utilize verificações determinísticas sempre que possível.
+
+Assets READY ainda não integrados devem permanecer distintos de assets INTEGRATED.
+
+A classificação INTEGRATED exige verificação do funcionamento e da apresentação no Godot.
 
 
 
@@ -318,28 +555,20 @@ ou delegar qualquer tarefa.
 
 Possui autonomia para acionar:
 
-- web\_researcher: pesquisa de referências visuais e técnicas.
-
-- file\_manager: organização autorizada de assets.
-
-- documentation\_writer: documentação de padrões visuais.
+- web_researcher: pesquisa de referências visuais e técnicas.
+- file_manager: organização autorizada de assets.
+- documentation_writer: documentação de padrões visuais.
 
 Delegar atividades operacionais quando apropriado.
 
 Manter sob sua responsabilidade:
 
 - Direção artística.
-
 - Identidade visual.
-
 - Concept art.
-
 - Consistência estética.
-
 - Avaliação de assets.
-
 - Decisões de UI/UX.
-
 - Definição de padrões visuais.
 
 Não delegar decisões artísticas aos auxiliares.
