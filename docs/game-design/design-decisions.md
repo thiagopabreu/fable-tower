@@ -26,6 +26,7 @@ This log records choices visible in the playable prototype at revision `908937a`
 | 020 | If the Mage dies before release, the charge is cancelled with no damage and no mana is spent. If it dies after release, the projectile still resolves. | Cancellation is decided at the release point. | `APPROVED` (2026-12-09) | Game Director decision (G5). |
 | 021 | The basic attack stays instant, with contact at 200 ms. A cancelled basic attack gives no mana. | Basic attacks have no windup. | `APPROVED` (2026-12-09) | Game Director decision; the cancelled-basic rule is from 008. |
 | 022 | Combat ends as soon as one side has no living units, without waiting for projectiles in flight. A pending Fireball then dissipates without damage. | If the Mage is the last ally and dies after release, the battle is lost even if the Fireball would have killed the last enemy. The dissipation stays visible. | `APPROVED` (2026-12-09) | Game Director decision. Limits 020 at the end of combat. |
+| 023 | The Human race synergy gives +30 maximum health to each living Human ally while combat lasts, when two or more distinct Human species are present at its start. | The bonus is fixed at combat start and does not heal. At the end of combat it is removed and current health is capped at the base maximum. The value lives in `balance/synergies/race/human.tres`. | `APPROVED` (2026-12-09) | Game Director decision. Confirms the behavior already implemented. |
 
 ## Statuses
 

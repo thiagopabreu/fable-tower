@@ -1,6 +1,6 @@
 # Sistema de sinergias — proposta geral
 
-**Status:** a contagem por espécies distintas está implementada na expedição. O primeiro efeito para o elenco jogável aguarda aprovação.
+**Status:** a contagem por espécies distintas está implementada na expedição. Os efeitos de Humano (decisão 023), Guerreiro e Mago (decisão 010) estão aprovados e implementados, com valores em `balance/synergies/`.
 
 ## Conceitos da J2
 
@@ -28,7 +28,7 @@ A decisão atual do Product Owner substitui a coexistência registrada na [#53](
 | Característica | Direção proposta | Questões antes da implementação |
 | --- | --- | --- |
 | Guerreiro, classe | **+ataque básico e +dano de habilidade somente para Guerreiros.** | Definir valores, ordem de cálculo e se habilidades que escalam com ataque recebem os dois bônus. É necessário evitar aumento duplo acidental: uma fórmula que primeiro aumenta o ataque e depois multiplica o dano derivado dele pode intensificar a habilidade duas vezes. Usar dano de habilidade independente, ou uma regra explícita de cálculo, são alternativas para teste. |
-| Humano, raça | **+HP real do personagem**, com **+30 HP** como exemplo inicial, em vez de escudo temporário. | Definir aumento de vida máxima e atual, aplicação quando a sinergia aparece, perda quando deixa de estar ativa e persistência da vida restante entre andares. Evitar cura repetida por alternância da condição. Testar com a marca Vital e a defesa de linha de frente. |
+| Humano, raça | **Aprovado (decisão 023):** **+30 de vida máxima** para cada aliado Humano vivo quando o combate começa com duas ou mais espécies Humanas distintas. Não há escudo temporário. | Regra implementada: o bônus é fixado no início do combate e dura até o resultado. Ele aumenta só a vida máxima, sem curar. No fim do combate, o bônus é removido e a vida atual é limitada à vida máxima base, por isso não há cura repetida por alternância. O valor está em [`balance/synergies/race/human.tres`](../../balance/synergies/race/human.tres). Pendente: testar a interação com a marca Vital e a defesa da linha de frente. |
 
 ## Próximas sinergias em concepção
 
@@ -72,6 +72,6 @@ Facções permanecem adiadas. Aura, campo ou evento são alternativas futuras pa
 2. Cópias recebem os efeitos ativados por outras espécies, embora não aumentem a contagem?
 3. Quais efeitos atingem portadores e quais atingem todo o time?
 4. Qual fórmula separa ataque básico de dano de habilidade, e quais são os valores de Guerreiro?
-5. Como o HP real de Humano altera vida máxima, vida atual e vida persistente entre andares? O exemplo de +30 é adequado?
+5. ~~Como o HP real de Humano altera vida máxima, vida atual e vida persistente entre andares? O exemplo de +30 é adequado?~~ Resolvida pela decisão 023: +30 de vida máxima durante o combate, sem cura, com a vida atual limitada à base ao término.
 6. O elenco e as oito casas justificam patamares além de duas espécies?
 7. Quando houver facções, sua identidade será aura, campo, evento ou outra abordagem, e quais limites impedem propagação repetida?

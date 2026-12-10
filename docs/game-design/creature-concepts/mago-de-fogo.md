@@ -45,7 +45,7 @@ Todos os números são **hipóteses a simular**, salvo onde indicado como decis�
 | Impacto | 780 ms, dentro do clipe de 900 ms | Decisão de 2026-12-09 |
 | Contato do ataque básico | 200 ms | Decisão de 2026-12-09 |
 | Sinergia Mago | +25% de Poder aos Magos aliados com 2 ou mais espécies Mago vivas (Bola 20) | Decisão 010; inativa com uma só espécie |
-| Sinergia Humano | +30 de vida máxima (exemplo) | **Proposta pendente**; não aprovada |
+| Sinergia Humano | +30 de vida máxima durante o combate, sem cura | Decisão 023; aprovada |
 
 ## Mana e cadência
 
@@ -121,4 +121,3 @@ Estes critérios são para teste pelo developer em build fixa.
 1. Critério de empate quando dois inimigos estão à mesma distância mínima.
 2. Nome do recurso na interface ("Foco" foi sugerido) e sua leitura visual na carta e no tabuleiro.
 3. Validação dos tempos de voo e impacto pelo Animator e pelo VFX externo.
-4. Sinergia Humano (+30 de vida máxima): permanece pendente de aprovação.
