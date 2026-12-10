@@ -52,3 +52,5 @@ jobs:
         run: godot --headless --path . res://tests/J2SynergyScenario.tscn
       - name: Run Fire Ball VFX scenario
         run: godot --headless --path . res://tests/FireballVfxScenario.tscn
+      - name: Run cinematic FX scenario
+        run: godot --headless --path . res://tests/FxScenario.tscn

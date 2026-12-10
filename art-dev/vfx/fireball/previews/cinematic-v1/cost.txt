@@ -1,0 +1,4 @@
+Frame cost of the fireball window (clip start to ~1100 ms), fixed 60 fps stepping, renderer: gl_compatibility
+adapter: NVIDIA GeForce RTX 3060 Ti
+with cinematic FX   : frames=65 avg=4.87 ms p95=8.14 ms max=15.63 ms | draw calls avg=392 max=398
+FX layer hidden     : frames=65 avg=3.57 ms p95=3.83 ms max=4.09 ms | draw calls avg=389 max=393
