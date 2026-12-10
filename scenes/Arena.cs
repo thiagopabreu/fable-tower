@@ -16,9 +16,10 @@ public partial class Arena : Node2D
     private readonly List<Rect2> usedBars = new();
     private readonly Dictionary<int, AtlasTexture> portraits = new();
     private readonly Dictionary<CreatureState, CreatureAnimationPlayback> animations = new();
+    private readonly Dictionary<CreatureState, double> flashSeen = [];
     private FireballVfx fireball;
-    private Node2D additiveLayer, barsLayer;
-    private Vector2 groundOrigin, origin;
+    private Node2D additiveLayer, fxLayer, barsLayer;
+    private Vector2 groundOrigin, origin, basePosition;
     private ExpeditionRun animatedRun;
     private int animatedFloor;
     private double battleEndedAt = double.PositiveInfinity;
@@ -43,7 +44,10 @@ public partial class Arena : Node2D
                 throw new InvalidOperationException($"Atlas column is out of range for '{definition.SpeciesId}'.");
         }
         if (fireball == null && run.Species.Any(FireballVfx.Casts))
+        {
             fireball = FireballVfx.Load(PiecePosition);
+            fireball.AttachFx(FireballFx.Load(fxLayer, prewarm: true));
+        }
         foreach (var definition in run.Species)
             if (FireballVfx.Casts(definition))
                 fireball.Validate(definition);
@@ -75,13 +79,20 @@ public partial class Arena : Node2D
         TextureFilter = TextureFilterEnum.Nearest;
         StartingCell.GetNode<Sprite2D>("Preview").Hide();
         groundOrigin = Ground.Position;
+        basePosition = Position;
+        // Somente a Arena (criaturas, bit 8) e o chao (bit 4) recebem a luz do fireball; HUD, barras e camadas aditivas/FX ficam de fora.
+        LightMask = FxLightPulse.CreatureMask;
+        Ground.LightMask = FxLightPulse.FloorMask;
         origin = groundOrigin + Ground.MapToLocal(Vector2I.Zero);
         foreach (var c in Ground.GetUsedCells())
             if (Ground.GetCellSourceId(c) == 0) tiles[c] = Ground.GetCellAtlasCoords(c);
-        additiveLayer = new Node2D { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
+        additiveLayer = new Node2D { Name = "AdditiveLayer", Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
         AddChild(additiveLayer);
         additiveLayer.Draw += () => fireball?.DrawAdditive(additiveLayer);
-        barsLayer = new Node2D();
+        // Camada cinematografica experimental: acima dos halos aditivos, abaixo das barras (que ficam sempre por ultimo).
+        fxLayer = new Node2D { Name = "FxLayer", TextureFilter = TextureFilterEnum.Linear };
+        AddChild(fxLayer);
+        barsLayer = new Node2D { Name = "BarsLayer" };
         AddChild(barsLayer);
         barsLayer.Draw += DrawBars;
     }
@@ -117,10 +128,22 @@ public partial class Arena : Node2D
                 fireball.Observe(Run, Clock);
             }
         }
+        ApplyShake(fireball?.Shake ?? Vector2.Zero);
         additiveLayer.QueueRedraw();
         barsLayer.QueueRedraw();
         Sky.QueueRedraw();
         QueueRedraw();
+    }
+    /// <summary>
+    /// Tremor do impacto: so apresentacao. Desloca a Arena (chao, criaturas, efeitos) e compensa a camada de barras, que fica parada.
+    /// Nao toca na simulacao nem no relogio da Arena.
+    /// </summary>
+    internal void ApplyShake(Vector2 shake)
+    {
+        if (Position == basePosition + shake)
+            return;
+        Position = basePosition + shake;
+        barsLayer.Position = -shake;
     }
     private static Vector2[] Diamond(Vector2 p, float w, float h) =>
         [p + Vector2.Up * h, p + Vector2.Right * w, p + Vector2.Down * h, p + Vector2.Left * w];
@@ -142,6 +165,7 @@ public partial class Arena : Node2D
         if (animatedRun != Run || animatedFloor != Run.Floor)
         {
             animations.Clear();
+            flashSeen.Clear();
             fireball?.Reset();
             animatedRun = Run;
             animatedFloor = Run.Floor;
@@ -161,6 +185,18 @@ public partial class Arena : Node2D
             animation.Observe(unit, Clock, AfterBattle, inCombat);
         }
     }
+    /// <summary>
+    /// Tint do HitFlash. O fireball estende o tint do alvo pelo hitstop (só a cor; o sprite e a simulação seguem normais).
+    /// </summary>
+    private bool Flashing(CreatureState a)
+    {
+        if (a.IsAlive && a.Flash > AfterBattle)
+        {
+            flashSeen[a] = Clock;
+            return true;
+        }
+        return fireball != null && flashSeen.TryGetValue(a, out var last) && Clock - last < fireball.FlashHoldSeconds(a);
+    }
     /// <summary>Escolhe o quadro da animação e desenha a sombra, a criatura e sua marca.</summary>
     private void DrawPiece(CreatureState a)
     {
@@ -177,7 +213,7 @@ public partial class Arena : Node2D
         {
             var texture = animations.TryGetValue(a, out var playback) ? playback.TextureFor(a, Clock, AfterBattle) : visuals.Portrait;
             var box = new Rect2(p - visuals.Pivot * (side / CreatureDefinition.AtlasCellSize) - new Vector2(0, lift), Vector2.One * side);
-            DrawTextureRect(texture, box, false, a.IsAlive && a.Flash > AfterBattle ? HitFlash : Colors.White);
+            DrawTextureRect(texture, box, false, Flashing(a) ? HitFlash : Colors.White);
         }
         else
         {

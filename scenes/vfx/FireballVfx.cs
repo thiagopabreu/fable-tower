@@ -40,6 +40,7 @@ internal sealed class FireballVfx
 	private readonly HashSet<Vector2I> occupied = [];
 	private readonly List<Pixel> additivePixels = [], normalPixels = [];
 	private double clock, simNow, lastSim;
+	private FireballFx fx;
 
 	internal int ActiveFlights => flights.Count;
 	internal int ActiveCharges => charging.Count;
@@ -50,6 +51,19 @@ internal sealed class FireballVfx
 
 	/// <summary>Troca o desenho por halos fixos e sprites estáticos. Não altera o timing.</summary>
 	public bool ReducedMotion { get; set; }
+
+	/// <summary>Deslocamento de tremor da camada cinematografica, ja zerado em ReducedMotion.</summary>
+	internal Vector2 Shake => fx?.Shake ?? Vector2.Zero;
+
+	/// <summary>Segundos em que o tint do HitFlash do alvo se estende alem da simulacao (hitstop emulado).</summary>
+	internal double FlashHoldSeconds(CreatureState unit) => fx?.FlashHoldSeconds(unit, clock, ReducedMotion) ?? 0;
+
+	/// <summary>Liga a camada cinematografica (experimental). Sem ela o VFX segue so com as camadas de pixel art.</summary>
+	internal void AttachFx(FireballFx value)
+	{
+		value?.Validate(p);
+		fx = value;
+	}
 
 	public FireballVfx(FireballParams parameters, VfxPartManifest charge, VfxPartManifest release, VfxPartManifest flight,
 		VfxPartManifest impact, VfxPartManifest smoke, VfxPartManifest impactReduced, Texture2D[] reducedCharge,
@@ -110,6 +124,7 @@ internal sealed class FireballVfx
 		dissipations.Clear();
 		seen.Clear();
 		lastSim = 0;
+		fx?.Reset();
 	}
 
 	/// <summary>Consome os eventos novos e atualiza a carga. Chamar uma vez por quadro, antes do desenho.</summary>
@@ -138,6 +153,7 @@ internal sealed class FireballVfx
 		Prune(impacts, impactLifeMs);
 		Prune(cancels, p.CancelMs);
 		dissipations.RemoveAll(d => (clock - d.Start) * 1000 >= p.DissipateMs);
+		fx?.Update(clock, this, ReducedMotion);
 	}
 
 	private void Prune(List<Timed> list, double lifeMs) => list.RemoveAll(t => (clock - t.Start) * 1000 >= lifeMs);
@@ -149,6 +165,7 @@ internal sealed class FireballVfx
 			case ProjectileEventKind.Released:
 				charging.Remove(e.Caster);
 				releases.Add(new Timed(e.Caster, start));
+				fx?.OnRelease(e.Caster, e.Id, e.Target, start);
 				var seed = new Random(e.Id);
 				flights[e.Id] = new Flight
 				{
@@ -160,16 +177,19 @@ internal sealed class FireballVfx
 			case ProjectileEventKind.Impacted:
 				flights.Remove(e.Id);
 				impacts.Add(new Timed(e.Target, start));
+				fx?.OnImpact(e.Id, start);
 				break;
 			case ProjectileEventKind.Cancelled:
 				charging.Remove(e.Caster);
 				if (!ReducedMotion)
 					cancels.Add(new Timed(e.Caster, start));
+				fx?.OnCancel(e.Caster, start);
 				break;
 			default:
 				// Também vale para o projétil descartado no fim do combate, que some onde a cabeça estava.
 				if (flights.Remove(e.Id, out var lost))
 					dissipations.Add(new Dissipation(HeadPosition(lost, Progress(lost, e.SimTime), out _), start));
+				fx?.OnDissipated(e.Id, start);
 				break;
 		}
 	}
@@ -182,12 +202,18 @@ internal sealed class FireballVfx
 				continue;
 			if (unit.IsAlive && unit.Attack is { IsSpecial: true } attack && attack.Elapsed * 1000 < p.ReleaseMs)
 			{
+				if (!charging.ContainsKey(unit))
+					fx?.OnCharge(unit, clock - attack.Elapsed);
 				charging[unit] = attack.Elapsed;
 				continue;
 			}
 			bool released = unit.IsAlive && unit.Attack is { IsSpecial: true };
-			if (charging.Remove(unit) && !released && !ReducedMotion)
-				cancels.Add(new Timed(unit, clock));
+			if (charging.Remove(unit) && !released)
+			{
+				if (!ReducedMotion)
+					cancels.Add(new Timed(unit, clock));
+				fx?.OnCancel(unit, clock);
+			}
 		}
 	}
 
@@ -273,6 +299,43 @@ internal sealed class FireballVfx
 		float side = unit.Definition.SpriteSize, cell = CreatureDefinition.AtlasCellSize;
 		return unit.Definition.Visuals is { } visuals ? (visuals.Pivot, side / cell) :
 			(new Vector2(cell / 2, (side - 5) * cell / side), side / cell);
+	}
+
+	/// <summary>
+	/// Ponto da carga na mao do conjurador, interpolado entre as ancoras dos quadros do clipe (sem saltos) ate a soltura.
+	/// <paramref name="ms"/> conta desde o inicio do clipe.
+	/// </summary>
+	internal Vector2 FxCasterPoint(CreatureState unit, double ms)
+	{
+		var stages = p.ChargeStages;
+		var from = Anchor(unit, p.ChargeAnchors[stages[0].ClipFrame]);
+		double fromMs = stages[0].StartMs;
+		if (ms <= fromMs)
+			return from;
+		for (int i = 1; i <= stages.Length; i++)
+		{
+			bool last = i == stages.Length;
+			double toMs = last ? p.ReleaseMs : stages[i].StartMs;
+			var to = Anchor(unit, last ? p.ReleaseAnchor : p.ChargeAnchors[stages[i].ClipFrame]);
+			if (ms < toMs)
+				return from.Lerp(to, (float)((ms - fromMs) / (toMs - fromMs)));
+			(from, fromMs) = (to, toMs);
+		}
+		return from;
+	}
+
+	/// <summary>Ponto de impacto do alvo, o mesmo do halo de impacto em pixel art.</summary>
+	internal Vector2 FxTargetPoint(CreatureState unit) => Anchor(unit, p.ImpactAnchorHalo);
+
+	/// <summary>Cabeca atual e ponto de lancamento do projetil, sem alinhar a grade de pixels (a magia e suave). Falso se nao esta em voo.</summary>
+	internal bool FxFlight(int id, out Vector2 head, out Vector2 launch)
+	{
+		head = launch = default;
+		if (!flights.TryGetValue(id, out var f))
+			return false;
+		head = HeadPosition(f, Progress(f), out _);
+		launch = HeadPosition(f, 0, out _);
+		return true;
 	}
 
 	private Vector2 Snap(Vector2 v) => (v / p.NativeToLocal).Round() * p.NativeToLocal;

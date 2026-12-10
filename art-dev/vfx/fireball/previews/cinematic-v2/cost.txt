@@ -1,0 +1,6 @@
+Frame cost of the fireball window (clip start to ~1100 ms), fixed 60 fps stepping, renderer: gl_compatibility
+adapter: NVIDIA GeForce RTX 3060 Ti
+with cinematic FX   : frames=65 avg=4.79 ms p95=8.83 ms max=14.71 ms | draw calls avg=392 max=398
+FX layer hidden     : frames=65 avg=3.57 ms p95=3.80 ms max=5.84 ms | draw calls avg=389 max=393
+creature hue shift from light (pixels=24814, frames 780/830/900): mean=4.5 deg p95=11.9 deg max=19.7 deg
+head/target probe   : at 650 ms linear=0.56 eased=0.53; caster-target ground distance=66 local px; target silhouette box=80x80 px, ground point of the head is inside that box at head height ~40 px

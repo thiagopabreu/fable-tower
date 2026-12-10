@@ -99,6 +99,17 @@ O ícone do aplicativo fica na raiz. A pasta `scenes/` abriga UI, cenário desen
 
 O mockup conceitual de preparação recebeu avaliação positiva como direção de composição. A mão usa três cartas ilustradas verticais, com mana e renovação acima e a ação principal no canto oposto. *Slay the Spire* serve como referência de leitura funcional da mão, do custo e dos recursos. A arte e a composição são próprias de Fable Tower. Valores e quantidade de cartas visíveis na imagem são apenas exemplos. O acabamento de molduras, tipografia, cores, ornamentos e ícones segue pendente de decisão. [Estudo de HUD](references/preparation-hud-study.png) · [Direção artística](ART_DIRECTION.md)
 
+## Emenda à regra A11 (teto aditivo): magia de render moderno
+
+Aprovada pelo Game Director em 2026-12-09, em caráter experimental, para o VFX cinematográfico da Bola de Fogo ([nota](vfx/fireball-cinematic-v1.md)).
+
+- Camadas de pixel art: o teto aditivo continua em **0,30** (regra A11 original, sem mudança).
+- Camadas de magia em render moderno (brilho, rastro, vórtice, onda, fumaça, partículas): teto aditivo **0,60**.
+- Flash de 1 quadro: pode chegar a **0,75**, só nesse quadro; depois vale 0,60.
+- ReducedMotion: teto global **0,45**; flash a 0,5x; luzes sem pulso.
+- Luz sobre criaturas: no máximo **50%** da energia da luz do chão, em cor âmbar pouco saturada (~#FFC890); desvio de matiz do alvo visado em até 15 graus.
+- Branco puro só em 1 quadro e nunca sobre o rosto ou capuz do alvo. Barras de vida e silhuetas das criaturas permanecem legíveis e sem luz.
+
 ## Propostas para aprovação
 
 - Usar a preparação do piso 1 e um combate cheio como referência comparativa para aprovar contraste, hierarquia, oclusão e escala. Testar também um ambiente com fontes de sistema diferentes e, após definição dos alvos, as menores dimensões de janela.
