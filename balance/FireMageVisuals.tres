@@ -1,0 +1,349 @@
+[gd_resource type="Resource" script_class="CreatureVisuals" load_steps=44 format=3]
+
+[ext_resource type="Script" path="res://balance/CreatureVisuals.cs" id="script"]
+[ext_resource type="Texture2D" path="res://art/characters/fire-mage/idle/sheet.png" id="sheet_idle"]
+[ext_resource type="Texture2D" path="res://art/characters/fire-mage/run/sheet.png" id="sheet_run"]
+[ext_resource type="Texture2D" path="res://art/characters/fire-mage/basic-attack/sheet.png" id="sheet_basic_attack"]
+[ext_resource type="Texture2D" path="res://art/characters/fire-mage/special-attack/sheet.png" id="sheet_special_attack"]
+[ext_resource type="Texture2D" path="res://art/characters/fire-mage/hit/sheet.png" id="sheet_hit"]
+[ext_resource type="Texture2D" path="res://art/characters/fire-mage/death/sheet.png" id="sheet_death"]
+
+[sub_resource type="AtlasTexture" id="idle_00"]
+atlas = ExtResource("sheet_idle")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="idle_01"]
+atlas = ExtResource("sheet_idle")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="idle_02"]
+atlas = ExtResource("sheet_idle")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="idle_03"]
+atlas = ExtResource("sheet_idle")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="run_00"]
+atlas = ExtResource("sheet_run")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="run_01"]
+atlas = ExtResource("sheet_run")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="run_02"]
+atlas = ExtResource("sheet_run")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="run_03"]
+atlas = ExtResource("sheet_run")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="run_04"]
+atlas = ExtResource("sheet_run")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="run_05"]
+atlas = ExtResource("sheet_run")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="basic_attack_00"]
+atlas = ExtResource("sheet_basic_attack")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="basic_attack_01"]
+atlas = ExtResource("sheet_basic_attack")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="basic_attack_02"]
+atlas = ExtResource("sheet_basic_attack")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="basic_attack_03"]
+atlas = ExtResource("sheet_basic_attack")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="basic_attack_04"]
+atlas = ExtResource("sheet_basic_attack")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="basic_attack_05"]
+atlas = ExtResource("sheet_basic_attack")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="special_attack_00"]
+atlas = ExtResource("sheet_special_attack")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="special_attack_01"]
+atlas = ExtResource("sheet_special_attack")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="special_attack_02"]
+atlas = ExtResource("sheet_special_attack")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="special_attack_03"]
+atlas = ExtResource("sheet_special_attack")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="special_attack_04"]
+atlas = ExtResource("sheet_special_attack")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="special_attack_05"]
+atlas = ExtResource("sheet_special_attack")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="special_attack_06"]
+atlas = ExtResource("sheet_special_attack")
+region = Rect2(384, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="special_attack_07"]
+atlas = ExtResource("sheet_special_attack")
+region = Rect2(448, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="special_attack_08"]
+atlas = ExtResource("sheet_special_attack")
+region = Rect2(512, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="special_attack_09"]
+atlas = ExtResource("sheet_special_attack")
+region = Rect2(576, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="hit_00"]
+atlas = ExtResource("sheet_hit")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="hit_01"]
+atlas = ExtResource("sheet_hit")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="hit_02"]
+atlas = ExtResource("sheet_hit")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="hit_03"]
+atlas = ExtResource("sheet_hit")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="death_00"]
+atlas = ExtResource("sheet_death")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="death_01"]
+atlas = ExtResource("sheet_death")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="death_02"]
+atlas = ExtResource("sheet_death")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="death_03"]
+atlas = ExtResource("sheet_death")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="death_04"]
+atlas = ExtResource("sheet_death")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="death_05"]
+atlas = ExtResource("sheet_death")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="SpriteFrames" id="frames"]
+animations = [
+{
+"frames": [
+{
+"duration": 0.320,
+"texture": SubResource("idle_00")
+},
+{
+"duration": 0.160,
+"texture": SubResource("idle_01")
+},
+{
+"duration": 0.200,
+"texture": SubResource("idle_02")
+},
+{
+"duration": 0.320,
+"texture": SubResource("idle_03")
+}
+],
+"loop": true,
+"name": &"idle",
+"speed": 1.0
+},
+{
+"frames": [
+{
+"duration": 0.120,
+"texture": SubResource("run_00")
+},
+{
+"duration": 0.150,
+"texture": SubResource("run_01")
+},
+{
+"duration": 0.110,
+"texture": SubResource("run_02")
+},
+{
+"duration": 0.120,
+"texture": SubResource("run_03")
+},
+{
+"duration": 0.150,
+"texture": SubResource("run_04")
+},
+{
+"duration": 0.110,
+"texture": SubResource("run_05")
+}
+],
+"loop": true,
+"name": &"run",
+"speed": 1.0
+},
+{
+"frames": [
+{
+"duration": 0.090,
+"texture": SubResource("basic_attack_00")
+},
+{
+"duration": 0.110,
+"texture": SubResource("basic_attack_01")
+},
+{
+"duration": 0.060,
+"texture": SubResource("basic_attack_02")
+},
+{
+"duration": 0.070,
+"texture": SubResource("basic_attack_03")
+},
+{
+"duration": 0.100,
+"texture": SubResource("basic_attack_04")
+},
+{
+"duration": 0.090,
+"texture": SubResource("basic_attack_05")
+}
+],
+"loop": false,
+"name": &"basic_attack",
+"speed": 1.0
+},
+{
+"frames": [
+{
+"duration": 0.080,
+"texture": SubResource("special_attack_00")
+},
+{
+"duration": 0.090,
+"texture": SubResource("special_attack_01")
+},
+{
+"duration": 0.110,
+"texture": SubResource("special_attack_02")
+},
+{
+"duration": 0.150,
+"texture": SubResource("special_attack_03")
+},
+{
+"duration": 0.050,
+"texture": SubResource("special_attack_04")
+},
+{
+"duration": 0.060,
+"texture": SubResource("special_attack_05")
+},
+{
+"duration": 0.070,
+"texture": SubResource("special_attack_06")
+},
+{
+"duration": 0.090,
+"texture": SubResource("special_attack_07")
+},
+{
+"duration": 0.100,
+"texture": SubResource("special_attack_08")
+},
+{
+"duration": 0.100,
+"texture": SubResource("special_attack_09")
+}
+],
+"loop": false,
+"name": &"special_attack",
+"speed": 1.0
+},
+{
+"frames": [
+{
+"duration": 0.055,
+"texture": SubResource("hit_00")
+},
+{
+"duration": 0.070,
+"texture": SubResource("hit_01")
+},
+{
+"duration": 0.095,
+"texture": SubResource("hit_02")
+},
+{
+"duration": 0.060,
+"texture": SubResource("hit_03")
+}
+],
+"loop": false,
+"name": &"hit",
+"speed": 1.0
+},
+{
+"frames": [
+{
+"duration": 0.060,
+"texture": SubResource("death_00")
+},
+{
+"duration": 0.100,
+"texture": SubResource("death_01")
+},
+{
+"duration": 0.120,
+"texture": SubResource("death_02")
+},
+{
+"duration": 0.140,
+"texture": SubResource("death_03")
+},
+{
+"duration": 0.100,
+"texture": SubResource("death_04")
+},
+{
+"duration": 0.200,
+"texture": SubResource("death_05")
+}
+],
+"loop": false,
+"name": &"death",
+"speed": 1.0
+}
+]
+
+[resource]
+script = ExtResource("script")
+Frames = SubResource("frames")
+Pivot = Vector2(32, 60)
+Portrait = SubResource("idle_00")

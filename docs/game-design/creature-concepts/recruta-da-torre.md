@@ -28,11 +28,11 @@ O sinal antecipatório deve distinguir o terceiro golpe antes do impacto: pequen
 
 ## Arte de referência
 
-![Estudo visual do Recruta da Torre](../../art/references/recruta-da-torre-concept.png)
+![Estudo visual do Recruta da Torre](../../../art-dev/characters/tower-recruit/concept/tower-recruit-concept-v1.png)
 
 O estudo existente apresenta cabelo castanho, lenço avermelhado, peitoral metálico simples sobre roupa escura, espada de uma mão em repouso e uma leitura pequena sobre casa em losango. É **referência conceitual**, não sprite final. A ação com duas mãos pertence ao Golpe Certeiro; sua transição a partir da pose de repouso precisa ser verificada em animação. Avaliar silhueta, espada e lenço tanto na arena quanto no retrato da oferta, seguindo a direção de proporções mais naturais para criaturas fracas. [Direção artística](../../art/ART_DIRECTION.md#escolhas-do-game-director)
 
-A primeira [comparação de pixel art](../../art/references/recruta-da-torre-pixel-v1.png) reúne repouso e antecipação do Golpe Certeiro. Os quadros estão em produção e aguardam avaliação; detalhes técnicos constam no [catálogo de assets](../../art/ASSET_CATALOG.md#recruta-da-torre--primeiro-estudo-de-poses).
+A primeira [comparação de pixel art](../../../art-dev/characters/tower-recruit/archive/tower-recruit-pose-study-v1-board.png) reúne repouso e antecipação do Golpe Certeiro. Os quadros estão em produção e aguardam avaliação; detalhes técnicos constam no [catálogo de assets](../../art/ASSET_CATALOG.md#recruta-da-torre--primeiro-estudo-de-poses).
 
 O Recruta possui as etiquetas Humano e Guerreiro. Os efeitos, destinatários, patamares e cálculos pertencem à [proposta de sinergias](../synergy-system.md).
 

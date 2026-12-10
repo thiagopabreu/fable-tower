@@ -1,0 +1,60 @@
+{
+  "name": "impact_smoke",
+  "effect": "fireball",
+  "display_name": "Bola de Fogo: fumaca do impacto",
+  "version": 1,
+  "master_sha256": "e9179657f56b35ff1acfb3d4d3c5e2c0eeb8253818fd515c371b6d04b973890b",
+  "frame_size": [
+    31,
+    23
+  ],
+  "pivot": [
+    15,
+    11
+  ],
+  "loop": false,
+  "hold_final_pose": false,
+  "preview_loop": false,
+  "frame_files": [
+    "frames/00.png",
+    "frames/01.png"
+  ],
+  "durations_ms": [
+    70,
+    80
+  ],
+  "duration_ms": 150,
+  "modulate_alpha": [
+    0.7,
+    0.45
+  ],
+  "blend": "translucent",
+  "layer": "attach_target",
+  "trigger": {
+    "event": "projectile_hit",
+    "offset_ms": 110
+  },
+  "anchor": {
+    "space": "target_native",
+    "point": [
+      32,
+      38
+    ]
+  },
+  "palette": [
+    "#613831",
+    "#624043"
+  ],
+  "sheet": {
+    "file": "sheet.png",
+    "columns": 2,
+    "rows": 1,
+    "margin": 0,
+    "spacing": 0,
+    "order": "row_major"
+  },
+  "params": "res://art/vfx/fireball/fireball.vfx.json",
+  "texture_filter": "nearest",
+  "mipmaps": false,
+  "notes": "Sincronizada com I2 e I3. Desenhada logo apos o corpo do impacto."
+}

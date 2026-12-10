@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://balance/CreatureDefinition.cs" id="1_definition"]
+[ext_resource type="Resource" path="res://balance/RecrutaVisuals.tres" id="2_visuals"]
+[ext_resource type="Script" path="res://balance/AbilityDefinition.cs" id="3_ability"]
+
+[sub_resource type="Resource" id="Ability_tower_recruit"]
+script = ExtResource("3_ability")
+Name = "Golpe Certeiro"
+Scaling = 0
+FixedDamage = 0
+Ratio = 1.75
+Contact = 0.455
+Duration = 0.835
+BasicHitsRequired = 2
+
+[resource]
+script = ExtResource("1_definition")
+SpeciesId = "tower_recruit"
+DisplayName = "Recruta da Torre"
+Race = "Human"
+ClassName = "Warrior"
+Level = 1
+BaseHealth = 62
+BaseDamage = 8
+AttackInterval = 1.15
+AttackRange = 1.0
+ManaCost = 2
+CardTint = Color(0.7490196078, 0.5019607843, 0.3764705882, 1)
+BasicContact = 0.37
+BasicDuration = 0.7
+Ability = SubResource("Ability_tower_recruit")
+Visuals = ExtResource("2_visuals")

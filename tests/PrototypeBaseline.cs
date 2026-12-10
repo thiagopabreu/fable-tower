@@ -15,8 +15,9 @@ public partial class PrototypeBaseline : Node
 		try
 		{
 			game = GD.Load<PackedScene>("res://main.tscn").Instantiate<ExpeditionController>();
+			game.Rules = CombatManaScenario.ReferenceRules(game.Rules);
 			game.ExpeditionSeed = Enumerable.Range(1711, 64).First(seed =>
-				NewRun(seed).Offers.Any(IsMarkedStartingAlly));
+				NewRun(seed).Offers.Any(offer => offer.Mark > 0));
 			hud = game.GetNode<Control>("Composition/HUD");
 			var header = hud.GetNode<Control>("Header");
 			header.Position += new Vector2(14, 6);
@@ -33,6 +34,8 @@ public partial class PrototypeBaseline : Node
 			CheckCasualtyDeckFeedback();
 			CheckCombatGrid();
 			CheckSharedDefinitions();
+			RecruitScenario.Check();
+			CombatManaScenario.Check();
 			CheckDeterministicCombat();
 			CheckReorderedCatalog();
 			CheckBoardConfiguration();
@@ -52,8 +55,11 @@ public partial class PrototypeBaseline : Node
 	{
 		Require(Phase == ExpeditionPhase.Preparation && Run.Mana == 2, "Unexpected opening state.");
 		var offers = Run.Offers;
-		Require(offers.Count == 3 && Army.Count == 1, "Unexpected opening hand or formation.");
-		int slot = Enumerable.Range(0, offers.Count).First(i => IsMarkedStartingAlly(offers[i]));
+		Require(offers.Count == 3 && Army.Count == 2 &&
+			Army.Select(unit => unit.Definition.SpeciesId).SequenceEqual(Run.Rules.StartingAllyIds) &&
+			Army.Select(unit => unit.Home).Distinct().Count() == 2,
+			"Unexpected opening hand or formation: both starting allies must stand on their own cells.");
+		int slot = Enumerable.Range(0, offers.Count).First(i => offers[i].Mark > 0);
 		var card = hud.GetNode("Base/Hand").GetChild<Control>(slot);
 		Require(card.GetNode<Control>("Glow").Visible, "The marked card has no glow.");
 		card.GetNode<Button>("Frame").EmitSignal(BaseButton.SignalName.Pressed);
@@ -61,40 +67,49 @@ public partial class PrototypeBaseline : Node
 			hud.GetNode("CreatureSheet/Tags").GetChildCount() == 2, "Missing inspection or badges.");
 		hud.GetNode<Button>("CreatureSheet/Close").EmitSignal(BaseButton.SignalName.Pressed);
 		card.GetNode<Button>("Summon").EmitSignal(BaseButton.SignalName.Pressed);
-		Require(offers[slot] == null && Army.Count == 2 &&
+		Require(offers[slot] == null && Army.Count == 3 &&
 			Run.Mana == 0 &&
 			hud.GetNode<Label>("Base/Controls/Reserve/Mana").Text == "0", "Purchase failed.");
 
-		var bastion = Army[0];
-		var partner = Army[1];
+		var recruit = Army[0];
+		var partner = Army[2];
 		var counts = hud.GetNode<Label>("TeamComposition/Counts");
+		Require(hud.GetNode<Label>("TeamComposition/Effects").Text == "Threshold: 2 distinct species.",
+			"The composition panel must show the threshold without the obsolete trait message.");
 		Require(hud.GetNode<Label>("TeamComposition/Title").Text == "Team composition" &&
-			counts.Text.Contains("Automaton  1/2"), "A copy must count as the same species.");
+			counts.Text.Contains("Human  2/2") && counts.Text.Contains("Warrior  1/2") &&
+			counts.Text.Contains("Mage  1/2"), "A copy must count as the same species.");
 
-		partner.Definition = Run.Species.Single(species => species.SpeciesId == "watcher");
-		var distantCell = Run.Layout.AlliedCells.MaxBy(cell => cell.DistanceSquaredTo(bastion.Home));
+		var distantCell = Run.Layout.AlliedCells.Where(cell => Run.AtCell(cell) == null || Run.AtCell(cell) == partner)
+			.MaxBy(cell => cell.DistanceSquaredTo(recruit.Home));
 		Require(Run.TryPlaceAlly(partner, distantCell), "Could not place the distant partner.");
 		game.Refresh();
-		Require(counts.Text.Contains("Automaton  2/2"), "Distinct distant species must count.");
+		Require(counts.Text.Contains("Human  2/2") && counts.Text.Contains("Mage  1/2"),
+			"Distant allies must keep counting by species.");
 
-		Require(Run.TryPlaceAlly(partner, bastion.Home + Vector2.Right), "Could not place the adjacent partner.");
+		Require(Run.TryPlaceAlly(partner, recruit.Home + Vector2.Right), "Could not place the adjacent partner.");
 		game.Refresh();
-		Require(counts.Text.Contains("Automaton  2/2"), "Moving the partner must not change composition.");
+		Require(counts.Text.Contains("Human  2/2") && counts.Text.Contains("Mage  1/2"),
+			"Moving the partner must not change composition.");
 
 		var target = Run.Foes[0];
-		target.Position = bastion.Position + Vector2.Up;
+		target.Position = recruit.Position + Vector2.Up;
 		target.Cooldown = 100;
-		partner.Cooldown = 100;
-		bastion.Cooldown = 0;
+		var team = Army.ToList();
+		foreach (var ally in team)
+			ally.Cooldown = ally == recruit ? 0 : 100;
 		double healthBefore = target.Health;
 		var combat = new CombatSimulation(Run.Rules, Run.Layout, Run.Rules.MovementSpeed);
-		combat.Tick(1.0 / 60, [bastion, partner], [target], []);
-		Require(Mathf.IsEqualApprox(target.Health, healthBefore - bastion.Damage),
+		for (int tick = 0; tick < 60 && target.Health == healthBefore; tick++)
+			combat.Tick(1.0 / 60, team, [target], []);
+		Require(Mathf.IsEqualApprox(target.Health, healthBefore - recruit.Damage),
 			"Adjacent allies must not add a proximity attack bonus.");
 
-		partner.Health = 0;
+		foreach (var unit in Army.Where(unit => unit.Definition.ClassName == "Mage"))
+			unit.Health = 0;
 		((ExpeditionHud)hud).UpdateCombat(null);
-		Require(counts.Text.Contains("Automaton  1/2"), "A defeated species must stop counting.");
+		Require(counts.Text.Contains("Human  1/2") && !counts.Text.Contains("Mage"),
+			"A defeated species must stop counting.");
 		game.Restart();
 	}
 
@@ -110,7 +125,7 @@ public partial class PrototypeBaseline : Node
 			"Dropping an ally onto another ally must swap their formation cells.");
 		Require(!Run.TryPlaceAlly(first, Vector2.Zero) && first.Home == destination,
 			"An ally was placed on an enemy cell.");
-		Require(!Run.IsFrontline(Run.CreateUnit(Run.Rules.StartingAllyId, new Vector2(0, 2), false)),
+		Require(!Run.IsFrontline(Run.CreateUnit(Run.Rules.StartingAllyIds[0], new Vector2(0, 2), false)),
 			"An unplaced card received a frontline bonus.");
 		game.Restart();
 		var reroll = hud.GetNode<Button>("Base/Controls/Reroll");
@@ -145,9 +160,17 @@ public partial class PrototypeBaseline : Node
 			}
 
 			Require(Phase == ExpeditionPhase.Reward, "Missing reward selection.");
-			bool extraMana = floor != 1;
+			// O baralho inicial já contém todas as espécies aliadas, então não há descoberta a oferecer.
+			bool extraMana = true;
 			int mana = Run.Mana;
-			var choice = game.Hud.Panel.GetNode<Button>(extraMana ? "Mana" : "Discover");
+			Require(Run.UndiscoveredCount == 0 && !game.Hud.Panel.GetNode<Button>("Discover").IsVisibleInTree(),
+				"An empty discovery pool must hide the discovery reward.");
+			if (floor == 1)
+			{
+				game.ChooseReward(false);
+				Require(Phase == ExpeditionPhase.Reward, "An empty discovery reward must be ignored.");
+			}
+			var choice = game.Hud.Panel.GetNode<Button>("Mana");
 			Require(choice.IsVisibleInTree(), "The chosen reward button is hidden.");
 			choice.EmitSignal(BaseButton.SignalName.Pressed);
 			choice.EmitSignal(BaseButton.SignalName.Pressed);
@@ -156,7 +179,7 @@ public partial class PrototypeBaseline : Node
 			Require(Phase == ExpeditionPhase.Preparation && Run.Floor == floor + 1 &&
 				game.Board.FloorNumber == floor + 1,
 				"The elevator advanced by the wrong number of floors.");
-			Require(deck.Count == deckSize + 1 &&
+			Require(deck.Count == deckSize &&
 				Run.Mana == Math.Min(20, mana + (extraMana ? 3 : 2)),
 				"Incorrect reward or income.");
 			Require(survivor.Position == home && survivor.Health == 31,
@@ -168,9 +191,10 @@ public partial class PrototypeBaseline : Node
 	{
 		game.Restart();
 		var deck = Run.Deck;
-		string starter = Run.Rules.StartingAllyId;
+		string starter = Run.Rules.StartingAllyIds[0];
 		int copies = deck.Count(card => card == starter);
-		Army[0].Health = 0;
+		foreach (var unit in Army)
+			unit.Health = 0;
 		game.StartBattle();
 		game._Process(0.05);
 		Require(Phase == ExpeditionPhase.Defeat && Army.Count == 0 && deck.Count(card => card == starter) == copies - 1,
@@ -178,7 +202,7 @@ public partial class PrototypeBaseline : Node
 		var restart = game.Hud.Panel.GetNode<Button>("Restart");
 		Require(restart.IsVisibleInTree(), "Missing defeat restart button.");
 		restart.EmitSignal(BaseButton.SignalName.Pressed);
-		Require(Phase == ExpeditionPhase.Preparation && Army.Count == 1 && Run.Floor == 1,
+		Require(Phase == ExpeditionPhase.Preparation && Army.Count == 2 && Run.Floor == 1,
 			"Restart did not restore the first floor.");
 	}
 
@@ -189,17 +213,15 @@ public partial class PrototypeBaseline : Node
 		int startingMana = opening.Mana;
 		var startingDeck = opening.Deck.ToArray();
 		var startingHand = opening.Offers.Select(card => (card.Definition.SpeciesId, card.Mark)).ToArray();
-		var startingAlly = Army.Single();
-		var startingHome = startingAlly.Home;
-		double startingHealth = startingAlly.Health;
+		var startingAllies = Army.Select(unit => (unit.Definition, unit.Home, unit.Health)).ToArray();
 
 		game.Buy(0);
 		int battleMana = Run.Mana;
-		Require(Army.Count == 2 && battleMana < startingMana,
+		Require(Army.Count == 3 && battleMana < startingMana,
 			"The stalemate setup must spend mana and add an ally so restart can restore both.");
 		// Remove damage from this encounter's units only, leaving the configured roster intact.
 		foreach (var unit in Army.Concat(Run.Foes))
-			unit.Damage = 0;
+			unit.Damage = unit.Power = 0;
 
 		hud.GetNode<Button>("Base/Controls/Start").EmitSignal(BaseButton.SignalName.Pressed);
 		const int tickLimit = 3600;
@@ -229,8 +251,7 @@ public partial class PrototypeBaseline : Node
 			game.Board.FloorNumber == 1 && Run.CombatTicks == 0 && !Run.CombatStalemate &&
 			Run.Mana == startingMana && Run.Deck.SequenceEqual(startingDeck) &&
 			Run.Offers.Select(card => (card.Definition.SpeciesId, card.Mark)).SequenceEqual(startingHand) &&
-			Army.Count == 1 && Army[0].Definition == startingAlly.Definition &&
-			Army[0].Home == startingHome && Army[0].Health == startingHealth,
+			Army.Select(unit => (unit.Definition, unit.Home, unit.Health)).SequenceEqual(startingAllies),
 			"Restart after stalemate did not restore the opening expedition.");
 	}
 
@@ -238,19 +259,19 @@ public partial class PrototypeBaseline : Node
 	{
 		var originalRules = game.Rules;
 		var rules = (GameRules)originalRules.Duplicate();
-		rules.StartingDeck = [rules.StartingAllyId];
+		rules.StartingDeck = [rules.StartingAllyIds[0]];
 		game.Rules = rules;
 		game.Restart();
 
 		var message = hud.GetNode<Label>("Message");
 		game.Buy(0);
-		Require(Army.Count == 2 && Run.Deck.Count == 1, "The deck feedback scenario needs two allies and one copy.");
+		Require(Army.Count == 3 && Run.Deck.Count == 1, "The deck feedback scenario needs three allies and one copy.");
 		Army[0].Health = 0;
 		game.StartBattle();
 		foreach (var enemy in Run.Foes)
 			enemy.Health = 0;
 		game._Process(0.05);
-		Require(Phase == ExpeditionPhase.Reward && Run.Army.Count == 1 && Run.Deck.Count == 0 &&
+		Require(Phase == ExpeditionPhase.Reward && Run.Army.Count == 2 && Run.Deck.Count == 0 &&
 			message.Text == "One copy was removed from your deck.",
 			"Losing an ally with a matching copy must remove and report exactly one copy.");
 
@@ -259,7 +280,8 @@ public partial class PrototypeBaseline : Node
 		Require(Phase == ExpeditionPhase.Preparation && Run.Floor == 2 && Run.Deck.Count == 0,
 			"Ascending with a mana reward must preserve the deck after the first casualty.");
 
-		Army[0].Health = 0;
+		foreach (var unit in Army)
+			unit.Health = 0;
 		game.StartBattle();
 		game._Process(0.05);
 		Require(Phase == ExpeditionPhase.Defeat && Run.Army.Count == 0 && Run.Deck.Count == 0 &&
@@ -299,7 +321,9 @@ public partial class PrototypeBaseline : Node
 	{
 		var battle = Run;
 		var definitions = Run.Species;
-		Require(definitions.Count == 10, "Expected one definition per atlas column.");
+		Require(definitions.Count(species => species.Visuals == null) == game.Enemies.Species.Count &&
+			definitions.Count(species => species.Visuals != null) == game.Allies.Species.Count,
+			"Allies must use authored visuals and only enemies may keep atlas columns.");
 		for (int index = 0; index < definitions.Count; index++)
 		{
 			var definition = definitions[index];
@@ -309,22 +333,20 @@ public partial class PrototypeBaseline : Node
 				var unit = battle.CreateUnit(definition.SpeciesId, Vector2.Zero, hostile, mark);
 				Require(unit.Definition == definition && unit.MaxHealth == definition.BaseHealth + (mark == 1 ? battle.Rules.VitalHealthBonus : 0) &&
 					Mathf.IsEqualApprox(unit.Damage, definition.BaseDamage + (mark == 2 ? battle.Rules.AstralDamageBonus : 0) + (hostile ? battle.Enemies.DamagePerFloor : 0)) &&
+					Mathf.IsEqualApprox(unit.Power, definition.BasePower) && unit.Mana == 0 &&
 					Mathf.IsEqualApprox(unit.AttackInterval, definition.AttackInterval * (mark == 3 ? battle.Rules.SwiftIntervalMultiplier : 1)),
 					$"Creature attributes differ for {definition.SpeciesId}, mark {mark}.");
 			}
 		}
 
-		var first = battle.CreateUnit(battle.Rules.StartingAllyId, Vector2.Zero, false);
-		var second = battle.CreateUnit(battle.Rules.StartingAllyId, Vector2.Right, false);
+		var first = battle.CreateUnit(battle.Rules.StartingAllyIds[0], Vector2.Zero, false);
+		var second = battle.CreateUnit(battle.Rules.StartingAllyIds[0], Vector2.Right, false);
 		first.Health -= 1;
 		Require(second.Health == second.MaxHealth && first.Definition.BaseHealth == second.MaxHealth,
 			"Changing one unit's health modified shared data.");
 	}
 
 	private ExpeditionRun NewRun(long seed) => new(game.Rules, game.Allies, game.Enemies, seed);
-
-	private bool IsMarkedStartingAlly(CreatureState offer) =>
-		offer.Definition.SpeciesId == game.Rules.StartingAllyId && offer.Mark > 0;
 
 	/// <summary>Verifica que o estado da luta independe do agrupamento dos passos em quadros.</summary>
 	private void CheckDeterministicCombat()
@@ -347,16 +369,25 @@ public partial class PrototypeBaseline : Node
 		}
 	}
 
-	private static IEnumerable<(Vector2 Position, double Health, int Hits, double Cooldown)> Snapshot(ExpeditionRun run) =>
-		run.Army.Concat(run.Foes).Select(unit => (unit.Position, unit.Health, unit.Hits, unit.Cooldown));
+	private static IEnumerable<(Vector2 Position, double Health, int Hits, double Cooldown, int Mana)> Snapshot(ExpeditionRun run) =>
+		run.Army.Concat(run.Foes).Select(unit => (unit.Position, unit.Health, unit.Hits, unit.Cooldown, unit.Mana));
 
 	/// <summary>Reordena os catálogos e verifica que a seleção das espécies e a coluna do chefe permanecem estáveis.</summary>
 	private void CheckReorderedCatalog()
 	{
-		var allies = new CreatureRoster { Species = new(Enumerable.Reverse(game.Allies.Species)) };
+		// As espécies QA ficam fora do baralho inicial para que a descoberta ainda sorteie entre várias candidatas.
+		var recruit = game.Allies.Species.Single(species => species.SpeciesId == game.Rules.StartingAllyIds[0]);
+		var qaSpecies = new[] { "qa_a", "qa_b", "qa_c" }.Select(id =>
+		{
+			var species = (CreatureDefinition)recruit.Duplicate();
+			species.SpeciesId = id;
+			return species;
+		}).ToArray();
+		var catalog = new CreatureRoster { Species = new(game.Allies.Species.Concat(qaSpecies)) };
+		var allies = new CreatureRoster { Species = new(Enumerable.Reverse(catalog.Species)) };
 		var enemies = (EnemyRoster)game.Enemies.Duplicate();
 		enemies.Species = new(Enumerable.Reverse(game.Enemies.Species));
-		var original = NewRun(1711);
+		var original = new ExpeditionRun(game.Rules, catalog, game.Enemies, 1711);
 		var reordered = new ExpeditionRun(game.Rules, allies, enemies, original.Seed);
 		for (int floor = 1; floor <= game.Rules.FinalFloor; floor++)
 		{
@@ -375,6 +406,8 @@ public partial class PrototypeBaseline : Node
 			original.Advance(false);
 			reordered.Advance(false);
 			Require(original.Deck.SequenceEqual(reordered.Deck), "Reordering the catalog changed a discovery.");
+			Require(floor > 3 || original.Deck.Count == game.Rules.StartingDeck.Length + floor,
+				"The reordered catalog scenario did not discover a new species.");
 		}
 	}
 
@@ -382,8 +415,8 @@ public partial class PrototypeBaseline : Node
 	private static void CheckBellStrike(ExpeditionRun run, string bossId)
 	{
 		var boss = run.CreateUnit(bossId, new Vector2(0, 1), true);
-		var primary = run.CreateUnit(run.Rules.StartingAllyId, new Vector2(0, 2), false);
-		var secondary = run.CreateUnit(run.Rules.StartingAllyId, new Vector2(3, 3), false);
+		var primary = run.CreateUnit(run.Rules.StartingAllyIds[0], new Vector2(0, 2), false);
+		var secondary = run.CreateUnit(run.Rules.StartingAllyIds[0], new Vector2(3, 3), false);
 		var combat = new CombatSimulation(run.Rules, run.Layout, run.Rules.MovementSpeed);
 		List<AttackTrace> traces = [];
 		for (int hit = 1; hit <= boss.Definition.BellStrikeInterval; hit++)
@@ -403,6 +436,21 @@ public partial class PrototypeBaseline : Node
 		rules.AlliedRows = 1;
 		rules.EnemySpawnCells = [Vector2.Zero];
         rules.StartingMana = 4;
+		var startingAllies = rules.StartingAllyIds;
+		var twoAllies = new ExpeditionRun(rules, game.Allies, game.Enemies, 1711, new Vector2(8, 8));
+		Require(twoAllies.Army.Select(unit => unit.Home).SequenceEqual([new Vector2(1, 1), new Vector2(0, 1)]) &&
+			!twoAllies.HasFormationSpace, "Each starting ally must take its own formation cell.");
+		rules.BoardSize = new Vector2I(1, 2);
+		try
+		{
+			_ = new ExpeditionRun(rules, game.Allies, game.Enemies, 1711);
+			throw new InvalidOperationException("More starting allies than formation cells must be rejected.");
+		}
+		catch (ArgumentException)
+		{
+		}
+		rules.BoardSize = new Vector2I(2, 2);
+		rules.StartingAllyIds = [startingAllies[0]];
 		var run = new ExpeditionRun(rules, game.Allies, game.Enemies, 1711, new Vector2(8, 8));
 		Require(run.Army[0].Home == new Vector2(1, 1) && run.IsFrontline(run.Army[0]) && run.HasFormationSpace,
 			"The starting ally did not follow the configured formation.");

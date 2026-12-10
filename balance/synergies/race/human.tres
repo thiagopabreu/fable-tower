@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SynergyDefinition" format=3]
+
+[ext_resource type="Script" path="res://balance/SynergyDefinition.cs" id="1_synergy"]
+
+[resource]
+script = ExtResource("1_synergy")
+Id = "human"
+Category = 0
+Trait = "Human"
+Threshold = 2
+Effect = 0
+Value = 30.0

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://balance/CreatureDefinition.cs" id="1_definition"]
+
+[resource]
+resource_name = "Bell Guardian"
+script = ExtResource("1_definition")
+SpeciesId = "bell_guardian"
+AtlasColumn = 9
+SpriteSize = 94.4
+BellStrikeInterval = 3
+BellStrikeDamage = 8
+DisplayName = "Bell Guardian"
+Race = "Boss"
+ClassName = "Sovereign"
+BaseHealth = 165
+BaseDamage = 12
+AttackInterval = 1.6
+AttackRange = 1.2
+ManaCost = 0
+CardTint = Color(0.9333333333, 0.7647058824, 0.4980392157, 1)

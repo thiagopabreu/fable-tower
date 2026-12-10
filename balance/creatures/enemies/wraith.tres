@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://balance/CreatureDefinition.cs" id="1_definition"]
+
+[resource]
+resource_name = "Wraith"
+script = ExtResource("1_definition")
+SpeciesId = "wraith"
+AtlasColumn = 6
+DisplayName = "Wraith"
+Race = "Shadow"
+ClassName = "Arcanist"
+BaseHealth = 43
+BaseDamage = 6
+AttackInterval = 1.25
+AttackRange = 1.1
+ManaCost = 0
+CardTint = Color(0.7647058824, 0.5450980392, 0.737254902, 1)

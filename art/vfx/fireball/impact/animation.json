@@ -1,0 +1,70 @@
+{
+  "name": "impact",
+  "effect": "fireball",
+  "display_name": "Bola de Fogo: impacto",
+  "version": 1,
+  "master_sha256": "e9179657f56b35ff1acfb3d4d3c5e2c0eeb8253818fd515c371b6d04b973890b",
+  "frame_size": [
+    31,
+    23
+  ],
+  "pivot": [
+    15,
+    11
+  ],
+  "loop": false,
+  "hold_final_pose": false,
+  "preview_loop": false,
+  "frame_files": [
+    "frames/00.png",
+    "frames/01.png",
+    "frames/02.png",
+    "frames/03.png"
+  ],
+  "durations_ms": [
+    50,
+    60,
+    70,
+    80
+  ],
+  "duration_ms": 260,
+  "modulate_alpha": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "blend": "normal",
+  "layer": "attach_target",
+  "trigger": {
+    "event": "projectile_hit",
+    "offset_ms": 0
+  },
+  "anchor": {
+    "space": "target_native",
+    "point": [
+      32,
+      38
+    ]
+  },
+  "palette": [
+    "#76282B",
+    "#CC4129",
+    "#FA6724",
+    "#FF9C29",
+    "#FFCD44",
+    "#FFF2A1"
+  ],
+  "sheet": {
+    "file": "sheet.png",
+    "columns": 4,
+    "rows": 1,
+    "margin": 0,
+    "spacing": 0,
+    "order": "row_major"
+  },
+  "params": "res://art/vfx/fireball/fireball.vfx.json",
+  "texture_filter": "nearest",
+  "mipmaps": false,
+  "notes": "Disparado so pelo acerto real. Fumaca em impact-smoke; halo e anel de chao procedurais em fireball.vfx.json#impact_halo e #ground_ring."
+}

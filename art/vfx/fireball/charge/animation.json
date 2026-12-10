@@ -1,0 +1,102 @@
+{
+  "name": "charge",
+  "effect": "fireball",
+  "display_name": "Bola de Fogo: carga",
+  "version": 1,
+  "master_sha256": "e9179657f56b35ff1acfb3d4d3c5e2c0eeb8253818fd515c371b6d04b973890b",
+  "frame_size": [
+    15,
+    15
+  ],
+  "pivot": [
+    7,
+    7
+  ],
+  "loop": false,
+  "hold_final_pose": false,
+  "preview_loop": false,
+  "frame_files": [
+    "frames/00.png",
+    "frames/01.png",
+    "frames/01.png",
+    "frames/00.png",
+    "frames/03.png",
+    "frames/02.png",
+    "frames/04.png"
+  ],
+  "durations_ms": [
+    70,
+    20,
+    50,
+    60,
+    80,
+    70,
+    50
+  ],
+  "duration_ms": 400,
+  "modulate_alpha": [
+    0.5,
+    0.5,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "blend": "normal",
+  "layer": "attach_caster",
+  "trigger": {
+    "event": "caster_clip_start",
+    "offset_ms": 80
+  },
+  "anchor": {
+    "space": "caster_native",
+    "points": [
+      [
+        42,
+        18
+      ],
+      [
+        42,
+        18
+      ],
+      [
+        44,
+        16
+      ],
+      [
+        44,
+        16
+      ],
+      [
+        43,
+        13
+      ],
+      [
+        43,
+        13
+      ],
+      [
+        44,
+        13
+      ]
+    ]
+  },
+  "palette": [
+    "#FA6724",
+    "#FF9C29",
+    "#FFCD44"
+  ],
+  "sheet": {
+    "file": "sheet.png",
+    "columns": 7,
+    "rows": 1,
+    "margin": 0,
+    "spacing": 0,
+    "order": "row_major"
+  },
+  "params": "res://art/vfx/fireball/fireball.vfx.json",
+  "texture_filter": "nearest",
+  "mipmaps": false,
+  "notes": "Estagios: pre-brilho (C0 a 50%, 80-170 ms), C0 170-280, C1 280-430, C2 430-480. Halo aditivo procedural em fireball.vfx.json#charge_halo. Colunas 05 e 06 do sheet sao da variante reduzida (fora de frame_files): 05 no estagio C1 (280-430 ms, ancora do quadro 03), 06 no C2 (430-480 ms, ancora do quadro 04), opacas e estaticas. Ancora por entrada da sequencia, vinda do quadro do clipe special_attack."
+}

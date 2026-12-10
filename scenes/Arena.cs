@@ -15,10 +15,19 @@ public partial class Arena : Node2D
     private readonly List<CreatureState> visibleUnits = new();
     private readonly List<Rect2> usedBars = new();
     private readonly Dictionary<int, AtlasTexture> portraits = new();
+    private readonly Dictionary<CreatureState, CreatureAnimationPlayback> animations = new();
+    private FireballVfx fireball;
+    private Node2D additiveLayer, barsLayer;
     private Vector2 groundOrigin, origin;
+    private ExpeditionRun animatedRun;
+    private int animatedFloor;
+    private double battleEndedAt = double.PositiveInfinity;
     private int paintedFloor;
     private readonly Dictionary<Vector2I, Vector2I> tiles = [];
-    private readonly Texture2D atlas = GD.Load<Texture2D>("res://art/creatures.png");
+    private readonly Texture2D atlas = GD.Load<Texture2D>("res://art/prototype/creature-atlas.png");
+    private static readonly Color HitFlash = new(1.45f, 1.32f, 1.21f);
+    /// <summary>Troca os efeitos por versões estáticas, sem alterar o tempo da simulação.</summary>
+    public bool ReducedMotion { get; set; }
     private Vector2 LiftOffset => new(0, -18 * Mathf.Sin(Ascent * Mathf.Pi));
     /// <summary>Confere as poses do atlas e as casas jogáveis antes de apresentar a expedição.</summary>
     public void ValidateAssets(ExpeditionRun run)
@@ -27,8 +36,17 @@ public partial class Arena : Node2D
         if (atlas == null || atlas.GetHeight() < 2 * size)
             throw new InvalidOperationException("The creature atlas must contain at least two rows.");
         foreach (var definition in run.Species)
-            if (definition.AtlasColumn >= atlas.GetWidth() / size)
+        {
+            if (definition.Visuals != null)
+                CreatureAnimationPlayback.Validate(definition);
+            else if (definition.AtlasColumn >= atlas.GetWidth() / size)
                 throw new InvalidOperationException($"Atlas column is out of range for '{definition.SpeciesId}'.");
+        }
+        if (fireball == null && run.Species.Any(FireballVfx.Casts))
+            fireball = FireballVfx.Load(PiecePosition);
+        foreach (var definition in run.Species)
+            if (FireballVfx.Casts(definition))
+                fireball.Validate(definition);
         var toGround = Ground.Transform.AffineInverse();
         for (int y = 0; y < run.Layout.Size.Y; y++)
             for (int x = 0; x < run.Layout.Size.X; x++)
@@ -39,6 +57,8 @@ public partial class Arena : Node2D
     /// <summary>Recorta a coluna da espécie no atlas e reutiliza o retrato nas cartas e na ficha.</summary>
     public AtlasTexture Portrait(CreatureDefinition definition)
     {
+        if (definition.Visuals != null)
+            return definition.Visuals.Portrait;
         int column = definition.AtlasColumn;
         if (!portraits.TryGetValue(column, out var texture))
             portraits[column] = texture = new AtlasTexture { Atlas = atlas, Region = SpriteRegion(column, 0) };
@@ -58,6 +78,12 @@ public partial class Arena : Node2D
         origin = groundOrigin + Ground.MapToLocal(Vector2I.Zero);
         foreach (var c in Ground.GetUsedCells())
             if (Ground.GetCellSourceId(c) == 0) tiles[c] = Ground.GetCellAtlasCoords(c);
+        additiveLayer = new Node2D { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
+        AddChild(additiveLayer);
+        additiveLayer.Draw += () => fireball?.DrawAdditive(additiveLayer);
+        barsLayer = new Node2D();
+        AddChild(barsLayer);
+        barsLayer.Draw += DrawBars;
     }
     /// <summary>Desloca o piso com o elevador e troca a variante dos tiles quando muda o andar.</summary>
     public void UpdateFloor()
@@ -81,39 +107,100 @@ public partial class Arena : Node2D
         float dt = (float)delta;
         Clock += dt;
         if (Phase != ExpeditionPhase.Ascent) ArrivalShade = Mathf.MoveToward(ArrivalShade, 0, dt * 3.6f);
-        if (Run != null) UpdateFloor();
+        if (Run != null)
+        {
+            UpdateFloor();
+            UpdateAnimations(Phase == ExpeditionPhase.Combat);
+            if (fireball != null)
+            {
+                fireball.ReducedMotion = ReducedMotion;
+                fireball.Observe(Run, Clock);
+            }
+        }
+        additiveLayer.QueueRedraw();
+        barsLayer.QueueRedraw();
         Sky.QueueRedraw();
         QueueRedraw();
     }
     private static Vector2[] Diamond(Vector2 p, float w, float h) =>
         [p + Vector2.Up * h, p + Vector2.Right * w, p + Vector2.Down * h, p + Vector2.Left * w];
     private Vector2 PiecePosition(CreatureState a) => a == Dragged ? DragPosition : Screen(a.Position);
+
+    /// <summary>Captura a animação das baixas antes de a expedição resolver a batalha e retirar as peças.</summary>
+    internal void EndBattle()
+    {
+        UpdateAnimations(inCombat: false);
+        battleEndedAt = Clock;
+        // Consome os projéteis descartados no fim do combate antes de a liquidação limpar os eventos.
+        fireball?.Observe(Run, Clock);
+    }
+
+    private double AfterBattle => Math.Max(0, Clock - battleEndedAt);
+
+    private void UpdateAnimations(bool inCombat)
+    {
+        if (animatedRun != Run || animatedFloor != Run.Floor)
+        {
+            animations.Clear();
+            fireball?.Reset();
+            animatedRun = Run;
+            animatedFloor = Run.Floor;
+            battleEndedAt = double.PositiveInfinity;
+        }
+        ObserveTeam(Run.Army, inCombat);
+        ObserveTeam(Run.Foes, inCombat);
+    }
+
+    private void ObserveTeam(IReadOnlyList<CreatureState> team, bool inCombat)
+    {
+        foreach (var unit in team)
+        {
+            if (unit.Definition.Visuals is not { } visuals) continue;
+            if (!animations.TryGetValue(unit, out var animation))
+                animations[unit] = animation = new CreatureAnimationPlayback(visuals, Clock);
+            animation.Observe(unit, Clock, AfterBattle, inCombat);
+        }
+    }
     /// <summary>Escolhe o quadro da animação e desenha a sombra, a criatura e sua marca.</summary>
     private void DrawPiece(CreatureState a)
     {
         var p = PiecePosition(a);
         float lift = a == Dragged ? 7 : 0;
-        DrawSetTransform(p, 0, new Vector2(1, 0.31f));
-        DrawCircle(Vector2.Zero, 23, new Color("252736"));
-        DrawSetTransform(Vector2.Zero);
-        float bob = Math.Abs(Mathf.Sin(Clock * 2.1f + a.Definition.AtlasColumn)) * 2;
+        if (a.IsAlive)
+        {
+            DrawSetTransform(p, 0, new Vector2(1, 0.31f));
+            DrawCircle(Vector2.Zero, 23, new Color("252736"));
+            DrawSetTransform(Vector2.Zero);
+        }
         float side = a.Definition.SpriteSize;
-        var box = new Rect2(p - new Vector2(side / 2, side - 5 + bob + lift), Vector2.One * side);
-        int frame = Phase == ExpeditionPhase.Combat && a.Hits > 0 && a.Cooldown > a.AttackInterval - 0.28f ? 1 : 0;
-        DrawTextureRectRegion(atlas, box, SpriteRegion(a.Definition.AtlasColumn, frame), a.Flash > 0 ? new Color(1.45f, 1.32f, 1.21f) : Colors.White);
-        if (a.Mark != 0) DrawColoredPolygon(Diamond(p + new Vector2(22, -15 - lift), 3, 5), new Color("ffe3ab"));
+        if (a.Definition.Visuals is { } visuals)
+        {
+            var texture = animations.TryGetValue(a, out var playback) ? playback.TextureFor(a, Clock, AfterBattle) : visuals.Portrait;
+            var box = new Rect2(p - visuals.Pivot * (side / CreatureDefinition.AtlasCellSize) - new Vector2(0, lift), Vector2.One * side);
+            DrawTextureRect(texture, box, false, a.IsAlive && a.Flash > AfterBattle ? HitFlash : Colors.White);
+        }
+        else
+        {
+            float bob = Math.Abs(Mathf.Sin(Clock * 2.1f + a.Definition.AtlasColumn)) * 2;
+            var box = new Rect2(p - new Vector2(side / 2, side - 5 + bob + lift), Vector2.One * side);
+            int frame = Phase == ExpeditionPhase.Combat && a.Hits > 0 && a.Cooldown > a.AttackInterval - 0.28f ? 1 : 0;
+            DrawTextureRectRegion(atlas, box, SpriteRegion(a.Definition.AtlasColumn, frame), a.Flash > 0 ? HitFlash : Colors.White);
+        }
+        if (a.IsAlive && a.Mark != 0) DrawColoredPolygon(Diamond(p + new Vector2(22, -15 - lift), 3, 5), new Color("ffe3ab"));
     }
     /// <summary>Ordena as peças vivas pela profundidade de desenho, preservando a ordem da formação nos empates.</summary>
     private void CollectVisibleUnits(IReadOnlyList<CreatureState> team)
     {
         foreach (var unit in team)
-        {
-            if (!unit.IsAlive) continue;
-            float depth = Screen(unit.Position).Y;
-            int index = visibleUnits.Count;
-            while (index > 0 && Screen(visibleUnits[index - 1].Position).Y > depth) index--;
-            visibleUnits.Insert(index, unit);
-        }
+            if (unit.IsAlive) InsertVisibleUnit(unit);
+    }
+
+    private void InsertVisibleUnit(CreatureState unit)
+    {
+        float depth = Screen(unit.Position).Y;
+        int index = visibleUnits.Count;
+        while (index > 0 && Screen(visibleUnits[index - 1].Position).Y > depth) index--;
+        visibleUnits.Insert(index, unit);
     }
 
     /// <summary>Desenha a plataforma, as criaturas, os ataques e as barras de vida na ordem de sobreposição.</summary>
@@ -140,26 +227,44 @@ public partial class Arena : Node2D
             DrawCircle(anchor, 5, new Color("6f6057"));
             DrawCircle(anchor, 2, new Color("ead9ad"));
         }
+        fireball?.BeginDraw();
+        fireball?.DrawGround(this);
         visibleUnits.Clear();
         CollectVisibleUnits(Run.Army);
         CollectVisibleUnits(Run.Foes);
-        foreach (var a in visibleUnits) if (a != Dragged) DrawPiece(a);
+        if (animatedRun == Run && animatedFloor == Run.Floor)
+            foreach (var unit in animations.Keys)
+                if (!unit.IsAlive) InsertVisibleUnit(unit);
+        foreach (var a in visibleUnits)
+        {
+            if (a != Dragged) DrawPiece(a);
+            fireball?.DrawAttached(this, a);
+        }
         if (Dragged != null) DrawPiece(Dragged);
+        fireball?.DrawAir(this);
         foreach (var r in Run.Traces)
             DrawLine(Screen(r.Origin) + Vector2.Up * 24, Screen(r.Target) + Vector2.Up * 24, new Color(1, .85f, .68f, (float)(r.TimeLeft * 4)), 2, true);
+    }
+
+    /// <summary>Barras de vida e sombra de chegada, na camada mais alta, acima dos halos aditivos.</summary>
+    private void DrawBars()
+    {
+        if (Run == null) return;
+        var c = barsLayer;
         usedBars.Clear();
         foreach (var a in visibleUnits)
         {
+            if (!a.IsAlive) continue;
             var bar = new Rect2((PiecePosition(a) + new Vector2(-24, -Mathf.Round(a.Definition.SpriteSize * 0.9f + 10))).Round(), new Vector2(48, 8));
             while (usedBars.Any(r => r.Intersects(bar.Grow(1)))) bar.Position += Vector2.Up * 10;
             usedBars.Add(bar);
-            DrawRect(bar, new Color("0d1020"));
+            c.DrawRect(bar, new Color("0d1020"));
             var fill = bar.Grow(-2);
-            DrawRect(fill, new Color(a.IsEnemy ? "502b39" : "273e44"));
+            c.DrawRect(fill, new Color(a.IsEnemy ? "502b39" : "273e44"));
             fill.Size = new(Math.Max(1, Mathf.Round((float)(fill.Size.X * a.Health / a.MaxHealth))), fill.Size.Y);
-            DrawRect(fill, new Color(a.IsEnemy ? "ff655e" : "7bd6b2"));
-            if (a.IsEnemy) DrawColoredPolygon(Diamond(bar.Position + new Vector2(-4, 4), 3, 4), new Color("ff8272"));
+            c.DrawRect(fill, new Color(a.IsEnemy ? "ff655e" : "7bd6b2"));
+            if (a.IsEnemy) c.DrawColoredPolygon(Diamond(bar.Position + new Vector2(-4, 4), 3, 4), new Color("ff8272"));
         }
-        if (ArrivalShade > 0) DrawRect(new Rect2(-300, -200, 2400, 1500), new Color(.07f, .09f, .15f, ArrivalShade * .87f));
+        if (ArrivalShade > 0) c.DrawRect(new Rect2(-300, -200, 2400, 1500), new Color(.07f, .09f, .15f, ArrivalShade * .87f));
     }
 }

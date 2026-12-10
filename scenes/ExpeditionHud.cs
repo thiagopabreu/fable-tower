@@ -15,7 +15,6 @@ public partial class ExpeditionHud : Control
     private Button start, reroll, previous, next;
     private int page;
     private const int PageSize = 5;
-    private const int CompositionThreshold = 2;
     private int displayedLivingAllies;
     private ExpeditionRun run;
     private Arena board;
@@ -123,11 +122,25 @@ public partial class ExpeditionHud : Control
         displayedLivingAllies = livingAllies;
         var (races, classes) = run.CountComposition();
         var rows = races.OrderBy(pair => pair.Key, StringComparer.Ordinal)
-            .Select(pair => $"Race: {pair.Key}  {pair.Value}/{CompositionThreshold}")
+            .Select(pair => CompositionLine(TraitCategory.Race, pair))
             .Concat(classes.OrderBy(pair => pair.Key, StringComparer.Ordinal)
-                .Select(pair => $"Class: {pair.Key}  {pair.Value}/{CompositionThreshold}"));
+                .Select(pair => CompositionLine(TraitCategory.Class, pair)));
         compositionCounts.Text = races.Count + classes.Count == 0
             ? "No composition traits present."
             : string.Join("\n", rows);
     }
+
+    /// <summary>Traços sem sinergia mostram o menor limite do catálogo e nenhum estado.</summary>
+    private string CompositionLine(TraitCategory category, KeyValuePair<string, int> trait)
+    {
+        var synergy = run.Rules.Synergies.FirstOrDefault(s => s.Category == category && s.Trait == trait.Key);
+        int threshold = synergy?.Threshold ?? DisplayThreshold;
+        string row = $"{category}: {trait.Key}  {trait.Value}/{threshold}";
+        if (synergy == null)
+            return row;
+        return run.Synergies.IsActive(synergy.Id) ? $"{row} (active)" : trait.Value >= threshold ? $"{row} (ready)" : row;
+    }
+
+    /// <summary>Menor limite do catálogo de sinergias. Sem sinergias, usa o limite padrão da definição.</summary>
+    private int DisplayThreshold => run.Rules.Synergies.Select(s => s.Threshold).DefaultIfEmpty(2).Min();
 }

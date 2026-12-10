@@ -1,6 +1,6 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://scenes/CreatureSheet.cs" id="sheet"]
-[ext_resource type="Texture2D" path="res://art/creatures.png" id="sprites"]
+[ext_resource type="Texture2D" path="res://art/prototype/creature-atlas.png" id="sprites"]
 
 [sub_resource type="AtlasTexture" id="retrato"]
 atlas = ExtResource("sprites")
@@ -58,7 +58,7 @@ offset_top = 37
 offset_right = 332
 offset_bottom = 74
 mouse_filter = 2
-text = "Bastion"
+text = "Creature"
 theme_override_font_sizes/font_size = 24
 theme_override_fonts/font = SubResource("serif")
 vertical_alignment = 1

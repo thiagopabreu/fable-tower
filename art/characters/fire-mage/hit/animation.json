@@ -1,0 +1,45 @@
+{
+  "name": "hit",
+  "master_sha256": "e9179657f56b35ff1acfb3d4d3c5e2c0eeb8253818fd515c371b6d04b973890b",
+  "frame_size": [
+    64,
+    64
+  ],
+  "pivot": [
+    32,
+    60
+  ],
+  "loop": false,
+  "hold_final_pose": false,
+  "preview_loop": false,
+  "frame_files": [
+    "frames/00.png",
+    "frames/01.png",
+    "frames/02.png",
+    "frames/03.png"
+  ],
+  "durations_ms": [
+    55,
+    70,
+    95,
+    60
+  ],
+  "duration_ms": 280,
+  "sheet": {
+    "file": "sheet.png",
+    "columns": 4,
+    "rows": 1,
+    "margin": 0,
+    "spacing": 0,
+    "order": "row_major"
+  },
+  "events": [
+    {
+      "name": "hit_reaction",
+      "frame_index": 0,
+      "time_ms": 0
+    }
+  ],
+  "texture_filter": "nearest",
+  "mipmaps": false
+}

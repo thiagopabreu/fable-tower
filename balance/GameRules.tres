@@ -1,6 +1,10 @@
 [gd_resource type="Resource" script_class="GameRules" format=3]
 
 [ext_resource type="Script" path="res://balance/GameRules.cs" id="1_rules"]
+[ext_resource type="Script" path="res://balance/SynergyDefinition.cs" id="2_synergy"]
+[ext_resource type="Resource" path="res://balance/synergies/race/human.tres" id="3_human"]
+[ext_resource type="Resource" path="res://balance/synergies/class/warrior.tres" id="4_warrior"]
+[ext_resource type="Resource" path="res://balance/synergies/class/mage.tres" id="5_mage"]
 
 [resource]
 script = ExtResource("1_rules")
@@ -9,8 +13,8 @@ MaximumMana = 20
 ManaPerFloor = 2
 BonusMana = 1
 RerollCost = 1
-StartingAllyId = "bastion"
-StartingDeck = PackedStringArray("bastion", "salamander", "moon_wolf", "bastion")
+StartingAllyIds = PackedStringArray("fire_mage")
+StartingDeck = PackedStringArray("tower_recruit", "tower_recruit", "fire_mage", "fire_mage")
 HandLimit = 3
 MarkChance = 0.25
 VitalHealthBonus = 12
@@ -22,3 +26,4 @@ FrontDamageReduction = 0.15
 BoardSize = Vector2i(4, 4)
 AlliedRows = 2
 EnemySpawnCells = PackedVector2Array(1, 0, 3, 1, 0, 1, 2, 0)
+Synergies = Array[ExtResource("2_synergy")]([ExtResource("3_human"), ExtResource("4_warrior"), ExtResource("5_mage")])

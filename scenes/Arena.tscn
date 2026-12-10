@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://scenes/Arena.cs" id="1_w5sss"]
 [ext_resource type="Script" path="res://scenes/BoardInteraction.cs" id="input"]
-[ext_resource type="Texture2D" path="res://art/floors.png" id="2_gvuaf"]
+[ext_resource type="Texture2D" path="res://art/prototype/floor-tiles.png" id="2_gvuaf"]
 [ext_resource type="Script" path="res://scenes/Skyline.cs" id="3_dw2qp"]
 
-[ext_resource type="Texture2D" path="res://art/creatures.png" id="creatures"]
+[ext_resource type="Texture2D" path="res://art/prototype/creature-atlas.png" id="creatures"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_n1v4n"]
 texture = ExtResource("2_gvuaf")

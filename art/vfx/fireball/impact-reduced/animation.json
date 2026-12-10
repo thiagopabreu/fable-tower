@@ -1,0 +1,66 @@
+{
+  "name": "impact_reduced",
+  "effect": "fireball",
+  "display_name": "Bola de Fogo: impacto (movimento reduzido)",
+  "version": 1,
+  "master_sha256": "e9179657f56b35ff1acfb3d4d3c5e2c0eeb8253818fd515c371b6d04b973890b",
+  "frame_size": [
+    23,
+    17
+  ],
+  "pivot": [
+    11,
+    8
+  ],
+  "loop": false,
+  "hold_final_pose": false,
+  "preview_loop": false,
+  "frame_files": [
+    "frames/00.png",
+    "frames/00.png",
+    "frames/00.png"
+  ],
+  "durations_ms": [
+    120,
+    60,
+    60
+  ],
+  "duration_ms": 240,
+  "modulate_alpha": [
+    1,
+    0.66,
+    0.33
+  ],
+  "blend": "normal",
+  "layer": "attach_target",
+  "trigger": {
+    "event": "projectile_hit",
+    "offset_ms": 0
+  },
+  "anchor": {
+    "space": "target_native",
+    "point": [
+      32,
+      38
+    ]
+  },
+  "palette": [
+    "#76282B",
+    "#FA6724",
+    "#FF9C29",
+    "#FFCD44",
+    "#FFF2A1"
+  ],
+  "sheet": {
+    "file": "sheet.png",
+    "columns": 1,
+    "rows": 1,
+    "margin": 0,
+    "spacing": 0,
+    "order": "row_major"
+  },
+  "params": "res://art/vfx/fireball/fireball.vfx.json",
+  "texture_filter": "nearest",
+  "mipmaps": false,
+  "notes": "Substitui impact e impact-smoke quando reduced_motion = true. Fade em 2 degraus."
+}

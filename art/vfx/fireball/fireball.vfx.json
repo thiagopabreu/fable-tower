@@ -1,0 +1,477 @@
+{
+  "schema": "fable-tower/vfx-params@1",
+  "effect": "fireball",
+  "version": 1,
+  "status": "READY",
+  "units": "px nativos da criatura; 1 px = 1.25 unidade local (64 px -> 80). Tempos em ms.",
+  "native_to_local": 1.25,
+  "pixel_grid": {
+    "snap_to_native": true,
+    "antialias": false,
+    "rule": "Arredondar posicoes a px nativo inteiro antes de multiplicar por 1.25."
+  },
+  "palette": {
+    "core": "#FFF2A1",
+    "hot": "#FFCD44",
+    "mid": "#FF9C29",
+    "edge": "#FA6724",
+    "deep": "#CC4129",
+    "outline": "#76282B",
+    "smoke_1": "#613831",
+    "smoke_2": "#624043",
+    "shadow": "#201A26"
+  },
+  "blend_modes": {
+    "additive": "Soma de cor (CanvasItemMaterial blend_mode ADD).",
+    "normal": "Mistura normal; sprites com alfa binario. modulate_alpha < 1 so em fades.",
+    "translucent": "Mistura normal com alfa constante < 1 (fumaca, sombra)."
+  },
+  "additive_rule": {
+    "max_alpha": 0.3,
+    "scope": "todo desenho aditivo (halos, rastro, anel)",
+    "readability": "A leitura vem sempre do nucleo opaco do sprite."
+  },
+  "parts": {
+    "charge": "res://art/vfx/fireball/charge/animation.json",
+    "release": "res://art/vfx/fireball/release/animation.json",
+    "flight": "res://art/vfx/fireball/flight/animation.json",
+    "impact": "res://art/vfx/fireball/impact/animation.json",
+    "impact-smoke": "res://art/vfx/fireball/impact-smoke/animation.json",
+    "impact-reduced": "res://art/vfx/fireball/impact-reduced/animation.json"
+  },
+  "timeline": {
+    "caster_clip": "res://art/characters/fire-mage/special-attack/animation.json",
+    "charge_start_ms": 80,
+    "release_event": "visual_fireball_release",
+    "release_ms": 480,
+    "flight_time_ms": 300,
+    "impact_ms": 780,
+    "time_reference": "Tempos relativos ao inicio do clipe special_attack; escalam com a velocidade de reproducao do clipe."
+  },
+  "charge_halo": {
+    "blend": "additive",
+    "layer": "attach_caster",
+    "anchor_space": "caster_native",
+    "shape": "circle",
+    "stops": [
+      {
+        "radius": 0.45,
+        "color": "hot",
+        "alpha": 0.3
+      },
+      {
+        "radius": 1.0,
+        "color": "edge",
+        "alpha": 0.21
+      }
+    ],
+    "stages": [
+      {
+        "id": "pre",
+        "start_ms": 80,
+        "end_ms": 170,
+        "clip_frame": 1,
+        "diameter_px": 7,
+        "alpha_scale": 0.5
+      },
+      {
+        "id": "C0",
+        "start_ms": 170,
+        "end_ms": 280,
+        "clip_frame": 2,
+        "diameter_px": 7,
+        "alpha_scale": 1.0
+      },
+      {
+        "id": "C1",
+        "start_ms": 280,
+        "end_ms": 430,
+        "clip_frame": 3,
+        "diameter_px": 10,
+        "alpha_scale": 1.0
+      },
+      {
+        "id": "C2",
+        "start_ms": 430,
+        "end_ms": 480,
+        "clip_frame": 4,
+        "diameter_px": 13,
+        "alpha_scale": 1.0
+      }
+    ],
+    "anchor_by_clip_frame": {
+      "1": [
+        42,
+        18
+      ],
+      "2": [
+        44,
+        16
+      ],
+      "3": [
+        43,
+        13
+      ],
+      "4": [
+        44,
+        13
+      ]
+    },
+    "draw_order": "abaixo do sprite charge"
+  },
+  "charge_cancel": {
+    "when": "morte ou atordoamento antes de release_ms",
+    "duration_ms": 60,
+    "halo_stage": "pre",
+    "alpha_scale": 0.5,
+    "sprite": "ocultar",
+    "spawn_release_and_flight": false
+  },
+  "release_halo": {
+    "blend": "additive",
+    "layer": "attach_caster",
+    "anchor_space": "caster_native",
+    "anchor": [
+      58,
+      18
+    ],
+    "shape": "ellipse",
+    "frames": [
+      {
+        "duration_ms": 60,
+        "size_px": [
+          15,
+          11
+        ],
+        "stops": [
+          {
+            "radius": 0.6,
+            "color": "hot",
+            "alpha": 0.3
+          },
+          {
+            "radius": 1.0,
+            "color": "mid",
+            "alpha": 0.15
+          }
+        ]
+      },
+      {
+        "duration_ms": 60,
+        "size_px": [
+          19,
+          15
+        ],
+        "stops": [
+          {
+            "radius": 1.0,
+            "color": "edge",
+            "alpha": 0.15
+          }
+        ]
+      }
+    ]
+  },
+  "flight": {
+    "trajectory": "straight",
+    "flight_time_ms": 300,
+    "release_ms": 480,
+    "impact_ms": 780,
+    "range_cells": 3,
+    "targeting": "nearest_single",
+    "launch_anchor": {
+      "space": "caster_native",
+      "point": [
+        62,
+        18
+      ]
+    },
+    "impact_anchor": {
+      "space": "target_native",
+      "point": [
+        32,
+        38
+      ]
+    },
+    "ground_track": "De (pivo do conjurador + (launch.x - 32, 0)) ate o pivo do alvo. Altura = lerp(60 - launch.y, 60 - impact.y, p) + arc.",
+    "arc_height_px": 0,
+    "homing": "track_target_anchor",
+    "ease_in_ms": 60,
+    "ease_in_start_speed": 0.4,
+    "progress_formula": "v = 1 / (T - e*(1 - s0)/2); p(t) = v*(s0*t + (1 - s0)*t^2/(2e)) se t < e, senao v*(e*(1 + s0)/2 + t - e). T = flight_time_ms, e = ease_in_ms, s0 = ease_in_start_speed.",
+    "head_sprite": "res://art/vfx/fireball/flight/animation.json",
+    "dissipate_if_hit_voided": {
+      "duration_ms": 80,
+      "sprite": "impact frame 03 + impact-smoke frame 01",
+      "at": "posicao atual da cabeca",
+      "impact": false
+    },
+    "caster_death_after_release": "O projetil continua e acerta (G5)."
+  },
+  "trail": {
+    "layer": "air",
+    "draw_order": "abaixo da cabeca",
+    "length_px_max": 28,
+    "width_px": [
+      7,
+      2
+    ],
+    "clip_at_launch": true,
+    "rasterize": "um valor por pixel nativo (menor u), sem acumular",
+    "bands": [
+      {
+        "u_max": 0.2,
+        "color": "hot",
+        "blend": "normal",
+        "alpha": 1.0
+      },
+      {
+        "u_max": 0.45,
+        "color": "mid",
+        "blend": "normal",
+        "alpha": 1.0
+      },
+      {
+        "u_max": 0.7,
+        "color": "edge",
+        "blend": "normal",
+        "alpha": 1.0
+      },
+      {
+        "u_max": 1.0,
+        "color": "deep",
+        "blend": "translucent",
+        "alpha": 0.75
+      }
+    ],
+    "additive_alpha": [
+      0.3,
+      0.15
+    ],
+    "u": "distancia a partir da cabeca / comprimento atual (0 na cabeca, 1 na cauda)"
+  },
+  "trail_embers": {
+    "blend": "normal",
+    "layer": "air",
+    "count": 4,
+    "at_u": [
+      0.3,
+      0.55,
+      0.8,
+      0.95
+    ],
+    "colors": [
+      "hot",
+      "mid",
+      "edge",
+      "deep"
+    ],
+    "side_offset_px": "meia largura + 1.5, alternando lados",
+    "max_simultaneous_global": 32
+  },
+  "head_halo": {
+    "blend": "additive",
+    "layer": "air",
+    "draw_order": "abaixo da cabeca",
+    "shape": "circle",
+    "diameter_px": 13,
+    "stops": [
+      {
+        "radius": 0.7,
+        "color": "mid",
+        "alpha": 0.3
+      },
+      {
+        "radius": 1.0,
+        "color": "edge",
+        "alpha": 0.18
+      }
+    ]
+  },
+  "projectile_shadow": {
+    "blend": "translucent",
+    "layer": "ground",
+    "shape": "ellipse",
+    "size_px": [
+      9,
+      3
+    ],
+    "radii_px": [
+      4.5,
+      1.6
+    ],
+    "color": "shadow",
+    "alpha": 0.4,
+    "position": "ground_track"
+  },
+  "impact_halo": {
+    "blend": "additive",
+    "layer": "attach_target",
+    "anchor_space": "target_native",
+    "anchor": [
+      32,
+      38
+    ],
+    "draw_order": "abaixo do corpo do impacto",
+    "shape": "ellipse",
+    "frames": [
+      {
+        "duration_ms": 50,
+        "radii_px": [
+          13,
+          9.5
+        ],
+        "stops": [
+          {
+            "radius": 0.6,
+            "color": "hot",
+            "alpha": 0.3
+          },
+          {
+            "radius": 1.0,
+            "color": "mid",
+            "alpha": 0.15
+          }
+        ]
+      },
+      {
+        "duration_ms": 60,
+        "radii_px": [
+          13,
+          9.5
+        ],
+        "stops": [
+          {
+            "radius": 0.6,
+            "color": "hot",
+            "alpha": 0.18
+          },
+          {
+            "radius": 1.0,
+            "color": "mid",
+            "alpha": 0.08
+          }
+        ]
+      },
+      {
+        "duration_ms": 70,
+        "radii_px": [
+          14,
+          10
+        ],
+        "stops": [
+          {
+            "radius": 1.0,
+            "color": "mid",
+            "alpha": 0.12
+          }
+        ]
+      },
+      {
+        "duration_ms": 80,
+        "radii_px": [
+          0,
+          0
+        ],
+        "stops": []
+      }
+    ]
+  },
+  "ground_ring": {
+    "optional": true,
+    "enabled": true,
+    "blend": "additive",
+    "layer": "ground",
+    "anchor": "pivo do alvo",
+    "shape": "ellipse_outline",
+    "aspect": 2.1,
+    "line": "0.9 <= v <= 1.0 no campo eliptico",
+    "frames": [
+      {
+        "duration_ms": 50,
+        "width_px": 40,
+        "color": "edge",
+        "alpha": 0.3,
+        "inner_fill": {
+          "from_v": 0.6,
+          "color": "mid",
+          "alpha": 0.12
+        }
+      },
+      {
+        "duration_ms": 60,
+        "width_px": 46,
+        "color": "edge",
+        "alpha": 0.2
+      },
+      {
+        "duration_ms": 70,
+        "width_px": 52,
+        "color": "edge",
+        "alpha": 0.1
+      }
+    ],
+    "note": "Alfas do conceito (60/35/18%) reduzidos pela regra aditiva A11. Remover se nao ganhar leitura em jogo."
+  },
+  "hit_flash": "Mantido o HitFlash procedural existente de Arena.cs; sem alteracao.",
+  "generic_trace": "Suprimir a trilha generica de Arena.cs para este ataque (A5).",
+  "layers": {
+    "ground": "piso -> sombra do projetil e anel de chao, sob as criaturas",
+    "attach_caster": "logo apos o conjurador na ordenacao por profundidade",
+    "attach_target": "logo apos o alvo na ordenacao por profundidade",
+    "air": "acima das criaturas e abaixo das barras de vida"
+  },
+  "reduced_motion": {
+    "charge": {
+      "sprite": "res://art/vfx/fireball/charge/animation.json",
+      "halo": {
+        "diameter_px": 10,
+        "stops_from": "charge_halo",
+        "steps": [
+          {
+            "start_ms": 170,
+            "alpha_scale": 0.5
+          },
+          {
+            "start_ms": 280,
+            "alpha_scale": 1.0
+          }
+        ],
+        "end_ms": 480,
+        "flicker": false
+      }
+    },
+    "release": {
+      "sprite": null,
+      "halo": {
+        "duration_ms": 60,
+        "diameter_px": 9,
+        "color": "hot",
+        "alpha": 0.3
+      }
+    },
+    "flight": {
+      "head_frame": 0,
+      "loop": false,
+      "trail_length_px_max": 12,
+      "embers": false,
+      "ease_in": false,
+      "shadow": true,
+      "head_halo_alpha_scale": 0.73
+    },
+    "impact": {
+      "sprite": "res://art/vfx/fireball/impact-reduced/animation.json",
+      "smoke": false,
+      "ground_ring": false,
+      "halo": {
+        "from": "impact_halo.frames[0]",
+        "alpha_scale": 1.0,
+        "duration_ms": 120,
+        "fade_with_sprite": true
+      }
+    },
+    "cancel": "remover na hora",
+    "screen_shake": false,
+    "screen_flash": false
+  }
+}

@@ -1,6 +1,31 @@
 # Padrões visuais
 
-Referência técnica do protótipo ART-001, revisão `908937a`. Os valores observados refletem a implementação. As propostas de produção ao fim dependem do Game Director.
+Referência técnica do protótipo ART-001, revisão `908937a`. Os valores observados refletem a implementação. As propostas de produção ao fim dependem do Game Director.  
+Padrões permanentes de sprites de criaturas
+
+
+| Propriedade         | Padrão                                                   |
+| ------------------- | -------------------------------------------------------- |
+| Estilo              | Pixel art detalhada                                      |
+| Perspectiva         | Elevated Three-Quarter View                              |
+| Resolução nativa    | 64 × 64 pixels por frame                                 |
+| Formato de produção | PNG RGBA                                                 |
+| Transparência       | Fundo transparente e bordas coerentes com pixel art      |
+| Filtragem           | Nearest                                                  |
+| Mipmaps             | Desativados para sprites, salvo decisão técnica aprovada |
+| Paleta              | Paleta individual aprovada do personagem                 |
+| Âncora              | Definida na ficha de identidade individual               |
+| Escala corporal     | Coerente com o Master Sprite                             |
+| Referência primária | Master Sprite aprovado e versionado                      |
+| Consistência        | Identity Lock obrigatório                                |
+| Validação           | Comparação visual e técnica com referências aprovadas    |
+
+
+A perspectiva elevada em ¾ deve permanecer consistente entre personagens, poses, animações e orientações.
+
+Os valores observados na implementação histórica do protótipo não constituem automaticamente padrões definitivos para novos assets.
+
+Alterações nos contratos técnicos de integração devem ser avaliadas com o Architect e o Developer quando necessário.
 
 ## Resoluções, escala e perspectiva observadas
 
@@ -14,7 +39,7 @@ Referência técnica do protótipo ART-001, revisão `908937a`. Os valores obser
 | Vetores | Dez arquivos de criatura com viewport nominal de 112 × 120 e escala de importação 1.0. O ícone de aplicativo mede 128 × 128. |
 | Filtragem e importação | Arena em `Nearest`. Retratos e preview de editor também usam `Nearest`. Os PNGs têm compressão sem perdas, mipmaps desligados, borda alfa corrigida na importação e alfa binário no arquivo original. A escala uniforme e os fatores 1,25 e 1,475 do sprite de tabuleiro em relação ao atlas admitem passos fracionários. |
 
-Fontes. [Projeto](../../project.godot) · [Composição](../../main.tscn) · [Escala](../../scenes/ResponsiveLayout.cs) · [TileSet](../../scenes/Arena.tscn) · [Importação de criaturas](../../art/creatures.png.import) · [Importação de pisos](../../art/floors.png.import) · [Carta](../../scenes/SummonCard.tscn) · [Ficha](../../scenes/CreatureSheet.tscn)
+Fontes. [Projeto](../../project.godot) · [Composição](../../main.tscn) · [Escala](../../scenes/ResponsiveLayout.cs) · [TileSet](../../scenes/Arena.tscn) · [Importação de criaturas](../../art/prototype/creature-atlas.png.import) · [Importação de pisos](../../art/prototype/floor-tiles.png.import) · [Carta](../../scenes/SummonCard.tscn) · [Ficha](../../scenes/CreatureSheet.tscn)
 
 ## Paletas observadas
 
@@ -42,9 +67,33 @@ Fontes. [Cenário](../../scenes/Skyline.cs) · [Arena](../../scenes/Arena.cs) ·
 
 Fontes. [HUD](../../scenes/ExpeditionHud.tscn) · [Carta](../../scenes/SummonCard.tscn) · [Ficha](../../scenes/CreatureSheet.tscn) · [Painel de fase](../../scenes/PhasePanel.tscn) · [Arena](../../scenes/Arena.cs)
 
-## Organização observada
+## Organização e convenção de nomes
 
-Os arquivos de arte versionados estão em `art/`, com o ícone do aplicativo na raiz. Os vetores de criaturas usam nomes em inglês, minúsculas e `snake_case` correspondentes ao `SpeciesId`. Os atlas usam substantivos em inglês no plural. A revisão `908937a` renomeou as grafias em português preservando o conteúdo das imagens. A pasta `scenes/` abriga UI, cenário desenhado e o shader. `balance/` determina a ordem das espécies por `AtlasColumn` e as cores de carta. Os arquivos `.import` acompanham as imagens e referenciam o cache do Godot, mantido em `.godot/`.
+Padrão aprovado pelo Game Director em 2026-12-09 (D1 a D8). Vale para personagens, cenário, VFX e qualquer asset novo.
+
+```
+art/                              runtime: só o que o jogo carrega (READY/INTEGRATED)
+  characters/<slug>/<clip>/       sheet.png · animation.json · frames/NN.png
+  vfx/<efeito>/                   mesmo padrão dos clipes (destino da frente de VFX)
+  environment/                    tiles e fundos futuros
+  prototype/                      creature-atlas.png · floor-tiles.png (legado em uso)
+art-dev/                          desenvolvimento, com .gdignore (o Godot não importa)
+  characters/<slug>/              concept/ · master/ · previews/ · source/animations-vN/ · archive/
+  vfx/<efeito>/  environment/     concept/ · previews/ · source/ · archive/
+  archive/prototype/svg/          vetores do protótipo sem uso
+docs/art/                         somente .md; exceção: references/preparation-hud-study.png
+```
+
+| Regra | Definição |
+| --- | --- |
+| Caixa e idioma | kebab-case ASCII minúsculo, sem acento, com termos técnicos em inglês (`idle`, `run`, `basic-attack`, `special-attack`, `hit`, `death`, `concept`, `master`, `sheet`, `preview`, `board`). O português fica na prosa e nos nomes de exibição. `snake_case` só em código e JSON (`special_attack`) e em módulos Python. |
+| Slug | `SpeciesId` em kebab-case: `tower-recruit`, `fire-mage` (este provisório até o Game Design definir o `SpeciesId`). |
+| Arquivos em `art-dev/` e documentos | `<slug>-<assunto>-v<N>[-<qualificador>][-<NN>].<ext>`, versão obrigatória. Ex.: `fire-mage-master-v1.png`, `tower-recruit-run-v1-preview.gif`, `docs/art/characters/fire-mage-master-v1.md`. |
+| Qualificadores | `-sheet`, `-preview` (GIF), `-board` (prancha), `-pose` e `-NN` (quadro, a partir de `00`). Sem dimensão (`-256x64`) nem estado (`-aprovado`) no nome; o estado fica no catálogo. |
+| Runtime sem versão | `art/` não leva versão no caminho. Versão e hash do Master ficam em `animation.json` e no [catálogo](ASSET_CATALOG.md#localização-dos-pacotes). Uma v2 substitui a v1 no mesmo caminho e a v1 vai para `art-dev/.../archive/`. |
+| Importação | Mover arquivos de `art/` junto com o `.import` ou pelo editor Godot, para preservar o UID. |
+
+O ícone do aplicativo fica na raiz. A pasta `scenes/` abriga UI, cenário desenhado e o shader. `balance/` determina a ordem das espécies por `AtlasColumn` e as cores de carta. Os arquivos `.import` acompanham as imagens e referenciam o cache do Godot, mantido em `.godot/`.
 
 ## Estudo de cartas e HUD
 

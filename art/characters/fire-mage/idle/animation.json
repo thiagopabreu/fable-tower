@@ -1,0 +1,39 @@
+{
+  "name": "idle",
+  "master_sha256": "e9179657f56b35ff1acfb3d4d3c5e2c0eeb8253818fd515c371b6d04b973890b",
+  "frame_size": [
+    64,
+    64
+  ],
+  "pivot": [
+    32,
+    60
+  ],
+  "loop": true,
+  "hold_final_pose": false,
+  "preview_loop": true,
+  "frame_files": [
+    "frames/00.png",
+    "frames/01.png",
+    "frames/02.png",
+    "frames/03.png"
+  ],
+  "durations_ms": [
+    320,
+    160,
+    200,
+    320
+  ],
+  "duration_ms": 1000,
+  "sheet": {
+    "file": "sheet.png",
+    "columns": 4,
+    "rows": 1,
+    "margin": 0,
+    "spacing": 0,
+    "order": "row_major"
+  },
+  "events": [],
+  "texture_filter": "nearest",
+  "mipmaps": false
+}

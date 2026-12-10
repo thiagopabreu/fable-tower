@@ -1,0 +1,67 @@
+{
+  "name": "flight",
+  "effect": "fireball",
+  "display_name": "Bola de Fogo: cabeca do projetil",
+  "version": 1,
+  "master_sha256": "e9179657f56b35ff1acfb3d4d3c5e2c0eeb8253818fd515c371b6d04b973890b",
+  "frame_size": [
+    13,
+    13
+  ],
+  "pivot": [
+    6,
+    6
+  ],
+  "loop": true,
+  "hold_final_pose": false,
+  "preview_loop": true,
+  "frame_files": [
+    "frames/00.png",
+    "frames/01.png",
+    "frames/02.png"
+  ],
+  "durations_ms": [
+    60,
+    60,
+    60
+  ],
+  "duration_ms": 180,
+  "modulate_alpha": [
+    1,
+    1,
+    1
+  ],
+  "blend": "normal",
+  "layer": "air",
+  "trigger": {
+    "event": "visual_fireball_release",
+    "offset_ms": 0
+  },
+  "anchor": {
+    "space": "projectile",
+    "point": [
+      0,
+      0
+    ]
+  },
+  "palette": [
+    "#76282B",
+    "#CC4129",
+    "#FA6724",
+    "#FF9C29",
+    "#FFCD44",
+    "#FFF2A1"
+  ],
+  "sheet": {
+    "file": "sheet.png",
+    "columns": 3,
+    "rows": 1,
+    "margin": 0,
+    "spacing": 0,
+    "order": "row_major"
+  },
+  "params": "res://art/vfx/fireball/fireball.vfx.json",
+  "texture_filter": "nearest",
+  "mipmaps": false,
+  "notes": "Loop V0-V2 ate o acerto; sem rotacao. Trajetoria, rastro, sombra e halo em fireball.vfx.json#flight. Movimento reduzido: fixo em V0 (sem sprite proprio)."
+}

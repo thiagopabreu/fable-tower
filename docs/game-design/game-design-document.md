@@ -1,295 +1,456 @@
-# Fable Tower Game Design Document
+# Fable Tower — Documento de Game Design
 
-**Approved — product vision.** Fable Tower is a single-player fantasy game on an isometric board that combines auto-battling, roguelike expeditions, deck building, and strategy with real-time interventions. The player builds an army and a deck while climbing the tower. Creatures fight automatically while the player uses spells to influence the outcome. The expedition connects these decisions through survivors, losses, and changing resources and card options.
+> **Documento oficial de Game Design.** Este documento define a direção de design aprovada e as regras atuais do jogo. Ele distingue a aprovação de design do estado de implementação. Quando uma regra é marcada como comportamento do protótipo, isso descreve uma versão específica e não aprova, por si só, uma direção futura de design. Consulte [Padrões do GDD](gdd-standards.md) ao manter este documento.
 
-Teamfight Tactics informs composition, positioning, synergies, and automated battles. Slay the Spire informs deck growth during a run, resource trade-offs, rewards, and build variety. Fable Tower develops its own rules around a persistent formation, the tower ascent, and spells played during automatic combat.
+## 1. Visão geral do jogo
 
-## Design status
+### Conceito e identidade
 
-| Status | Meaning |
-| --- | --- |
-| **Implemented** | Playable behavior documented at the prototype revision below. |
-| **Approved** | Direction approved by the Game Director at the scope stated. Product concepts leave detailed rules, values, architecture, and implementation for later approval. |
-| **Proposed** | Candidate rule or experiment awaiting evaluation. |
-| **Open Decision** | A choice the Game Director still needs to make. |
-| **Deferred** | A decision or feature deliberately postponed for the stated scope. |
+Fable Tower é um jogo de estratégia e fantasia para um jogador, em um tabuleiro isométrico. O jogador monta um exército e um deck durante uma expedição pela torre. As criaturas combatem automaticamente; o jogador prepara a formação e deverá intervir durante o combate usando magias. Sobreviventes, baixas, recursos e opções de cartas conectam um andar ao seguinte.
 
-The baseline below is **Implemented**. Survivors carry their remaining health upward, and casualties can shrink the summon deck. See [Mechanics](mechanics.md) for detailed rules and examples and [Design Decisions](design-decisions.md) for the baseline's evidence and decision history.
+**Direção aprovada.** O projeto combina combate automático, expedições roguelike, construção de deck e intervenção em tempo real. Teamfight Tactics é uma referência para composição, posicionamento, sinergias e batalhas automatizadas; Slay the Spire é uma referência para a evolução do deck durante uma partida, escolhas de recursos, recompensas e variedade de builds. São inspirações, não regras a copiar.
 
-| Build reference | Playable prototype |
-| --- | --- |
-| Repository revision | `908937a` |
-| Format | One expedition per run |
-| Primary input | Mouse for cards, inspection, and placement |
-| Setting | A tower at night, an ascending lift, and the Bell Guardian on the final floor |
-| End conditions | Clear floor 10 with a living ally, or lose the entire formation |
+| Campo | Definição atual |
+|---|---|
+| Gênero | Estratégia de fantasia; elementos de auto-battler, expedição roguelike e construção de deck. |
+| Plataforma | PC; o protótipo foi projetado para desktop e prioriza o mouse. Outras plataformas e esquemas de controle estão indefinidos. |
+| Público | Ainda não especificado. |
+| Ambientação | Uma torre misteriosa, com atmosfera de fábula, à noite; um elevador ascendente conecta os andares. |
+| Escopo do protótipo | Uma expedição por partida, dez andares e o Bell Guardian no andar 10. Este é o formato do protótipo, não o escopo final aprovado da torre. |
+| Direção diferenciadora | Uma formação persistente e seus sobreviventes conectam o combate automatizado, as escolhas de cartas e as decisões sobre recursos durante a subida da torre; a intervenção planejada com magias acrescenta agência momento a momento. |
 
-**Implemented — subsequent prototype changes.** Revision `94cc63c` adds movement-speed validation and a combat timeout. If both sides still have living units after 3,600 simulation ticks, the run shows a stalemate result and offers a restart, with no reward or ascent. Revision `a35decb` also gives affordable summons an explicit **Formation full** state when there is no space. The rules and values below use the baseline revision unless a later change is identified. [Expedition run](../../expedition/ExpeditionRun.cs) · [Phase panel](../../scenes/PhasePanel.cs) · [Summon card](../../scenes/SummonCard.cs)
+### Estado e autoridade
 
-## Player experience
+Use os significados dos estados de design definidos uma única vez em [Padrões do GDD](gdd-standards.md#estados-e-evidências). Registre a implementação separadamente como **Implementado**, **Não implementado** ou **Desconhecido**, vinculada a uma versão ou evidência quando conhecida. Uma implementação jogável não é automaticamente uma decisão de design aprovada. O Game Director tem autoridade final sobre a direção, a identidade e o escopo do design.
 
-**Approved — design pillars.**
+### Fonte única de verdade e escopo
 
-- **Build an army.** Recruit and position creatures around their roles, abilities, synergies, and the enemy composition. The starting formation should matter throughout the fight.
-- **Build a deck during the expedition.** Develop card options as the run unfolds so different expeditions support different strategies.
-- **Intervene during automatic combat.** Use real-time spells to answer threats or exploit openings. Choosing a target and moment should reward judgment with manageable input pressure.
-- **Find complementary pieces.** Combine characters, cards, abilities, races, classes, and factions to support multiple viable compositions.
-- **Manage risk across floors.** Preparation and combat decisions can change the formation and resources available for the next challenge.
+Este GDD é a fonte oficial para a visão do jogo, a experiência do jogador, as regras, as mecânicas e os sistemas do jogo. Documentos auxiliares podem manter evidências detalhadas, procedimentos de playtest, fichas conceituais ou histórico de decisões; eles não substituem uma regra registrada aqui. Em caso de conflito, preserve a fonte divergente e registre a questão para o Game Director, em vez de escolher uma regra silenciosamente.
 
-## Expedition flow
+<a id="implementation-and-tuning-reference"></a>
 
-**Approved — core loop.** Prepare for the encounter by assessing threats, survivors, and resources. Use available summon cards to recruit and arrange allies, then assess which synergies the composition and placement can activate. Commit the formation and let units fight automatically while choosing when to cast available spells. Resolve the battle and its consequences, choose rewards and develop the deck, then ascend to the next challenge when the expedition continues.
+### Referência de implementação e ajuste
 
-**Implemented — prototype phases.**
+ A revisão `908937a` é a referência histórica do protótipo jogável, não a autoridade atual de design. A revisão `c7249ae` adicionou a exibição da composição de espécies da expedição. A revisão `0f78cf4` substituiu o bônus histórico de ataque por proximidade pela contagem de espécies distintas vivas na composição e removeu o antigo bônus de proximidade de +25%. Essa revisão exibe a contagem e o limiar da composição, mas não aplica bônus de características de raça/classe. A revisão `a35decb` adicionou o estado explícito **Formation full** para invocações que o jogador pode pagar. A revisão `94cc63c` registra integrações posteriores do protótipo, incluindo validação da velocidade de movimento e limite de tempo de combate. Consulte a [referência de mecânicas por versão](mechanics.md) e o [histórico de decisões de design](design-decisions.md); esses registros auxiliares não transformam uma proposta não aprovada em regra.
 
-| Phase | Available decisions and transition |
-| --- | --- |
-| Preparation | Inspect creatures and offers, summon, reroll, and arrange allies. **Start battle** commits the formation. |
-| Combat | Watch or inspect living creatures. The simulation resolves the fight when a side has no living units. |
-| Reward | After clearing floors 1 through 9, choose to discover a species or gain bonus mana. |
-| Ascent | A 2.2-second lift sequence advances the expedition one floor. On arrival, apply the reward and income, restore survivors to their formation cells, and create the next encounter and hand. |
-| Victory | Defeat the Bell Guardian encounter on floor 10 with at least one ally alive. The result screen offers **New expedition**. |
-| Defeat | Losing every ally ends the run. This takes precedence if both sides have no survivors. The result screen offers **New expedition**. |
+**Divergência conhecida entre fontes:** [Visão do Produto](../project-management/product-vision.md) ainda resume a sinergia como baseada em proximidade. Esse resumo conflita com a direção posterior aprovada, baseada em espécies distintas, registrada aqui e em [Sistema de Sinergias](synergy-system.md). Este GDD registra a regra atual de Game Design; o responsável pelo documento deve reconciliar a divergência sem alterar a decisão aprovada subjacente.
 
-A new expedition starts on floor 1 with 2 mana, one Bastion already deployed, and a draw pool of two Bastion copies, one Salamander, and one Moon Wolf. The starting Bastion occupies the arena's authored marker, adjusted to a valid allied cell. Restarting resets the run to that opening configuration.
+## 2. Pilares de Game Design
 
-## Board and formation
+**Pilares aprovados:**
 
-**Approved — formation design.** Summon cards turn deck options into deployed allies. Space, role coverage, placement relative to allies and enemies, and the need to protect survivors should inform recruitment. An ally that survives can keep a valuable cell occupied. An ally that falls opens a slot and may weaken the composition or its future recruitment options.
+1. **Monte um exército.** Recrute e posicione criaturas de acordo com funções, habilidades, sinergias e a composição inimiga. A formação inicial deve importar durante toda a luta.
+2. **Construa um deck durante a expedição.** Permita que as opções de cartas evoluam durante a partida para que as expedições comportem estratégias diferentes.
+3. **Intervenha durante o combate automático.** As magias planejadas em tempo real devem permitir que o jogador responda a ameaças ou aproveite aberturas, com tempo suficiente para ler a situação e escolher.
+4. **Encontre peças complementares.** Personagens, cartas, habilidades, raças, classes e facções devem permitir várias composições viáveis à medida que suas regras forem definidas.
+5. **Gerencie o risco entre os andares.** Decisões de preparação e combate podem afetar a formação e os recursos disponíveis para encontros posteriores.
 
-**Implemented — board rules.**
+Esses pilares orientam o trabalho de design, mas não autorizam mudanças unilaterais em regras aprovadas. A identidade acordada combina combate automático de criaturas, preparação do jogador e intervenção planejada com magias. Os limites de escopo que ainda exigem decisões de produto incluem suporte final a plataformas, extensão total da torre, progressão permanente e chefe final além do protótipo. Ainda não foi aprovada uma lista separada de experiências que o jogo deve evitar; não a infira das referências de gênero.
 
-The default board is 4 × 4. Rows 0 and 1 contain the enemy starting area. Rows 2 and 3 contain eight allied formation cells, with row 2 as the frontline. Both sides can traverse the full board during combat.
+## 3. Experiência do jogador
 
-During preparation, drag a living ally to an allied cell. Dropping onto an occupied allied cell swaps the two allies. A drop outside the allied area leaves the formation in place. Summons occupy the first free allied cell, scanning the frontline before the rear row and moving from left to right within each row.
+### Fantasia e sensações
 
-`Home` is the cell assigned during preparation. It determines frontline protection throughout the battle and the survivor's placement on the next floor. Combat movement changes the creature's current position independently.
+O jogador lidera um grupo de aliados pela subida de uma torre misteriosa, fazendo preparativos táticos e observando suas consequências. As experiências desejadas documentadas até agora são antecipação estratégica, vínculo com uma formação em evolução, tensão legível durante o combate automático e decisões significativas sobre recursos e sobrevivência entre andares.
 
-## Summoning and economy
+### Motivação, agência e aprendizado
 
-**Implemented — summon offers.**
+O jogador é motivado a aprimorar a formação e o deck, descobrir peças complementares, adaptar-se às ameaças e levar sobreviventes adiante. A agência atualmente vem do recrutamento, posicionamento, novas rolagens, escolha de recompensas e, como direção de design aprovada ainda não verificada como jogável, do momento de uso e da seleção de alvos das magias.
 
-| Rule | Default |
-| --- | --- |
-| Opening mana | 2 |
-| Mana cap | 20 |
-| Income when advancing | 2 mana |
-| Bonus mana reward | 1 additional mana, for 3 total on that ascent before applying the cap |
-| Reroll cost | 1 mana |
-| Offer limit | Up to 3 cards |
-| Starting species cost | 2 mana per summon |
-| Discoverable species cost | 3 mana per summon |
+O protótipo apresenta uma etapa de preparação antes do combate, mas ainda não foram definidos um tutorial formal, uma sequência de integração, a dificuldade de aprendizado, o público-alvo ou as necessidades de acessibilidade. A complexidade deve surgir da interação entre sistemas compreensíveis; nenhuma curva de aprendizado específica foi aprovada.
 
-At the beginning of each floor, shuffle a copy of the summon deck and show up to three offers. The hand can contain multiple copies of one species when the deck contains duplicates. A reroll replaces the current hand with a fresh draw and can repeat a species or mark. It requires mana and at least one card in the deck.
+## 4. Ciclo de gameplay
 
-Summoning consumes mana and the selected offer. The copy in the summon deck stays available for future draws. A purchase requires both sufficient mana and a free formation cell. Each allied casualty removes the unit and, if present, one copy of its species from the deck. An empty deck produces an empty hand.
+### Ciclo principal
 
-The discovery reward randomly adds one previously undiscovered species to the deck. The current discoveries are Oracle, Watcher, and Fenrir, each available once per expedition. The added species can appear in the hand drawn on arrival. Once all three are discovered, the reward screen offers bonus mana. Each ascent grants base income regardless of the chosen reward. Survivors retain their exact remaining health and their marks.
+Avaliar o próximo encontro, os sobreviventes, as ofertas e os recursos → recrutar ou reorganizar aliados e considerar a composição → confirmar a formação → resolver o combate automático usando as intervenções disponíveis conforme definidas → resolver vitória, derrota ou empate e as consequências das baixas → escolher uma recompensa quando elegível → subir e preparar-se para o próximo andar.
 
-### Marks
+### Ciclos secundário e meta
 
-Each offer independently has a 25% chance to receive a mark. When marked, it has an equal chance of receiving Vital, Astral, or Swift. The same species can appear with different marks across offers.
+- **Durante um andar:** analisar as ofertas e a situação dos inimigos, tomar decisões de formação e recursos, observar o combate e aprender com o resultado.
+- **Durante uma expedição:** sobreviventes mantêm a vida e as marcas; baixas aliadas podem reduzir cópias no deck de invocação; recompensas e descobertas alteram opções posteriores. Essas regras do protótipo são descritas nos capítulos 6, 9 e 10.
+- **Entre expedições:** nenhum sistema de progressão permanente foi aprovado. Registros persistentes ou desbloqueios continuam sendo decisões de produto.
 
-| Mark | Effect |
-| --- | --- |
-| Vital | Adds 12 maximum health and starts the summoned creature with that extra health |
-| Astral | Adds 2 to base attack before combat multipliers |
-| Swift | Multiplies the attack interval by 0.85 |
+### Fluxo de fases do protótipo
 
-### Deck building during an expedition
+| Fase | Comportamento atual do protótipo |
+|---|---|
+| Preparação | Inspecionar criaturas e ofertas, invocar, fazer nova rolagem e organizar aliados. Iniciar a batalha confirma a formação. |
+| Combate | As criaturas lutam automaticamente; o jogador pode inspecionar criaturas vivas. O protótipo atual não implementa o sistema de magias planejado. |
+| Recompensa | Após vencer os andares 1–9, escolher uma espécie ainda não descoberta ou mana bônus. Se as três descobertas já tiverem sido obtidas, será oferecida mana bônus. |
+| Subida | Uma sequência do elevador avança um andar. Ao chegar, recompensa e renda são aplicadas, sobreviventes retornam às células designadas e o próximo encontro e a mão são criados. |
+| Vitória | No protótipo de dez andares, derrotar o Bell Guardian no andar 10 enquanto ao menos um aliado sobrevive. |
+| Derrota | Perder todos os aliados encerra a partida; essa condição tem precedência se ambos os lados ficarem sem sobreviventes. |
+| Empate | Na alteração posterior registrada do protótipo, se ainda houver unidades vivas em ambos os lados após 3.600 ticks de simulação, exibir o resultado de empate com opções de reinício e sem recompensa ou subida. |
 
-**Approved.** Building the deck is a central run decision. Summons shape which formations the player can build, and spells shape which threats and opportunities the player can address during battle. Choices should support both reliable access to core cards and specialization around a composition or spell strategy.
+A animação de subida do protótipo dura 2,2 segundos. Trate essa duração como detalhe de uma versão, não como meta final de ritmo.
 
-**Open Decision.** Define the opening pool and what acquisition, voluntary removal, and upgrades mean for summons and spells. Duplicates can improve access to a key card and dilute other options. Rarity can shape reward access, and upgrades can specialize a card's role. Each of these choices depends on how offers, draws, discards, and rewards work. The prototype already demonstrates reusable species copies and expansion by discovery. Marks belong to individual offers and deployed survivors.
+## 5. Mecânicas fundamentais
 
-| Deck model under evaluation | Benefit | Trade-off |
-| --- | --- | --- |
-| Unified pool with access in the relevant phase | Summons and spells compete for deck space, making the mix an explicit build choice. | Poor ratios can starve a phase of usable cards unless access is controlled. |
-| Separate summon and spell decks | Each phase can have predictable access, and the summon baseline can be evaluated independently. | Two pools add management and need reward decisions that connect their builds. |
-| Shared collection with separate preparation and combat selections | Acquisition can serve one build while phase-specific selection reduces unusable draws. | Selection and allocation add rules and can soften the cost of specializing. |
+### Ações na preparação
 
-**Open Decision — casualties and deck loss.** The current coupling makes survival matter and can compound a setback by weakening the formation and future offers at once. Preserve it as the comparison baseline. Evaluate retaining species-copy loss, adapting it through a recoverable penalty, or moving the lasting cost to the formation and resources. Spell access, recruitment recovery, and reward design depend on this decision.
+O jogador pode inspecionar ofertas e criaturas, invocar uma oferta acessível em uma célula aliada livre, pagar para fazer nova rolagem da mão inteira, arrastar aliados vivos entre células aliadas e iniciar a batalha. Soltar sobre uma célula aliada ocupada troca as unidades; uma soltura inválida não altera a formação. O protótipo documentado não especifica remoção voluntária de cartas do deck nem ações de melhoria.
 
-## Combat
+### Tabuleiro e posicionamento
 
-**Implemented — automatic combat.**
+<a id="board-and-formation"></a>
 
-The simulation advances in fixed steps of 1/60 second. Within each step, living allies act in formation-list order, followed by living enemies in their encounter order. A unit targets the nearest living opponent by current board distance. Equal distances favor the first eligible target in the opposing list.
+O tabuleiro do protótipo tem 4 × 4 células. As linhas 0–1 são a área inicial inimiga; as linhas 2–3 oferecem oito células de formação aliadas, sendo a linha 2 a linha de frente. Ambos os lados podem atravessar o tabuleiro inteiro durante o combate. Uma invocação usa a primeira célula aliada livre, verificando primeiro a linha de frente e depois a retaguarda, da esquerda para a direita em cada linha.
 
-Units move at 0.65 cells per second. When out of range, a unit can wait for an opponent moving into reach or search for a reachable attack position. The search uses orthogonal steps through free cells and considers where moving opponents will finish their steps. A moving unit reserves its origin and destination until it arrives. If there is no available route, it waits and reevaluates.
+A célula designada a um aliado (sua **célula de origem**) determina a proteção da linha de frente durante toda a batalha e para onde ele retorna no próximo andar. Sua posição atual em combate é independente e afeta o movimento, o alcance de ataque e a distância até os alvos.
 
-An attack requires an in-range target, a completed movement step, and a ready cooldown. Range uses Euclidean distance with an effective minimum of 1 cell. The interval in the roster is the time between attacks once a unit can attack. Enemies and newly summoned allies start with a random cooldown between 0.2 and 0.8 seconds. The deployed Bastion on floor 1 and allies returning to their formation on later floors start with a 0.4-second cooldown.
+**Intenção de design: aprovada.** Espaço, cobertura de funções, posicionamento em relação a aliados e inimigos e proteção de sobreviventes orientam o recrutamento. Um sobrevivente pode manter ocupada uma célula valiosa; uma baixa libera a célula e pode enfraquecer a composição ou as futuras opções de recrutamento.
 
-### Synergy and frontline defense
+### Recursos e restrições de ação
 
-The expedition counts distinct living allied species per race and class across the board. Two species with the same trait meet its threshold. Copies count once. The HUD updates the count after casualties. The former proximity attack bonus has been retired. Initial Guardião, Caçador, Curandeiro, Goblin, and Orc synergy directions are under design evaluation. See the [synergy proposal](synergy-system.md).
+Invocar exige uma oferta disponível, mana suficiente e uma célula aliada vazia. Uma compra inválida não altera a mana, a mão nem a formação. Fazer nova rolagem custa mana e exige que o deck de invocação não esteja vazio; um deck vazio não gera ofertas e impede novas rolagens. Na alteração posterior registrada do protótipo, uma invocação acessível sem célula aliada livre tem o estado explícito **Formation full**. Os valores padrão detalhados estão no capítulo 10.
 
-An ally assigned to the frontline takes **15% less damage from normal attacks**, including after moving away from that row. Normal hit damage is the attacker's effective attack multiplied by 0.85 against a frontline ally. A creature falls at zero health. The Bell Guardian's secondary bell damage uses its own flat value.
+## 6. Sistemas de jogo
 
-**Formation example.** Salamander and Oracle meet the threshold for Elemental and Arcanist from any two allied cells. A second Salamander leaves both counts at two. If Oracle falls, both counts drop to one.
+Este capítulo centraliza as regras de design dos sistemas. Procedimentos detalhados de validação e histórico de design permanecem nos documentos auxiliares vinculados.
 
-### Synergy design
+### 6.1 Sistema de expedição
 
-**Approved — composition dimensions.** Race describes a creature's origin or nature, class describes its specialization or combat role, and faction describes its affiliation with a group or entity. A creature can have attributes in all three dimensions at once.
+Uma expedição consiste em encontros sucessivos por andar. No protótipo jogável, uma nova partida começa no andar 1 com 2 de mana, um Bastion já posicionado e um conjunto de invocação com duas cópias de Bastion, uma de Salamander e uma de Moon Wolf. A partida termina em vitória, derrota ou, conforme a alteração posterior registrada, empate, como especificado no capítulo 4. A configuração inicial e a duração total além deste protótipo continuam sujeitas à direção de produto.
 
-**Approved.** Species counting emphasizes recruitment and survival, while placement still affects protection and combat. See the [current synergy direction](synergy-system.md) and the [historical proximity proposal](design-decisions.md#piece-synergy-system).
+### 6.2 Sistema de construção de tabuleiro
 
-**Proposed.** Initial class and race effects are being explored for Guardião, Caçador, Curandeiro, Goblin, and Orc. Their triggers, targets, values, and interactions remain open. See the [synergy proposal](synergy-system.md#próximas-sinergias-em-concepção). **Deferred.** Faction mechanics are deferred in the current synergy exploration. The earlier expanded proximity variant is also deferred. **Open Decision.** Define activation and loss timing, who benefits, what copies receive, how categories interact, and whether the roster and board support additional tiers. [Synergy decisions](synergy-system.md#decisões-pendentes-do-game-director)
+O protótipo usa o tabuleiro 4 × 4 e as oito células aliadas descritas no capítulo 5. A preparação define a célula de origem de cada aliado. O movimento durante o combate é permitido por todo o tabuleiro, enquanto a célula de origem preserva a regra de defensor da linha de frente e o posicionamento no próximo andar. Outras arenas, tamanhos de tabuleiro e regras de terreno ainda não foram definidos.
 
-### Cards and real-time spells
+### 6.3 Sistema de invocação de criaturas
 
-**Approved — conceptual card categories.**
+As ofertas de invocação vêm de um conjunto reutilizável de cópias de espécies. A mão de ofertas contém até três cartas retiradas de uma cópia embaralhada desse conjunto. As cópias podem fazer uma mesma espécie aparecer repetidamente na mão. Uma oferta invocada é consumida, mas a cópia correspondente do deck continua disponível para retiradas posteriores. Uma baixa remove do conjunto uma cópia correspondente da espécie, se ainda houver alguma; assim, recrutamento e sobrevivência podem se acumular durante a partida. As marcas pertencem a uma oferta e ao sobrevivente invocado; consulte o capítulo 10 para a definição canônica única.
 
-| Category | Design purpose |
-| --- | --- |
-| Summon | Adds a character to the player's formation. |
-| Global spell | Can be used independently of any specific character's presence. It can still have a cost, valid target, or combat window. |
-| Conditional spell | Depends on composition, active synergies, resources, or the current battle state. |
-| Character-linked spell | Depends on a specific character. It can also carry a separate activation requirement. |
+### 6.4 Sistema de composição
 
-**Open Decision.** These labels describe what a card does and what enables it. A spell can be character-linked and conditional, and a global spell can have a formation-independent condition. A spell's area of effect is independent of its eligibility. Decide how overlapping labels and multiple requirements are presented before using them to drive card access or rewards.
+A composição é moldada pelas oito células aliadas, espécies disponíveis, funções, posicionamento na célula de origem, sobrevivência e características compartilhadas. Raça descreve origem ou natureza; classe descreve especialização ou função de combate; facção descreve vínculo com um grupo ou entidade. Uma criatura pode pertencer às três dimensões. Para o limiar de sinergia aprovado, conta-se a identidade da espécie, não o número de cópias ou variações cosméticas.
 
-**Approved — real-time intervention.** The formation handles movement and attacks automatically. The player uses available spell cards during combat to influence key moments. The formation remains the main source of sustained combat power, and the player needs time to read the situation and choose a target.
+### 6.5 Sistema de sinergias
 
-**Proposed.** Effects to evaluate include direct or area damage, defense, healing and support, crowd control, and buffs or debuffs. Compare unit, cell, and area targeting with a preview of valid targets and affected pieces. Telegraph preparation and impact, show costs and unavailable reasons, and communicate outcomes clearly alongside attack and synergy cues. Compare immediate and timed casts, with explicit handling for canceling, losing a target, or interrupting a cast. The first exploration proposes global spells, a separate deck, hand selection with the formation known, and time slowdown while aiming. Composition-gated and signature spells are **Deferred** for that exploration. [Spell exploration](ideas-to-study.md#sistema-de-magias-durante-o-combate)
+**Direção aprovada:** duas espécies aliadas distintas e vivas com a mesma característica de raça ou classe satisfazem o limiar inicial em qualquer ponto do tabuleiro; a distância não afeta a contagem, e cópias de uma espécie contam uma única vez. A contagem de espécies distintas é atualizada após baixas. A revisão `0f78cf4` exibe a contagem e o limiar no HUD, mas não aplica bônus de raça/classe. A atualização dos efeitos após baixas e demais detalhes do sistema futuro ainda estão em aberto. O antigo bônus genérico de ataque por proximidade foi descontinuado; o primeiro efeito de característica jogável ainda aguarda aprovação.
 
-**Open Decision.** A shared resource makes spending on summons compete with casting and can punish an already weak formation. A dedicated combat resource isolates spell pacing and adds another budget to read. A limited hand or limited uses can bound intervention with fewer resource rules and offer less flexibility within a fight. Decide availability, costs, use limits, timing, and resource recovery together. Healing and protection also affect the next floor through retained health and casualties.
+**Aprovado (direção conceitual); Em avaliação (detalhes); Não implementado:**
 
-### Card and ability requirements
+- **Guardião (Guardian, classe):** enquanto sua sinergia estiver ativa, um Guardian protege aliados próximos redirecionando parte dos ataques normais recebidos por eles. Alcance, parcela redirecionada, regras de destinatário, interação com a defesa da linha de frente e comportamento após a desativação continuam indefinidos.
+- **Curandeiro (Healer, classe):** Healers restauram a vida de aliados durante o combate. Gatilho, frequência, seleção de alvo, limite de vida e comportamento após a desativação continuam indefinidos.
+- **Caçador (Hunter, classe):** a cada intervalo `X`, um Hunter realiza um ataque básico adicional contra o inimigo com menor vida máxima, causando `X%` de dano adicional. Somente esse ataque adicional dobra o alcance do Hunter; o alcance retorna imediatamente ao normal em seguida. Elegibilidade e desempate de alvos, comportamento do temporizador, cálculo de dano e efeito da ação adicional sobre a cadência normal continuam indefinidos.
+- **Goblin (raça):** cada Goblin começa o combate com uma esquiva disponível enquanto a sinergia estiver ativa. Se não receber dano por `X` segundos, a esquiva permanece disponível sem acumular cargas. Esquivar de um ataque a consome até o fim da recarga. O comportamento contra ataques em área/especiais e da recarga após a perda da sinergia continua indefinido.
+- **Orc (raça):** quando um Orc morre durante uma rodada, uma fração `X%` de cada atributo é transferida ao Orc aliado vivo com os maiores atributos. A herança se limita à expedição atual. O escopo dos atributos, comparação de destinatários, tratamento da vida atual/máxima e encadeamento de herança continuam indefinidos.
 
-**Approved — concept.** A spell or ability can depend on a specific character, race, class, faction, active synergy, unit count, position, character state, available resource, or encounter condition. Requirements can be combined. For example, a spell might require three characters of an illustrative Mage class, an ability might require Fenrir alive on the board, or a spell might require an active faction synergy.
+**Proposto:** a sinergia da classe Warrior aumentaria o dano de ataque básico e de habilidades dos Warriors; a sinergia da raça Human adicionaria vida real, sendo `+30 HP` apenas um exemplo. Valores, destinatários, cálculos e detalhes de persistência/ativação da vida continuam como propostas. O [Sistema de Sinergias](synergy-system.md) detalhado é a fonte das demais hipóteses. Mecânicas de facção estão adiadas; limiares maiores, como 2/4/6, são candidatos a discussão, não regras.
 
-**Open Decision.** Define how multiple requirements combine, when eligibility updates, and what happens when movement, a casualty, or a resource change invalidates a requirement. **Proposed.** Show the change immediately and block confirmation if the conditions or target fail before commitment, with no spend on a canceled or invalid action. After commitment, compare completing a cast from the committed state, rechecking at impact, or ending a sustained effect when its prerequisite fails. Specify refunds and whether requalification restores access for each applicable case.
+Entre as decisões em aberto estão se os efeitos são atualizados imediatamente após baixas, quem recebe um efeito, se cópias recebem efeitos, se características podem se acumular, como mudanças de HP de Human se aplicam e persistem e como distinguir um eventual efeito de facção. Cenários em papel e modelos numéricos são apenas propostas; consulte os arquivos J2 vinculados no capítulo 19 e o [histórico de decisões](design-decisions.md).
 
-### Character abilities
+### 6.6 Sistema de construção de deck
 
-**Implemented.** Creatures use basic attacks. The Bell Guardian also has a signature attack trigger described in [Encounter progression](#encounter-progression).
+Construir um deck durante a expedição é um pilar aprovado. O protótipo usa atualmente um conjunto reutilizável de cópias para invocação e adiciona uma espécie descobrível após uma recompensa de descoberta. As regras mais amplas do deck continuam em aberto: conjuntos iniciais, aquisição de cartas, remoção voluntária, melhorias, raridade, regras de compra/descarte e relação entre invocações e magias.
 
-**Proposed.** Character abilities can express a unit's role through passive effects, automatic triggers, conditional effects, or player activation, including through a character-linked card. A conditional ability can use an automatic trigger or player input. Race, class, and faction can qualify effects or be affected by them, and spells can change the state that enables an ability. Define triggers, targets, effects, repetition limits, and cues per ability. Player-activated abilities and signature cards need a clear relationship to spell access and costs. [Creature system](creature-system.md)
+Os modelos candidatos de deck incluem um conjunto unificado, decks separados de invocação e magia ou uma coleção compartilhada com seleções específicas por fase. São alternativas, não decisões aprovadas. A exploração atual de magias propõe um deck separado de magias, mas isso não foi aprovado. A perda de cópias de invocação causada por baixas é a referência atual do protótipo; sua manutenção ou alteração continua em aberto. Para o custo das baixas, comparar manter a perda de cópias de espécies, substituí-la por uma penalidade recuperável ou concentrar o custo persistente na formação e/ou nos recursos; nenhuma alternativa foi selecionada.
 
-## Creature roster
+As compensações entre eles continuam relevantes para a decisão: um conjunto unificado torna a proporção entre invocações e magias uma escolha explícita de deck, mas pode deixar uma fase sem cartas utilizáveis; conjuntos separados tornam o acesso previsível e isolam a base de invocação, mas acrescentam gerenciamento e exigem recompensas vinculadas; uma coleção compartilhada com seleções por fase protege o acesso, mas acrescenta regras de seleção/alocação e pode suavizar o custo da especialização. A estrutura do conjunto inicial, incluindo as cópias iniciais pretendidas e se a criatura posicionada no início está representada nesse conjunto, ainda exige uma decisão além da configuração conhecida do protótipo.
 
-**Implemented — prototype roster.** Attack and health are base values before marks and floor scaling. Range shows the configured value and, where different, the effective minimum used in combat.
+### 6.7 Sistema de cartas de magia
 
-### Allies
+**Aprovado (conceito):** as magias foram concebidas como intervenções em tempo real durante o combate automático. A formação continua sendo a principal fonte de poder de combate sustentado. As categorias conceituais de cartas são:
 
-| Species | Availability | Race | Class | HP | Attack | Interval (s) | Range (cells) | Mana |
-| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Bastion | Deployed at start and 2 deck copies | Automaton | Sentinel | 88 | 9 | 1.45 | 0.90 → 1.00 | 2 |
-| Salamander | 1 starting deck copy | Elemental | Arcanist | 48 | 11 | 1.25 | 2.10 | 2 |
-| Moon Wolf | 1 starting deck copy | Bestial | Duelist | 54 | 7 | 0.82 | 0.85 → 1.00 | 2 |
-| Oracle | Discovery | Elemental | Arcanist | 56 | 14 | 1.55 | 2.60 | 3 |
-| Watcher | Discovery | Automaton | Arcanist | 94 | 12 | 1.35 | 1.00 | 3 |
-| Fenrir | Discovery | Bestial | Duelist | 67 | 10 | 0.78 | 0.95 → 1.00 | 3 |
+- **Global:** não depende da presença de um personagem específico; ainda pode ter requisitos de recurso, alvo ou momento.
+- **Condicional:** a elegibilidade depende da composição, sinergia, recursos ou estado da batalha.
+- **Vinculada a personagem:** depende de um personagem específico e pode ter outro requisito de ativação.
+- **Invocação:** adiciona um personagem à formação.
 
-Bastion and Watcher share Automaton. Watcher also shares Arcanist with Salamander and Oracle. Moon Wolf and Fenrir share Bestial and Duelist. Each species counts once per trait.
+Os rótulos das categorias podem se sobrepor; área de efeito é uma propriedade separada. As regras para combinações de elegibilidade, seleção de alvos, custos, momento de uso, cancelamento, alvos inválidos, conjurações já confirmadas e reembolsos continuam em aberto. **Proposto (primeira exploração):** magias universais em um deck separado, escolha de uma mão após ver a formação e desaceleração do combate durante a mira. Magias condicionadas à composição e magias exclusivas estão adiadas para essa exploração. **Estado de implementação: Não implementado.** Consulte [Ideias para estudo](ideas-to-study.md) para hipóteses de experimentos.
 
-### Enemies
+**Aprovado (conceito de requisitos):** uma magia ou habilidade pode depender de personagem, raça, classe, facção, sinergia ativa, quantidade de unidades, posição, estado do personagem, recurso disponível ou condição do encontro; vários requisitos podem ser combinados. Os exemplos são ilustrativos, não compromissos de conteúdo. Entre as decisões em aberto estão como os requisitos se combinam, quando a elegibilidade é atualizada e o que ocorre quando movimento, baixa ou mudança de recurso invalida a elegibilidade. **Proposto:** exibir mudanças de elegibilidade imediatamente e bloquear a confirmação sem gasto se um requisito ou alvo falhar antes da confirmação. Após confirmar, comparar resolver usando o estado confirmado, verificar novamente no impacto ou encerrar um efeito contínuo quando seu pré-requisito falhar; definir regras de reembolso e requalificação. **Proposto:** habilidades futuras podem ser passivas, acionadas automaticamente, condicionais ou ativadas pelo jogador, inclusive por uma carta vinculada a personagem. Cada habilidade futura deve especificar gatilho, alvo, efeito, limite de repetição e indicação ao jogador; nenhuma forma é considerada implementada.
 
-| Species | First eligible floor | Race | Class | HP | Attack | Interval (s) | Range (cells) |
-| --- | ---: | --- | --- | ---: | ---: | ---: | ---: |
+### 6.8 Sistema de mana
+
+A mana do protótipo é um recurso de loja usado para invocações e novas rolagens. Não há mana de combate por criatura implementada ou aprovada. Um recurso separado de combate é uma possibilidade caso as magias precisem dele; sua disponibilidade, custos, recuperação e relação com a mana da loja continuam indefinidos. Atualização de 2026-12-09: a decisão 008 aprova mana de combate por criatura, com o Mago de Fogo como primeiro caso (máximo de 60, +15 por ataque básico que alcança o contato). Consulte o [conceito do Mago de Fogo](creature-concepts/mago-de-fogo.md).
+
+### 6.9 Sistema de recompensas
+
+Após uma vitória que não seja a final no protótipo, o jogador escolhe o tipo de recompensa: descoberta ou mana bônus. Se escolher descoberta, o jogo sorteia uma espécie ainda não descoberta e adiciona uma cópia de Oracle, Watcher ou Fenrir ao conjunto de invocação, cada uma no máximo uma vez por expedição. A descoberta permanece registrada mesmo que sua única cópia seja perdida posteriormente. Quando as três espécies tiverem sido descobertas, a opção disponível será mana bônus. Cada subida também concede a renda básica, independentemente da recompensa.
+
+### 6.10 Sistema de encontros
+
+As composições de encontro do protótipo usam espécies inimigas regulares elegíveis e células de surgimento definidas. A composição e a escala por andar estão especificadas no capítulo 12. Sequências de encontros planejadas, eventos, minibosses e outros chefes são direções propostas, não sistemas aprovados.
+
+### 6.11 Sistema de dificuldade roguelike
+
+A direção aprovada para a partida é aumentar a pressão e oferecer oportunidades de adaptação do deck e da formação. O protótipo atual aumenta a vida e o ataque dos inimigos por andar (capítulo 12). Recuperação de perdas iniciais, curvas de dificuldade mais amplas e progressão de dificuldade entre partidas ainda não foram definidas.
+
+### 6.12 Sistema de eventos
+
+Nenhum sistema de eventos foi especificado ou implementado. Eventos são uma proposta para apresentar escolhas de risco e recompensa, mas seu momento, efeitos, frequência e relação com facções ou encontros exigem uma decisão de design própria.
+
+### 6.13 Sistema de modificadores
+
+As marcas do protótipo são os únicos modificadores de oferta documentados. Modificadores adicionais de criatura, encontro, andar ou partida ainda não foram definidos. Se propostos, devem especificar alvos, acúmulo, duração, persistência e interações antes de se tornarem regras.
+
+## 7. Sistema de combate
+
+### Estrutura e resolução
+
+O combate do protótipo ocorre automaticamente após o jogador confirmar a formação. Aliados vivos agem na ordem da formação, seguidos pelos inimigos na ordem do encontro. Cada unidade seleciona o oponente vivo mais próximo pela distância atual no tabuleiro; em caso de empate, escolhe-se o primeiro oponente elegível na lista daquele lado. O combate termina quando um dos lados fica sem unidades vivas. Uma criatura que chega a zero de vida é derrotada.
+
+### Movimento, alcance e ataques
+
+As unidades se movem por passos ortogonais através de células livres. Para atacar um alvo ao alcance, o atacante deve ter concluído o movimento e estar com a recarga de ataque pronta. O alcance usa distância euclidiana, com mínimo efetivo de uma célula. Se um oponente estiver fora de alcance, a unidade pode esperar que ele se aproxime ou buscar uma posição de ataque livre e alcançável; uma unidade sem rota aguarda e reavalia. Uma unidade em movimento ocupa/reserva os extremos de seu trajeto até chegar. Essas são regras do protótipo, não uma especificação de arquitetura de código.
+
+A simulação do protótipo avança em passos de 1/60 de segundo. A velocidade de movimento é de 0.65 célula por segundo. Aliados recém-invocados e inimigos começam com uma recarga aleatória entre 0.2 e 0.8 segundo; o Bastion inicial e aliados que retornam posteriormente começam com 0.4 segundo. Trate esses valores como parâmetros atuais do protótipo.
+
+### Dano, defesa e condições de combate
+
+Um aliado designado à linha de frente recebe 15% menos dano de ataques normais, inclusive enquanto se move para outro local. Isso é determinado por sua célula de origem. O dano secundário do Bell Guardian é um golpe fixo separado e ignora essa proteção. O comportamento do Guardian a cada terceiro ataque e os parâmetros do protótipo estão no capítulo 12.
+
+Se ambos os lados ainda tiverem unidades vivas ao atingir o limite posterior do protótipo, de 3.600 ticks de simulação, o resultado é um empate sem recompensa ou subida. Esse limite é uma regra registrada do protótipo; o tratamento geral de combates sem progresso ainda não foi definido além disso.
+
+### Habilidades de criatura com carga e projétil
+
+Uma habilidade de criatura com carga e projétil segue a cronologia em milissegundos declarada na ficha da criatura. Até a soltura, a morte do conjurador cancela a carga sem dano e sem gasto do recurso. Na soltura, o recurso da habilidade é consumido e não é devolvido se o projétil se dissipar. Depois da soltura, o projétil pertence à simulação e resolve no impacto, mesmo que o conjurador tenha morrido. No impacto, o alcance é medido a partir da célula do conjurador, ainda que ele esteja morto. Alvo morto ou fora do alcance faz o projétil se dissipar sem dano. Essas regras estão aprovadas apenas para o Mago de Fogo, em 2026-12-09; a aplicação a outras criaturas exige aprovação própria.
+
+### Intervenção do jogador
+
+A intervenção com magias em tempo real é uma direção de design aprovada, mas magias, seleção de alvos pelo jogador durante o combate e qualquer desaceleração do combate não fazem parte das regras verificadas do protótipo nas fontes. Quando o sistema de magias for desenvolvido, deverão ser especificados aviso antecipado, alvo válido, efeito, custo, comportamento de cancelamento e momento de resolução. Nenhuma nova regra de alvo ou habilidade está implícita aqui.
+
+## 8. Personagens e entidades
+
+<a id="creature-roster"></a>
+
+### Elenco aliado do protótipo
+
+<a id="allies"></a>
+
+Os atributos do protótipo são valores-base anteriores às marcas e à escala por andar. Eles descrevem o elenco jogável na referência registrada, não metas universais de balanceamento.
+
+| Espécie | Disponibilidade | Raça | Classe | Vida (HP) | Ataque | Intervalo (s) | Alcance (células) | Mana |
+|---|---|---|---|---:|---:|---:|---:|---:|
+| Bastion | Começa posicionado; 2 cópias no conjunto | Automaton | Sentinel | 88 | 9 | 1.45 | 0.90 (efetivo 1.00) | 2 |
+| Salamander | 1 cópia no conjunto inicial | Elemental | Arcanist | 48 | 11 | 1.25 | 2.10 | 2 |
+| Moon Wolf | 1 cópia no conjunto inicial | Bestial | Duelist | 54 | 7 | 0.82 | 0.85 (efetivo 1.00) | 2 |
+| Oracle | Descoberta | Elemental | Arcanist | 56 | 14 | 1.55 | 2.60 | 3 |
+| Watcher | Descoberta | Automaton | Arcanist | 94 | 12 | 1.35 | 1.00 | 3 |
+| Fenrir | Descoberta | Bestial | Duelist | 67 | 10 | 0.78 | 0.95 (efetivo 1.00) | 3 |
+
+### Inimigos do protótipo
+
+<a id="enemies"></a>
+
+| Espécie | Primeiro andar elegível | Raça | Classe | Vida (HP) | Ataque | Intervalo (s) | Alcance (células) |
+|---|---:|---|---|---:|---:|---:|---:|
 | Wraith | 1 | Shadow | Arcanist | 43 | 6 | 1.25 | 1.10 |
 | Executioner | 2 | Shadow | Executioner | 59 | 8 | 1.60 | 1.00 |
 | Crimson Eye | 3 | Shadow | Seer | 39 | 8 | 1.40 | 2.30 |
-| Bell Guardian | 10, fixed slot | Boss | Sovereign | 165 | 12 | 1.60 | 1.20 |
+| Bell Guardian | 10, primeiro inimigo criado | Boss | Sovereign | 165 base | 12 base | 1.60 | 1.20 |
 
-### Creature concept briefs
+### Conceito aprovado: Recruta da Torre
 
-Use this outline for pre-production concepts, whether refining a prototype species or proposing a new one. A brief can leave decisions open while the team explores the concept.
+**Status do conceito: Aprovado.** O Game Director aprovou a identidade e a direção do Recruta da Torre como Humano/Guerreiro de nível 1: um combatente corpo a corpo inicial, com um ataque simples de espada e o conceito de um terceiro golpe mais forte, capaz de contribuir na linha de frente sem assumir a função de tanque do Bastion. Essas etiquetas conceituais ainda não estão implementadas como tags de entidade. Ele não tem facção definida. Este conceito e a direção de sua habilidade estão **Não implementado**; a aprovação da produção da arte final continua em aberto. Atributos sugeridos para teste (62 HP, 8 de ataque, intervalo de 1.15 segundo, alcance de 1 célula), custo de 2 de mana e 14 de dano da habilidade são hipóteses, não valores de balanceamento aprovados. O **Golpe Certeiro** proposto substitui o terceiro ataque básico e consiste em um único ataque; o comportamento quando o alvo se torna inválido e se o contador reinicia entre combates continuam indefinidos. Ainda não foi decidido se o Recruta aparece entre as ofertas iniciais, quantas cópias existem, se faz parte do conjunto inicial de invocação ou se começa na formação; não infira essas respostas do protótipo atual. Consulte o [conceito da criatura](creature-concepts/recruta-da-torre.md).
 
-| Brief field | What to capture |
-| --- | --- |
-| Identity and role | Working name, ally or enemy, and a sentence describing what the player should recognize. Describe the creature's combat role and what distinguishes it from a nearby roster alternative. |
-| Formation and behavior | Expected starting row or preferred distance, attack behavior, and the positioning choice it creates. For a signature action, describe who it affects and what the player should see when it happens. |
-| Roster and progression | Where the creature could enter an expedition and how its relative strength should read. Identify relevant race and class links for an allied concept. Record potential faction affiliations as future hooks while faction mechanics are deferred. |
-| Sprite and portrait | Identify one or more recognizable traits that carry across the 64 × 64 board sprite and the card portrait. Use the silhouette, pose, equipment, or material to make the role legible. Sketch the combat pose or cue when it matters to that role. |
-| Review points | Note open gameplay, balance, and art decisions. Check recognition in a dense formation on the shared board and in the offer hand alongside other creatures, with the name and cost readable. |
+### Conceito aprovado: Mago de Fogo
 
-The prototype roster gives the first concepts a functional reference. New roster entries, availability, and numerical tuning await design review. [Current combat and synergy rules](mechanics.md#synergy-and-frontline-defense) · [Deferred synergy proposal](design-decisions.md#piece-synergy-system) · [Art direction](../art/ART_DIRECTION.md) · [Visual standards](../art/VISUAL_STANDARDS.md)
+**Status do conceito: Aprovado** pelo Game Director em 2026-12-09 quanto a raça Humana, classe Mago, nível 1, Bola de Fogo como habilidade do tipo Magia, mana de combate por criatura (decisão 008), cronologia de soltura em 480 ms e impacto em 780 ms, alvo único, alcance de 3 células e regras de cancelamento. Valores numéricos são hipóteses a simular. A habilidade está com implementação não verificada. Consulte o [conceito do Mago de Fogo](creature-concepts/mago-de-fogo.md).
 
-**Approved — creature direction.** Level 1 is the lowest creature tier and covers weaker early-run creatures with simpler identities and combat cues. The Game Director approved the identity and direction of the Recruta da Torre, a level 1 Human Warrior. Its formula, test values, and cost remain under evaluation. Visual reference and production statuses are tracked in the asset catalog. [Creature system](creature-system.md#nível-1-e-progressão) · [Recruta da Torre](creature-concepts/recruta-da-torre.md) · [Asset catalog](../art/ASSET_CATALOG.md)
+### Modelo de ficha de conceito de criatura
 
-## Encounter progression
+<a id="creature-concept-briefs"></a>
 
-**Implemented — prototype encounters.**
+Para conceitos futuros de criaturas, registre identidade e função, comportamento na formação, disponibilidade durante a partida, tags, ações e indicações de combate e questões em aberto para revisão. Nível 1 é o menor nível de criatura: mais fraca, disponível mais cedo e mais simples em identidade e indicações de combate. Nível da criatura, custo na loja e número de cópias na partida são dimensões de design distintas. Ainda está em aberto se os níveis determinam faixas numéricas de atributos ou apenas força, complexidade e disponibilidade relativas. Passivas individuais são opcionais, e não foi estabelecido um recurso de combate separado para habilidades.
 
-The run shuffles four authored enemy spawn cells and fills as many as the floor requires. Regular enemies are picked independently from species eligible for that floor, so duplicates can appear. The Bell Guardian occupies the first enemy slot on floor 10, with three regular enemies filling the other slots.
+Duas ou três variantes visuais para criaturas recrutáveis estão **Proposto; Em avaliação**. Ainda não foi decidido se são variações cosméticas de uma espécie, espécies distintas ou variantes com diferenças mecânicas. Variações cosméticas de uma espécie não contam como espécies distintas para sinergia.
 
-| Floors | Enemy count | Eligible regular enemies |
-| --- | ---: | --- |
+## 9. Progressão
+
+### Durante uma expedição
+
+A subida dos andares aumenta a pressão e oferece oportunidades para o jogador adaptar o deck e a formação. Um sobrevivente mantém exatamente a vida restante e as marcas, e retorna à sua célula de origem no andar seguinte. Uma baixa aliada pode remover uma cópia de sua espécie do conjunto. Uma espécie descoberta amplia o acesso futuro, sujeito à sua oferta, ao custo de mana e à disponibilidade de uma célula. Essas consequências do protótipo tornam a condição da formação parte da progressão.
+
+### Entre expedições
+
+A progressão permanente não está definida. Há uma referência documentada para uma nova partida; registros que reconhecem conquistas sem conceder poder e desbloqueios que ampliam opções futuras são alternativas a serem decididas pelo Product Owner. Não infira a existência de um sistema de metaprogressão.
+
+## 10. Economia e recursos
+
+### Regras de mana no protótipo
+
+| Regra | Valor do protótipo |
+|---|---:|
+| Reserva inicial | 2 |
+| Limite da reserva | 20 |
+| Renda-base por subida | 2 |
+| Recompensa de mana bônus | +1 nessa subida (total de 3 antes do limite) |
+| Nova rolagem | 1 |
+| Mão de ofertas | Até 3 cartas |
+| Invocação de espécie inicial | 2 |
+| Invocação de espécie descobrível | 3 |
+
+A recompensa de mana é aplicada junto com a renda da subida, sujeita ao limite. Invocar consome o custo indicado na oferta; uma nova rolagem substitui a mão inteira. Não há economia de loja, venda, troca ou remoção voluntária documentada.
+
+### Marcas das ofertas
+
+Cada oferta tem 25% de chance independente de receber uma marca; quando recebe, todas as marcas têm a mesma probabilidade.
+
+| Marca | Efeito no protótipo |
+|---|---|
+| Vital | +12 de vida máxima; a criatura invocada começa com essa vida adicional. |
+| Astral | +2 de ataque-base antes dos modificadores de combate. |
+| Swift | Intervalo de ataque multiplicado por 0.85. |
+
+Sobreviventes mantêm suas marcas entre os andares. A interação das marcas com melhorias futuras ou outros modificadores não está definida.
+
+### Outras decisões de economia
+
+Ainda está em aberto se a intervenção com magias usa a mana da loja, um recurso de combate separado, usos limitados ou outro modelo econômico. Essa escolha deve ser feita junto com a disponibilidade das magias, seus custos, recuperação e efeitos sobre a economia da formação. Não há outra moeda além de mana documentada.
+
+## 11. Conteúdo do jogo
+
+O conteúdo atual do protótipo consiste no elenco do capítulo 8, ofertas de invocação e marcas, três espécies aliadas descobríveis e os inimigos elegíveis por andar do capítulo 12. Não há catálogo completo de magias, itens, equipamentos, eventos ou facções definido.
+
+Conteúdos futuros devem acrescentar uma função de gameplay ou identidade distinta, indicar suas tags e disponibilidade, especificar gatilho/alvo/efeito/limite de repetição de qualquer habilidade e sua indicação ao jogador, além de identificar interações e valores não definidos. Use uma ficha de criatura em vez de transformar um conceito não aprovado em regra do elenco. As propostas detalhadas existentes para personagens e sinergias continuam explicitamente identificadas como propostas.
+
+## 12. Mundo e design de fases
+
+### Torre, arena e andares
+
+A ambientação é uma torre noturna com um elevador ascendente. O protótipo usa uma arena fixa de 4 × 4 durante uma expedição de dez andares. Biomas, mapas, arenas, exploração e geração procedural adicionais não foram especificados. Uma direção de produção menciona mais de dez andares e um chefe final diferente, com tom solene, mas o total de andares e a identidade do chefe continuam sem definição e não constituem escopo aprovado.
+
+### Calendário de encontros do protótipo
+
+O protótipo embaralha quatro células de surgimento inimigo predefinidas para criar uma ordem de células elegíveis e, em seguida, preenche o número de vagas de inimigos daquele andar. Inimigos regulares são selecionados independentemente entre as espécies elegíveis naquele andar; pode haver duplicatas. No andar 10, o Bell Guardian é criado como primeiro inimigo e usa a primeira célula dessa ordem aleatória de células elegíveis; sua posição não é uma posição fixa predefinida. Ainda não foi decidido se um encontro futuro lhe atribuirá uma posição fixa.
+
+| Andar | Número de inimigos | Espécies regulares elegíveis |
+|---|---:|---|
 | 1 | 1 | Wraith |
 | 2 | 1 | Wraith, Executioner |
 | 3–5 | 2 | Wraith, Executioner, Crimson Eye |
 | 6–8 | 3 | Wraith, Executioner, Crimson Eye |
 | 9 | 4 | Wraith, Executioner, Crimson Eye |
-| 10 | 4 including the boss | Wraith, Executioner, Crimson Eye |
+| 10 | 4, incluindo o chefe | Wraith, Executioner, Crimson Eye |
 
-On floor `F`, enemies gain `3 × (F − 1)` health and `0.45 × F` attack. That puts the Bell Guardian at **192 HP** and **16.5 normal attack** on floor 10. On every third attack, the Bell Guardian hits its primary target normally and deals **8 additional damage to each other living ally**, regardless of distance. This makes the final encounter a test of the formation's total remaining health as well as its attack output.
+No andar `F`, a escala dos encontros regulares é de `3 × (F − 1)` de vida adicional e `0.45 × F` de ataque, conforme registrado para o protótipo. O Bell Guardian ocupa a primeira vaga inimiga no andar 10; três inimigos regulares ocupam as demais. Seus valores-base no capítulo 8 são, portanto, escalados para 192 HP e 16.5 de ataque normal nesse andar. A cada terceiro ataque, ele acerta o alvo primário com seu golpe normal e causa 8 de dano fixo adicional a cada outro aliado vivo, independentemente da distância. O golpe secundário ignora a proteção da linha de frente.
 
-### Roguelike progression
+A variedade de encontros, andares predefinidos, efeitos ambientais, eventos, minibosses e identidade de futuros chefes continuam como propostas ou questões em aberto.
 
-**Approved — within a run.** The tower ascent brings increasing pressure and opportunities to adapt the deck and formation. Encounter compositions, card and resource rewards, and the lasting consequences of fights should vary progression decisions from one expedition to the next. Survivors and losses make the condition of the formation matter alongside the immediate result.
+## 13. Narrativa e universo ficcional
 
-**Proposed.** Compare curated and variable enemy compositions, special enemies, minibosses, bosses, and events. An encounter or event can ask the player to risk health or resources for a reward that supports a build or helps recover from losses. Vary the threats and available rewards to encourage multiple strategies, and evaluate how far a run can recover from an early setback.
+O enquadramento narrativo documentado atualmente é a subida por uma torre misteriosa à noite, conectada por um elevador e culminando no Bell Guardian do protótipo. O conceito do Recruta descreve um jovem humano motivado pela coragem e pelo desejo de proteger o grupo, mas trata-se de um conceito de personagem, não de uma história completa do mundo.
 
-**Open Decision — between runs.** A fresh start preserves a common baseline. A persistent record can recognize achievements with no effect on power. Unlocks could expand future options and would require progression rules. Select whether any of these belong in the product after evaluating variety within the expedition.
+O universo mais amplo, sua história, elenco de personagens, raças e facções como grupos narrativos, conflitos e eventos narrativos ainda não foram definidos. As etiquetas de raça no protótipo são categorias de Game Design; isso, por si só, não especifica sua lore.
 
-## Controls and presentation
+## 14. Balanceamento
 
-**Implemented — prototype controls and feedback.**
+### Filosofia e evidências
 
-| Control | Feedback |
-| --- | --- |
-| Click a card frame or a living creature on the board | Opens the creature sheet with portrait, race, class, mark, and effective stats. |
-| Click **Summon** | Places an affordable offer in the first free allied cell. The card slot shows **Summoned** afterward. |
-| Click **Reroll** | Replaces the offer hand and updates the mana reserve. |
-| Drag and release a living ally in preparation | Highlights the relevant formation cells and moves or swaps the ally on a valid drop. |
-| Hover over an active synergy badge | Shows the activation rule and the number of currently linked allies for that tag. |
-| Press **Esc** or use the sheet close button | Closes inspection. Esc also clears any pending drag. |
+O balanceamento deve apoiar escolhas significativas de recrutamento e posicionamento, risco e recompensa, efeitos legíveis e mais de uma composição viável. Não há metas finais de balanceamento nem curvas de dificuldade validadas documentadas. Os valores do protótipo nos capítulos 8, 10 e 12 são uma referência para comparação, não metas finais. Valores propostos em conceitos ou documentos J2 são apenas exemplos experimentais.
 
-The preparation HUD shows the current floor, total floors, mana reserve, offers, and available actions. Combat keeps health bars, attack trails, damage flashes, active synergy counts, and live stats for the inspected creature in view. Reward and result panels show survivors and casualties. The ascent panel displays progress toward the next floor.
+### Parâmetros a avaliar
 
-### Prototype presentation
+Entre os parâmetros relevantes estão vida, ataque, intervalo, alcance e custo das criaturas; número e escala de inimigos por andar; renda de mana, limite, custos de nova rolagem e ofertas; probabilidade e efeitos das marcas; capacidade do tabuleiro; pressão causada por baixas/perda de cartas do deck; efeitos e limiares de sinergia; disponibilidade, custo, momento e efeito das magias; composição dos encontros; e duração da partida. Qualquer alteração de fórmula ou parâmetro precisa de uma hipótese declarada e evidências proporcionais ao impacto.
 
-The prototype uses provisional creature sprites, a fixed 2D board with diamond-shaped cells, and a dark skyline with moonlight and moving lift chains. The atlas uses 64 × 64 cells, with one column per species and one row each for idle and attack poses. Marked cards use a glow, and marked creatures have a small board indicator. Enemy health bars are red and carry a distinct marker. The logical viewport is 1920 × 1080, and the 1152 × 720 composition scales uniformly. [Asset catalog](../art/ASSET_CATALOG.md) · [Visual standards](../art/VISUAL_STANDARDS.md) · [Animation guidelines](../art/ANIMATION_GUIDELINES.md)
+### Questões atuais de análise
 
-## Art direction
+Avalie se a perda por baixas se acumula em excesso, se as composições continuam viáveis entre andares, como cura/defesa por magia afetaria a vida persistente, se a proteção da linha de frente se acumula com futuras sinergias defensivas e se alguma compra ou formação domina. Sempre que possível, use comparações com estado inicial fixo; informe fatores de confusão, como diferenças nos atributos, custos e marcas das criaturas, estados dos inimigos e seeds. Modelos numéricos J2 de dano e HP não são regras aprovadas.
 
-**Approved — art direction.** Specific studies and production choices retain the status described below and in the specialist documentation.
+O modelo antigo e expandido de sinergia por proximidade em [Decisões de Design](design-decisions.md#piece-synergy-system) está adiado e não deve ser confundido com o limiar atual aprovado de espécies distintas. Propostas adicionais e métodos de comparação estão vinculados no capítulo 19.
 
-Fable Tower targets PC with a layout designed for desktop. The full board should be visible from an elevated, oblique viewpoint, with clear cell boundaries and enough separation between creatures and the HUD. The ascent through the nighttime tower has the tone of a mysterious fable. The suspended lift platform provides a shared setting across floors, with slate-gray stone, graphite-colored iron, and a subdued night-blue background. Bronze is reserved for ceremonial elements. Lighting can vary with the location, floor, or event, with changes concentrated in the background and along the platform edges. Ornamentation is also concentrated at the edges, and the playable area keeps stable contrast so creatures and combat cues stay readable.
+## 15. Interface e experiência do usuário
 
-Creatures use detailed pixel art, with a native 64 × 64 pixel canvas for each sprite and animation frame. Weaker creatures have simpler, more natural proportions. Stylization increases with a creature's strength and place in progression. Selective exaggeration draws attention to what distinguishes each creature, whether that is a weapon, its clothing, or its overall silhouette. Selective outlines reinforce silhouettes where they might blend into the board or background. Shadows use clear masses, with tonal transitions where they help distinguish materials.
+### Controles e informações do protótipo
 
-Preparation offers should read as individual vertical cards. Each shows a creature portrait, name, and visible mana cost. The hand, available mana and reroll, and the action that starts combat should be easy to distinguish at a glance. The reviewed composition study places the hand at lower left with mana and reroll above it, and the primary action at lower right. Positions, dimensions, card count, illustrated creatures, and displayed values are examples. Card frames, typography, colors, ornament, and icons remain open. [Art direction](../art/ART_DIRECTION.md#escolhas-do-game-director) · [Preparation HUD study](../art/references/preparation-hud-study.png)
+| Entrada | Resposta do protótipo |
+|---|---|
+| Clicar em uma oferta ou criatura viva | Abre uma ficha informativa com retrato, raça, classe, marca e atributos efetivos. |
+| Clicar em **Summon** | Posiciona uma oferta acessível na primeira célula aliada livre; a oferta exibe **Summoned**. |
+| Clicar em **Reroll** | Substitui a mão de ofertas e atualiza a mana. |
+| Arrastar e soltar um aliado durante a preparação | Destaca as células relevantes da formação e move ou troca o aliado quando a soltura é válida. |
+| Passar o cursor sobre um indicador de sinergia ativa | Na revisão histórica `908937a`, o indicador exibia a regra de ativação e a contagem vinculada. Não trate essa dica como comportamento atual verificado da interface. |
+| Pressionar **Esc** ou usar o botão de fechar da ficha | Fecha a inspeção; Esc também cancela um arraste pendente. |
 
-The viewing angle, cell proportions, sprite scale, and minimum supported resolution are still in development. Color and lighting treatments for individual floors and events also remain open, including the visual treatment of the Bell Guardian's bell. [Art direction](../art/ART_DIRECTION.md#escolhas-do-game-director)
+O HUD de preparação mostra andar, total de andares, mana, ofertas, ações disponíveis e o painel **Team composition**. O combate mostra barras de vida, rastros de ataque, flashes de dano, contagens de sinergia e atributos atuais durante a inspeção. Os painéis de recompensa e resultado mostram sobreviventes e baixas; a subida mostra o progresso até o próximo andar. Textos e sinais visuais do protótipo não constituem uma especificação final de interface.
 
-Pre-production plans call for more than ten floors and a different final boss, with a solemn tone for that final encounter. The total floor count and the identity of the final boss remain open. [Pre-production notes](../art/ART_DIRECTION.md#pendências-de-pré-produção)
+### Decisões de UX em aberto
 
-## Implementation and tuning reference
+A navegação final, o suporte a controle/teclado, a resolução mínima, as opções de acessibilidade, a apresentação de requisitos sobrepostos de magias e as prévias de alvos/efeitos continuam indefinidos. O GDD estabelece a necessidade de tornar legíveis ações, custos, elegibilidade, estados e resultados de combate; layouts exatos de interface e padrões de produção pertencem à documentação de arte/interface.
 
-| Source | What it controls |
-| --- | --- |
-| [GameRules.tres](../../balance/GameRules.tres) | Economy, opening deck, board dimensions, enemy spawn cells, marks, defense, movement, and synergies |
-| [AlliedCreatures.tres](../../balance/AlliedCreatures.tres) and [EnemyCreatures.tres](../../balance/EnemyCreatures.tres) | Species IDs, stats, atlas columns, enemy eligibility, floor scaling, and the Bell Guardian ability |
-| [ExpeditionRun.cs](../../expedition/ExpeditionRun.cs) and [ExpeditionController.cs](../../expedition/ExpeditionController.cs) | Run state, preparation actions, reward timing, phase transitions, and deterministic seeding |
-| [BoardLayout.cs](../../combat/BoardLayout.cs) and [CombatSimulation.cs](../../combat/CombatSimulation.cs) | Board bounds, formation, targeting, occupancy, attack timing, and damage |
-| [main.tscn](../../main.tscn) and [scenes/](../../scenes/) | Editable visual composition, arena, HUD, summon cards, creature sheet, and result panels |
-| [PrototypeBaseline.cs](../../tests/PrototypeBaseline.cs) | Integration coverage for summoning, placement, combat, progression, replay, and pointer interaction |
+## 16. Direção artística
 
-For a reproducible playtest, set a non-negative `ExpeditionSeed` on the main scene controller and repeat the same purchases, rerolls, placements, and reward choices. The default selects a new seed per expedition. When changing board dimensions, update the arena's authored floor tiles and review the starting marker and enemy spawn cells.
+<a id="art-direction"></a>
 
-## Open design decisions
+**Aprovado — direção conceitual:** uma torre misteriosa à noite, com contraste estável na área jogável e variação visual concentrada nos fundos e nas bordas das plataformas. O jogador deve ver o tabuleiro inteiro de um ângulo elevado e oblíquo, com limites de célula distintos e separação clara entre criaturas e HUD. A paleta conceitual usa pedra cinza-ardósia, ferro cor de grafite, fundo azul-noturno discreto e bronze reservado a detalhes cerimoniais; a variação de iluminação pode se concentrar nos fundos e nas bordas das plataformas, preservando o contraste da área jogável. O protótipo usa um tabuleiro 2D fixo com células em forma de losango, horizonte escuro, luar e correntes do elevador. A direção das criaturas usa pixel art detalhada em uma tela nativa de 64 × 64; criaturas mais fracas têm proporções mais simples e naturais, com estilização crescente conforme a força/progressão. Exageros seletivos e contornos ajudam a leitura da silhueta e da função. Esses conceitos não substituem a documentação especializada de [Direção de Arte](../art/ART_DIRECTION.md), [Padrões Visuais](../art/VISUAL_STANDARDS.md) ou o catálogo de assets.
 
-| Area | Question for the Game Director |
-| --- | --- |
-| Run deck and casualties | Which deck model and loss policy best support build specialization and recovery? How do rewards, upgrades, duplicates, rarity, draws, and discards work within that model? |
-| Spell intervention | Which hand timing, economy, cast and targeting rules keep interaction readable and preserve formation value? |
-| Synergy and requirements | When do eligibility and ongoing effects change, who benefits, and how are combined requirements expressed to the player? |
-| Character abilities | Which trigger and activation patterns belong in the initial roster exploration, and when should a signature ability become a spell card? |
-| Progression between expeditions | Should discovery and losses remain entirely within each run, or should completed runs contribute to a persistent record or unlocks? |
-| Encounter variety and tower format | Which floors should have authored encounters, environmental effects, or distinctive enemy abilities? How many floors should the future tower have, and who should be its final boss? [Pre-production notes](../art/ART_DIRECTION.md#pendências-de-pré-produção) |
-| Audio | What cues should distinguish a normal hit, a marked summon, the lift arrival, and the Bell Guardian's third attack? |
-| Input and accessibility | Which controller, touch, keyboard navigation, and feedback options should the desktop mouse-first build expand to support? |
-| Playtest targets | What run length, first-floor clear rate, and final-floor clear rate should guide tuning? |
+A direção da preparação usa cartas de oferta verticais distintas, cada uma mostrando retrato da criatura, nome e custo de mana visível. O estudo revisado posiciona a mão no canto inferior esquerdo, mana e nova rolagem acima dela e a ação principal no canto inferior direito; posições e medidas exatas são exemplos. Molduras das cartas, tipografia, ornamentos, ícones, proporções das células, escala dos sprites, resolução mínima, tratamento dos andares e representação do sino do Bell Guardian continuam em produção ou em revisão de design. Consulte os [Padrões Visuais](../art/VISUAL_STANDARDS.md) para detalhes de produção.
+
+## 17. Direção sonora
+
+Não há identidade sonora, trilha, ambiência ou design detalhado de efeitos sonoros aprovado e documentado. O áudio deve comunicar claramente golpes normais, invocações com marca, chegada do elevador e o terceiro ataque do Bell Guardian; a seleção desses sinais, seu estilo e implementação continuam em aberto. Não infira uma trilha ou recurso de áudio apenas pela ambientação.
+
+## 18. Acessibilidade e configurações
+
+Os requisitos de acessibilidade e as opções de configuração disponíveis ao jogador ainda não foram especificados. O design deve ser refinado para reduzir barreiras sem fazer com que informações de estado dependam apenas de cor, e deve avaliar legibilidade, opções de controle, configurações de áudio/visuais, redução de movimento e personalização. Esses são tópicos a definir e validar, não afirmações de que as opções já estejam implementadas.
+
+## 19. Validação de Game Design
+
+### Abordagem de playtest
+
+Use uma build fixa e uma seed de expedição não negativa ao comparar partidas repetidas; repita as mesmas compras, novas rolagens, posições e recompensas. Registre ambiente/build, seed e andar, ofertas e marcas, escolhas de formação e seus motivos, duração e resultado do combate, baixas, vida dos sobreviventes, recompensas selecionadas e a interpretação dos sinais pelo jogador antes de explicá-los. Identifique comparações como não controladas quando as condições iniciais diferirem. O procedimento completo do protótipo está no [Protocolo de Playtest](playtest-protocol.md).
+
+### Questões e critérios observáveis
+
+- Os jogadores conseguem entender ofertas, custos, posicionamento, proteção da linha de frente, contagem de sinergia e resultados de batalha pelos sinais disponíveis?
+- As escolhas de recrutamento e posicionamento mudam quando o jogador vê uma espécie distinta compatível, uma duplicata ou uma composição sem característica compartilhada?
+- Sobreviventes e perdas causadas por baixas tornam a próxima preparação significativamente diferente sem impossibilitar a recuperação?
+- A intervenção planejada com magias oferece uma decisão útil, deixando tempo para ler o combate e mantendo a formação como elemento central?
+- Duração do combate, primeira baixa, vida retida, compreensão do jogador e escolhas reais de recrutamento/posicionamento revelam estratégias dominantes ou riscos não intencionais?
+
+Estas são perguntas de validação, não limiares para aprovação. Nenhuma meta geral de duração da partida ou de sucesso no primeiro/último andar foi aprovada.
+
+Critérios de aceitação de jogabilidade e a cronologia da Bola de Fogo do Mago estão em [conceito do Mago de Fogo](creature-concepts/mago-de-fogo.md).
+
+### Estudos propostos
+
+Os arquivos J2 de composição, ativação, sinais de sinergia, dano de Warrior e vitalidade de Human contêm cenários em papel ou comparações propostas, não resultados de playtest nem regras aprovadas. Eles distinguem duas espécies de cópias duplicadas, alternativas de atualização/perda, possíveis destinatários de efeitos, fórmulas de dano e persistência de vida. Nenhum resultado de sessão real está registrado nesses arquivos de cenários/modelos. Uma comparação de composição pode sofrer interferência de espécies, custos, atributos e marcas diferentes; os relatórios apontam explicitamente essas limitações. A exploração de magias propõe uma mão pequena de magias universais e compara combates com/sem elas, registrando escolhas, tempo de mira, cancelamentos, baixas e vida retida. Consulte [ideias](ideas-to-study.md), [candidatas de composição](j2-synergy-compositions.md), [cenários de ativação](j2-synergy-activation-scenarios.md), [protocolo de playtest de composição](j2-composition-playtest.md), [esboço de sinais](j2.3-synergy-signals.md), [modelo de dano de Warrior](j2.4-warrior-damage-model.md) e [modelo de vitalidade de Human](j2.4-warrior-vitality-model.md).
+
+<a id="open-design-decisions"></a>
+
+### Decisões de Game Design em aberto
+
+- **Deck e conjunto inicial:** escolher a relação entre decks de invocação e magia, cópias iniciais, aquisição/remoção/melhorias e recuperação de baixas.
+- **Efeitos de sinergia:** definir beneficiários, valores, momento de atualização após baixas, tratamento de cópias, acúmulo, comportamento de HP de Human e limiares além de duas espécies.
+- **Magias e habilidades:** definir resolução da elegibilidade, custos/recursos, seleção de alvos, momento, invalidação/cancelamento, efeitos após confirmação e reembolsos.
+- **Elenco/progressão de criaturas:** estabelecer relação entre nível e poder, regras de cópias iniciais, semântica das variantes, futuras espécies e detalhes de habilidades.
+- **Escopo da partida:** decidir progressão permanente, total de andares, chefe final, variedade de encontros e sistema de eventos.
+- **Suporte ao jogador:** definir público, integração inicial, suporte a controles, acessibilidade e opções de configuração.
+- **Apresentação/validação:** especificar interface e som finais, além de metas mensuráveis de playtest quando necessário.
+
+## 20. Glossário
+
+| Termo | Significado oficial |
+|---|---|
+| **Expedição / partida** | Sequência de encontros e decisões por andar, do início de uma nova partida até vitória, derrota ou outro encerramento definido. |
+| **Andar** | Uma etapa de encontro durante a subida da torre. |
+| **Formação** | Criaturas aliadas do jogador e as células aliadas a elas designadas. |
+| **Célula de origem** | Célula de formação designada a um aliado; no protótipo, determina a proteção da linha de frente e o posicionamento no andar seguinte. |
+| **Espécie** | Identidade contada uma vez para uma sinergia de raça/classe, independentemente de cópias ou marcas visuais. |
+| **Raça** | Tag que descreve a origem ou natureza de uma criatura. |
+| **Classe** | Tag que descreve a especialização ou função de combate de uma criatura. |
+| **Facção** | Vínculo de uma criatura com um grupo ou entidade; mecânicas de facção estão adiadas. |
+| **Sinergia** | Efeito coletivo ativado quando uma composição satisfaz a condição de característica. O limiar aprovado de espécies distintas está definido no capítulo 6; os efeitos continuam pendentes. |
+| **Conjunto/deck de invocação** | Conjunto reutilizável de cópias de espécies do qual são retiradas as ofertas de invocação do protótipo. |
+| **Oferta / mão** | Cartas de invocação atualmente disponíveis ao jogador durante a preparação. |
+| **Marca** | Modificador atribuído a uma oferta e mantido por um sobrevivente invocado: Vital, Astral ou Swift no protótipo. |
+| **Descoberta** | Recompensa do protótipo que adiciona ao conjunto de invocação uma cópia de espécie antes indisponível. |
+| **Linha de frente** | Linha aliada 2 do tabuleiro do protótipo; ser designado a ela concede a redução documentada de dano de ataques normais. |
+| **Mana de combate** | Recurso por criatura, acumulado com ataques básicos que alcançam o contato e gasto por habilidades que o declaram (decisão 008). |
+| **Bola de Fogo** | Habilidade do Mago de Fogo: carga, soltura, voo e impacto de um projétil de alvo único, usada quando a mana de combate está cheia. |
+| **Soltura** | Marco em que a carga de uma habilidade com projétil passa a pertencer à simulação e consome seu recurso. |
+| **Impacto** | Marco em que um projétil aplica seu dano, se o alvo e o alcance ainda forem válidos. |
+
+### Documentos de apoio
+
+- [Padrões do GDD](gdd-standards.md) — regras permanentes para manter este documento.
+- [Decisões de Design](design-decisions.md) — histórico de decisões e modelo histórico/proposto de sinergia.
+- [Mecânicas](mechanics.md) — referência versionada das mecânicas do protótipo jogável.
+- [Sistema de Sinergias](synergy-system.md) e [Sistema de Criaturas](creature-system.md) — propostas detalhadas de design e regras conceituais de apoio.
+- [Conceito de criatura: Recruta da Torre](creature-concepts/recruta-da-torre.md) — conceito de identidade aprovado e valores ainda não definidos.
+- [Ideias para estudo](ideas-to-study.md) — exploração de magias não aprovada.
+- [Protocolo de Playtest](playtest-protocol.md) e arquivos J2 — procedimentos de validação, cenários em papel e hipóteses.
+- [Documento de balanceamento](balacing.md), [documento de progressão](progression.md) e [lista de bugs](bug-to-report.md) estão atualmente vazios; isso não significa que as áreas correspondentes do jogo não tenham regras ou problemas.
