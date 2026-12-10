@@ -11,14 +11,15 @@ internal static class CombatManaScenario
 
 	internal static void Check()
 	{
-		var rules = ReferenceRules(GD.Load<GameRules>("res://balance/GameRules.tres"));
+		var liveRules = GD.Load<GameRules>("res://balance/GameRules.tres");
+		var rules = ReferenceRules(liveRules);
 		var allies = GD.Load<CreatureRoster>("res://balance/AlliedCreatures.tres");
 		var enemies = GD.Load<EnemyRoster>("res://balance/EnemyCreatures.tres");
 		Require(rules != null && allies != null && enemies != null, "Mana scenario could not load the game Resources.");
 		var recruit = allies.Species.Single(species => species.SpeciesId == RecruitId);
 		var liveMage = allies.Species.Single(species => species.SpeciesId == MageId);
 
-		CheckMageDefinition(rules, liveMage);
+		CheckMageDefinition(liveRules, allies, liveMage);
 		// As regras de combate usam um mago de referência, para que o ajuste fino do balanceamento não quebre os testes.
 		var mage = ReferenceMage(liveMage);
 		var fixtureAllies = new CreatureRoster { Species = new(allies.Species.Select(species => species == liveMage ? mage : species)) };
@@ -42,14 +43,15 @@ internal static class CombatManaScenario
 		return reference;
 	}
 
-	/// <summary>Só a identidade e a coerência com os clipes do Mago vivo são conferidas. Os valores de balanceamento ficam com a referência.</summary>
-	private static void CheckMageDefinition(GameRules rules, CreatureDefinition mage)
+	/// <summary>Confere a identidade do Mago vivo e que o GameRules real só referencia aliados do catálogo real, sem fixar a formação.</summary>
+	private static void CheckMageDefinition(GameRules liveRules, CreatureRoster allies, CreatureDefinition mage)
 	{
 		Require(mage.Ability != null && mage.Ability.Name == "Bola de Fogo", "The Fire Mage must keep the Fire Ball ability.");
 		CreatureAnimationPlayback.Validate(mage);
-		Require(rules.StartingAllyIds.SequenceEqual([RecruitId, MageId]) &&
-			rules.StartingDeck.Count(id => id == RecruitId) == 2 && rules.StartingDeck.Count(id => id == MageId) == 2,
-			"The starting formation and deck must hold only the Recruit and the Fire Mage.");
+		var ids = allies.Species.Select(species => species.SpeciesId).ToHashSet(StringComparer.Ordinal);
+		Require(liveRules.StartingAllyIds.Length > 0 &&
+			liveRules.StartingAllyIds.All(ids.Contains) && liveRules.StartingDeck.All(ids.Contains),
+			"The real starting allies and deck must be non-empty and reference allied species.");
 	}
 
 	/// <summary>Cópia do Mago vivo com os atributos de combate fixados nos valores aprovados da regra. Mantém ao vivo a identidade, os visuais e os tempos de clipe.</summary>

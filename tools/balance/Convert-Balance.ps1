@@ -11,6 +11,16 @@ property default) before and after the conversion, and the two must be identical
 Steps: Before (snapshot of the old layout), Convert (writes the new files), After (snapshot of the new layout),
 Compare (exit code 1 when the snapshots differ), All (the four in order).
 The legacy constants are read from ConstantsRoot (default Root) and must still exist there when Convert runs.
+
+ONE-TIME MIGRATION TOOL. It was used once, to move the balance data to one file per creature and per synergy.
+The Before and Convert steps depend on constants that no longer exist in the current code (the synergy constants of
+CombatSynergies.cs and ProjectileImpactRange of CombatSimulation.cs) and on the old roster layout, so they only work
+with -ConstantsRoot pointing to a checkout from before the refactoring (for example commit a6c9803). After and
+Compare only read the new layout.
+
+.EXAMPLE
+git worktree add --detach $env:TEMP\fable-old a6c9803
+.\tools\balance\Convert-Balance.ps1 -ConstantsRoot $env:TEMP\fable-old -SnapshotDir $env:TEMP\snap -Label run
 #>
 [CmdletBinding()]
 param(
