@@ -26,7 +26,7 @@ public sealed class ExpeditionRun
 	public int Mana { get; private set; }
 	public int CombatTicks { get; private set; }
 	public bool CombatStalemate { get; private set; }
-	internal CombatSynergies Synergies { get; } = new();
+	internal CombatSynergies Synergies { get; }
 
 	private const double CombatStep = 1.0 / 60;
 	internal const int MaximumCombatTicks = 3600;
@@ -56,6 +56,8 @@ public sealed class ExpeditionRun
 		Seed = seed ?? Random.Shared.NextInt64();
 		random.Seed = unchecked((ulong)Seed);
 
+		ValidateSynergies(rules.Synergies);
+		Synergies = new CombatSynergies(rules.Synergies);
 		var definitions = allies.Species.Concat(enemies.Species).ToArray();
 		catalog = ValidateCatalog(definitions);
 		Species = Array.AsReadOnly(definitions);
@@ -114,6 +116,22 @@ public sealed class ExpeditionRun
 					$"MovementSpeed must be finite and between {minimumSpeed:R} and {MaximumMovementSpeed:R} cells per second for a {layout.Size.X}x{layout.Size.Y} board."));
 	}
 
+	/// <summary>Valida o catálogo de sinergias: identificadores e pares categoria e traço únicos, limite e valor do efeito.</summary>
+	private static void ValidateSynergies(IReadOnlyList<SynergyDefinition> synergies)
+	{
+		var ids = new HashSet<string>(StringComparer.Ordinal);
+		var traits = new HashSet<(TraitCategory, string)>();
+		foreach (var synergy in synergies)
+		{
+			if (synergy == null || string.IsNullOrWhiteSpace(synergy.Id) || !ids.Add(synergy.Id) ||
+				!Enum.IsDefined(synergy.Category) || !Enum.IsDefined(synergy.Effect) ||
+				string.IsNullOrWhiteSpace(synergy.Trait) || !traits.Add((synergy.Category, synergy.Trait)) ||
+				synergy.Threshold < 1 || !double.IsFinite(synergy.Value) || synergy.Value <= 0 ||
+				synergy.Effect == SynergyEffect.MaxHealthFlat && synergy.Value != Math.Truncate(synergy.Value))
+				throw new ArgumentException($"Invalid synergy '{synergy?.Id}'.");
+		}
+	}
+
 	/// <summary>Valida referências únicas e atributos necessários para criar e simular as criaturas.</summary>
 	private static Dictionary<string, CreatureDefinition> ValidateCatalog(IEnumerable<CreatureDefinition> definitions)
 	{
@@ -128,13 +146,13 @@ public sealed class ExpeditionRun
 				throw new ArgumentException($"Atlas column must be non-negative and unique for '{definition.SpeciesId}'.");
 			if (!float.IsFinite(definition.SpriteSize) || definition.SpriteSize <= 0 ||
 				definition.BaseHealth <= 0 || definition.BaseDamage < 0 || definition.BasePower < 0 ||
-				definition.ManaCost < 0 || definition.MaxMana < 0 || definition.ManaPerHit < 0 ||
-				(definition.MaxMana > 0 && (definition.ManaPerHit <= 0 || definition.TimedAttack == null)) ||
+				definition.ManaCost < 0 ||
 				!double.IsFinite(definition.AttackInterval) || definition.AttackInterval <= 0 ||
 				!double.IsFinite(definition.AttackRange) || definition.AttackRange <= 0 ||
 				definition.FirstEncounterFloor < 1 || definition.BellStrikeInterval < 0 || definition.BellStrikeDamage < 0 ||
 				(definition.BellStrikeInterval == 0) != (definition.BellStrikeDamage == 0) ||
-				definition.Level < 0 || definition.TimedAttack is { } timed && !timed.IsValid(definition.MaxMana > 0))
+				definition.Level < 0 || definition.Ability is { } ability &&
+				!(ability.IsValid() && AbilityDefinition.IsValidTiming(definition.BasicContact, definition.BasicDuration)))
 				throw new ArgumentException($"Invalid creature attributes for '{definition.SpeciesId}'.");
 		}
 		return byId;

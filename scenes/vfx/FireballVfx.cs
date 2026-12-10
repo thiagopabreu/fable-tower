@@ -89,14 +89,14 @@ internal sealed class FireballVfx
 
 	/// <summary>Criaturas com especial de projétil e sprites próprios usam este VFX no lugar da trilha genérica.</summary>
 	public static bool Casts(CreatureDefinition definition) =>
-		definition.Visuals != null && definition.TimedAttack is { SpecialProjectileFlight: > 0 };
+		definition.Visuals != null && definition.Ability is { ProjectileFlight: > 0 };
 
 	/// <summary>Confere se o roteiro do VFX coincide com os tempos da definição de combate.</summary>
 	public void Validate(CreatureDefinition definition)
 	{
-		var attack = definition.TimedAttack;
-		Require(Math.Abs(attack.SpecialContact * 1000 - p.ReleaseMs) < 0.5 &&
-			Math.Abs(attack.SpecialProjectileFlight * 1000 - p.FlightMs) < 0.5,
+		var ability = definition.Ability;
+		Require(Math.Abs(ability.Contact * 1000 - p.ReleaseMs) < 0.5 &&
+			Math.Abs(ability.ProjectileFlight * 1000 - p.FlightMs) < 0.5,
 			$"VFX timeline does not match the special timing of '{definition.SpeciesId}'");
 	}
 
@@ -153,7 +153,7 @@ internal sealed class FireballVfx
 				flights[e.Id] = new Flight
 				{
 					Id = e.Id, Caster = e.Caster, Target = e.Target, ReleaseSim = e.SimTime, ReleaseClock = start,
-					FlightSeconds = e.Caster.Definition.TimedAttack.SpecialProjectileFlight,
+					FlightSeconds = e.Caster.Definition.Ability.ProjectileFlight,
 					Side = seed.Next(2), Jitter = seed.Next(-1, 2)
 				};
 				break;

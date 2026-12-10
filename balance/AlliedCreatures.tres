@@ -2,69 +2,9 @@
 
 [ext_resource type="Script" path="res://balance/CreatureRoster.cs" id="1_roster"]
 [ext_resource type="Script" path="res://balance/CreatureDefinition.cs" id="2_definition"]
-[ext_resource type="Resource" path="res://balance/RecrutaVisuals.tres" id="3_recruit_visuals"]
-[ext_resource type="Script" path="res://balance/TimedAttackDefinition.cs" id="4_timed_attack"]
-[ext_resource type="Resource" path="res://balance/FireMageVisuals.tres" id="5_fire_mage_visuals"]
-
-[sub_resource type="Resource" id="TimedAttack_recruit"]
-script = ExtResource("4_timed_attack")
-BasicContact = 0.37
-BasicDuration = 0.7
-SpecialName = "Golpe Certeiro"
-BasicHitsPerSpecial = 2
-SpecialScaling = 0
-SpecialDamage = 0
-SpecialRatio = 1.75
-SpecialContact = 0.455
-SpecialDuration = 0.835
-
-[sub_resource type="Resource" id="Species_recruit"]
-script = ExtResource("2_definition")
-SpeciesId = "tower_recruit"
-DisplayName = "Recruta da Torre"
-Race = "Human"
-ClassName = "Warrior"
-Level = 1
-BaseHealth = 62
-BaseDamage = 8
-AttackInterval = 1.15
-AttackRange = 1.0
-ManaCost = 2
-CardTint = Color(0.7490196078, 0.5019607843, 0.3764705882, 1)
-TimedAttack = SubResource("TimedAttack_recruit")
-Visuals = ExtResource("3_recruit_visuals")
-
-[sub_resource type="Resource" id="TimedAttack_fire_mage"]
-script = ExtResource("4_timed_attack")
-BasicContact = 0.2
-BasicDuration = 0.52
-SpecialName = "Bola de Fogo"
-SpecialScaling = 1
-SpecialDamage = 0
-SpecialRatio = 2.0
-SpecialContact = 0.48
-SpecialDuration = 0.9
-SpecialProjectileFlight = 0.3
-
-[sub_resource type="Resource" id="Species_fire_mage"]
-script = ExtResource("2_definition")
-SpeciesId = "fire_mage"
-DisplayName = "Mago de Fogo"
-Race = "Human"
-ClassName = "Mage"
-Level = 1
-BaseHealth = 40
-BaseDamage = 6
-BasePower = 8
-MaxMana = 60
-ManaPerHit = 15
-AttackInterval = 1.4
-AttackRange = 2.0
-ManaCost = 2
-CardTint = Color(0.9411764706, 0.4509803922, 0.2352941176, 1)
-TimedAttack = SubResource("TimedAttack_fire_mage")
-Visuals = ExtResource("5_fire_mage_visuals")
+[ext_resource type="Resource" path="res://balance/creatures/tower-recruit.tres" id="3_tower_recruit"]
+[ext_resource type="Resource" path="res://balance/creatures/fire-mage.tres" id="4_fire_mage"]
 
 [resource]
 script = ExtResource("1_roster")
-Species = Array[ExtResource("2_definition")]([SubResource("Species_recruit"), SubResource("Species_fire_mage")])
+Species = Array[ExtResource("2_definition")]([ExtResource("3_tower_recruit"), ExtResource("4_fire_mage")])

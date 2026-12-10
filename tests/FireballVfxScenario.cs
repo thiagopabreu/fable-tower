@@ -114,7 +114,7 @@ public partial class FireballVfxScenario : Node
 	{
 		var run = new ExpeditionRun(game.Rules, game.Allies, game.Enemies, 1711);
 		mage = run.Army.Single(unit => FireballVfx.Casts(unit.Definition));
-		mage.Mana = mage.Definition.MaxMana;
+		mage.Mana = mage.Definition.Ability.MaxMana;
 		run.BeginCombat();
 		return run;
 	}

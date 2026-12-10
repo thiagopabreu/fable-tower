@@ -1,8 +1,8 @@
-internal sealed class TimedAttack(CreatureState target, bool isSpecial, TimedAttackDefinition definition)
+internal sealed class TimedAttack(CreatureState target, bool isSpecial, CreatureDefinition definition)
 {
 	private const double TickTolerance = 1e-9;
-	private readonly double contact = isSpecial ? definition.SpecialContact : definition.BasicContact;
-	private readonly double duration = isSpecial ? definition.SpecialDuration : definition.BasicDuration;
+	private readonly double contact = isSpecial ? definition.Ability.Contact : definition.BasicContact;
+	private readonly double duration = isSpecial ? definition.Ability.Duration : definition.BasicDuration;
 	private bool contactPassed;
 	private bool targetInvalidated;
 

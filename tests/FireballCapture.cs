@@ -25,7 +25,7 @@ public partial class FireballCapture : Node
 			var run = game.Run;
 			var mage = run.Army.Single(unit => FireballVfx.Casts(unit.Definition));
 			game.StartBattle();
-			mage.Mana = mage.Definition.MaxMana;
+			mage.Mana = mage.Definition.Ability.MaxMana;
 			bool charged = false, flew = false;
 			double impactAt = -1;
 			var start = Time.GetTicksMsec();

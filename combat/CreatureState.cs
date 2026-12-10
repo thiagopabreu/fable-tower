@@ -30,11 +30,11 @@ public partial class CreatureState : RefCounted
 	internal double PowerMultiplier { get; set; } = 1;
 	internal double EffectiveAttack => Damage * AttackMultiplier;
 	internal double EffectivePower => Power * PowerMultiplier;
-	internal bool UsesMana => Definition.MaxMana > 0;
+	internal bool UsesMana => Definition.Ability?.MaxMana > 0;
 
 	/// <summary>Define se o próximo ataque cronometrado é a habilidade: mana cheia ou contagem de básicos atingida.</summary>
-	internal bool IsSpecialReady(TimedAttackDefinition attack) =>
-		UsesMana ? Mana >= Definition.MaxMana : BasicHitsSinceSpecial >= attack.BasicHitsPerSpecial;
+	internal bool IsSpecialReady(AbilityDefinition ability) =>
+		UsesMana ? Mana >= ability.MaxMana : BasicHitsSinceSpecial >= ability.BasicHitsRequired;
 
 	public bool IsAlive => Health > 0;
 	public Vector2 ExpectedCell => IsMoving ? Destination : Position;

@@ -122,20 +122,25 @@ public partial class ExpeditionHud : Control
         displayedLivingAllies = livingAllies;
         var (races, classes) = run.CountComposition();
         var rows = races.OrderBy(pair => pair.Key, StringComparer.Ordinal)
-            .Select(pair => CompositionLine("Race", pair, pair.Key == CombatSynergies.Human, run.Synergies.HumanActive))
+            .Select(pair => CompositionLine(TraitCategory.Race, pair))
             .Concat(classes.OrderBy(pair => pair.Key, StringComparer.Ordinal)
-                .Select(pair => CompositionLine("Class", pair, pair.Key is CombatSynergies.Warrior or CombatSynergies.Mage,
-                    pair.Key == CombatSynergies.Warrior ? run.Synergies.WarriorActive : run.Synergies.MageActive)));
+                .Select(pair => CompositionLine(TraitCategory.Class, pair)));
         compositionCounts.Text = races.Count + classes.Count == 0
             ? "No composition traits present."
             : string.Join("\n", rows);
     }
 
-    private static string CompositionLine(string category, KeyValuePair<string, int> trait, bool hasEffect, bool active)
+    /// <summary>Traços sem sinergia mostram o menor limite do catálogo e nenhum estado.</summary>
+    private string CompositionLine(TraitCategory category, KeyValuePair<string, int> trait)
     {
-        string row = $"{category}: {trait.Key}  {trait.Value}/{CombatSynergies.Threshold}";
-        if (!hasEffect)
+        var synergy = run.Rules.Synergies.FirstOrDefault(s => s.Category == category && s.Trait == trait.Key);
+        int threshold = synergy?.Threshold ?? DisplayThreshold;
+        string row = $"{category}: {trait.Key}  {trait.Value}/{threshold}";
+        if (synergy == null)
             return row;
-        return active ? $"{row} (active)" : trait.Value >= CombatSynergies.Threshold ? $"{row} (ready)" : row;
+        return run.Synergies.IsActive(synergy.Id) ? $"{row} (active)" : trait.Value >= threshold ? $"{row} (ready)" : row;
     }
+
+    /// <summary>Menor limite do catálogo de sinergias. Sem sinergias, usa o limite padrão da definição.</summary>
+    private int DisplayThreshold => run.Rules.Synergies.Select(s => s.Threshold).DefaultIfEmpty(2).Min();
 }

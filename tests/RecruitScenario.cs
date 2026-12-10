@@ -10,7 +10,7 @@ internal static class RecruitScenario
 
 	internal static void Check()
 	{
-		var rules = GD.Load<GameRules>("res://balance/GameRules.tres");
+		var rules = CombatManaScenario.ReferenceRules(GD.Load<GameRules>("res://balance/GameRules.tres"));
 		var allies = GD.Load<CreatureRoster>("res://balance/AlliedCreatures.tres");
 		var enemies = GD.Load<EnemyRoster>("res://balance/EnemyCreatures.tres");
 		Require(rules != null && allies != null && enemies != null, "Recruit scenario could not load the game Resources.");
@@ -37,11 +37,11 @@ internal static class RecruitScenario
 			"Recruit's approved level, traits or combat attributes differ.");
 		Require(startingDeck.Count(id => id == RecruitId) == 2,
 			"The starting summon deck must contain two Recruit copies.");
-		Require(recruit.TimedAttack != null && recruit.TimedAttack.BasicHitsPerSpecial == 2 &&
-			recruit.TimedAttack.SpecialScaling == SpecialScaling.Physical && recruit.TimedAttack.SpecialDamage == 0 &&
-			Near(recruit.TimedAttack.SpecialRatio, 1.75) && recruit.MaxMana == 0 && recruit.BasePower == 0 &&
-			Near(recruit.TimedAttack.BasicContact, 0.370) &&
-			Near(recruit.TimedAttack.SpecialContact, 0.455),
+		Require(recruit.Ability != null && recruit.Ability.BasicHitsRequired == 2 &&
+			recruit.Ability.Scaling == SpecialScaling.Physical && recruit.Ability.FixedDamage == 0 &&
+			Near(recruit.Ability.Ratio, 1.75) && recruit.Ability.MaxMana == 0 && recruit.BasePower == 0 &&
+			Near(recruit.BasicContact, 0.370) &&
+			Near(recruit.Ability.Contact, 0.455),
 			"Recruit's attack cadence or contact timing differs from the approved definition.");
 
 		CreatureAnimationPlayback.Validate(recruit);
@@ -62,8 +62,8 @@ internal static class RecruitScenario
 		Require(basicContact?.Region == new Rect2(128, 64, 64, 64) &&
 			specialContact?.Region == new Rect2(128, 64, 64, 64),
 			"The basic or special attack contact frame is not frame 5 in its sheet.");
-		Require(Near(SumFrameDurations(frames, "basic_attack", 5), recruit.TimedAttack.BasicContact) &&
-			Near(SumFrameDurations(frames, "special_attack", 5), recruit.TimedAttack.SpecialContact),
+		Require(Near(SumFrameDurations(frames, "basic_attack", 5), recruit.BasicContact) &&
+			Near(SumFrameDurations(frames, "special_attack", 5), recruit.Ability.Contact),
 			"Attack contacts do not align with frame 5 in the approved animation sheets.");
 
 		var actor = MakeActor(recruit, new Vector2(0, 2));
@@ -150,7 +150,7 @@ internal static class RecruitScenario
 
 		StartAttack(combat, army, foes, traces, actor, isSpecial: true, ref clock);
 		AdvanceTicks(combat, army, foes, traces, ref clock, 20);
-		Require(actor.Attack.Elapsed < recruit.TimedAttack.SpecialContact,
+		Require(actor.Attack.Elapsed < recruit.Ability.Contact,
 			"The QA target invalidation occurred after the special contact.");
 		primary.Health = 0;
 		AdvanceUntilAttackEnds(combat, army, foes, traces, actor, ref clock);
@@ -185,7 +185,7 @@ internal static class RecruitScenario
 		Require(duplicateRaces.GetValueOrDefault("Human") == 1 && duplicateClasses.GetValueOrDefault("Warrior") == 1,
 			"Two copies of one species counted twice toward composition.");
 		duplicateRun.BeginCombat();
-		Require(!duplicateRun.Synergies.HumanActive && !duplicateRun.Synergies.WarriorActive &&
+		Require(!duplicateRun.Synergies.IsActive("human") && !duplicateRun.Synergies.IsActive("warrior") &&
 			duplicateCopies.All(unit => unit.MaxHealth == recruit.BaseHealth && Near(unit.AttackMultiplier, 1)),
 			"Duplicate Recruit copies incorrectly activated a synergy.");
 
@@ -203,14 +203,14 @@ internal static class RecruitScenario
 		var helper = fighters.Single(unit => unit.Definition.SpeciesId == partner.SpeciesId);
 		woundedRecruit.Health = 40;
 		run.BeginCombat();
-		Require(run.Synergies.HumanActive && run.Synergies.WarriorActive &&
+		Require(run.Synergies.IsActive("human") && run.Synergies.IsActive("warrior") &&
 			woundedRecruit.MaxHealth == 92 && woundedRecruit.Health == 40 &&
 			otherRecruit.MaxHealth == 92 && otherRecruit.Health == recruit.BaseHealth &&
 			helper.MaxHealth == helper.Definition.BaseHealth + 30 && Near(woundedRecruit.AttackMultiplier, 1.15),
 			"Human or Warrior synergy did not apply the approved frozen bonus without healing.");
 
 		helper.Health = 0;
-		Require(run.Synergies.HumanActive && run.Synergies.WarriorActive &&
+		Require(run.Synergies.IsActive("human") && run.Synergies.IsActive("warrior") &&
 			woundedRecruit.MaxHealth == 92 && Near(woundedRecruit.AttackMultiplier, 1.15),
 			"The combat synergies changed after the partner species was defeated.");
 
@@ -230,7 +230,7 @@ internal static class RecruitScenario
 			"Warrior synergy did not scale the basic attack and the special once through the effective Attack (16.1).");
 
 		run.Foes[0].Health = 0;
-		Require(run.AdvanceCombat(CombatStep) && !run.Synergies.HumanActive && !run.Synergies.WarriorActive &&
+		Require(run.AdvanceCombat(CombatStep) && !run.Synergies.IsActive("human") && !run.Synergies.IsActive("warrior") &&
 			woundedRecruit.MaxHealth == recruit.BaseHealth && Near(woundedRecruit.AttackMultiplier, 1),
 			"Combat end did not remove the frozen synergy effects.");
 		run.Settle();
@@ -256,16 +256,16 @@ internal static class RecruitScenario
 		int targetVersion = expectedTarget.DamageVersion;
 		int attackerVersion = attacker.DamageVersion;
 		int contactSteps = 0;
-		int maximumSteps = (int)Math.Ceiling((special ? attacker.Definition.TimedAttack.SpecialDuration :
-			attacker.Definition.TimedAttack.BasicDuration) / CombatStep) + 1;
+		int maximumSteps = (int)Math.Ceiling((special ? attacker.Definition.Ability.Duration :
+			attacker.Definition.BasicDuration) / CombatStep) + 1;
 		while (expectedTarget.DamageVersion == targetVersion && contactSteps < maximumSteps)
 		{
 			AdvanceTicks(simulation, team, targets, traces, ref time, 1);
 			contactSteps++;
 			animation?.Observe(attacker, time, 0, inCombat: true);
 		}
-		double contact = special ? attacker.Definition.TimedAttack.SpecialContact :
-			attacker.Definition.TimedAttack.BasicContact;
+		double contact = special ? attacker.Definition.Ability.Contact :
+			attacker.Definition.BasicContact;
 		Require(expectedTarget.DamageVersion == targetVersion + 1 && attacker.Attack?.Target == expectedTarget &&
 			contactSteps == (int)Math.Ceiling(contact / CombatStep - 1e-9) &&
 			Near(healthBefore - expectedTarget.Health, expectedDamage),

@@ -11,9 +11,7 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 	private readonly List<PendingProjectile> projectiles = [];
 	private readonly List<ProjectileEvent> projectileEvents = [];
 	private const double TickTolerance = 1e-9;
-	/// <summary>Distância máxima, em células, entre o mago e o alvo para o projétil ainda acertar.</summary>
-	private const double ProjectileImpactRange = 3;
-	/// <summary>Folga de ponto flutuante na distância, para o limite de 3 células valer de forma inclusiva. Não há epsilon de distância no projeto.</summary>
+	/// <summary>Folga de ponto flutuante na distância, para o alcance do projétil valer de forma inclusiva. Não há epsilon de distância no projeto.</summary>
 	private const double RangeTolerance = 1e-6;
 	private int nextProjectileId = 1;
 
@@ -125,22 +123,22 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 			return;
 		}
 
-		var timedAttack = unit.Definition.TimedAttack;
-		if (unit.Cooldown > (timedAttack == null ? 0 : 1e-9))
+		var ability = unit.Definition.Ability;
+		if (unit.Cooldown > (ability == null ? 0 : 1e-9))
 			return;
 		unit.Cooldown = unit.AttackInterval;
-		if (timedAttack != null)
+		if (ability != null)
 		{
-			unit.Attack = new TimedAttack(nearest, unit.IsSpecialReady(timedAttack), timedAttack);
+			unit.Attack = new TimedAttack(nearest, unit.IsSpecialReady(ability), unit.Definition);
 			return;
 		}
 		unit.Hits++;
 		NormalStrike(unit, nearest, unit.EffectiveAttack, traces);
-		var ability = unit.Definition;
-		if (ability.BellStrikeInterval > 0 && unit.Hits % ability.BellStrikeInterval == 0)
+		var definition = unit.Definition;
+		if (definition.BellStrikeInterval > 0 && unit.Hits % definition.BellStrikeInterval == 0)
 			foreach (var target in targets)
 				if (target != nearest && target.IsAlive)
-					Strike(unit, target, ability.BellStrikeDamage, traces);
+					Strike(unit, target, definition.BellStrikeDamage, traces);
 	}
 
 	/// <summary>Alvo vivo mais próximo. Em empate de distância vence o primeiro da lista, a ordem da formação.</summary>
@@ -164,8 +162,8 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 		double range, double dt)
 	{
 		var target = attack.Target;
-		var timed = unit.Definition.TimedAttack;
-		if (attack.IsSpecial && timed.SpecialProjectileFlight > 0)
+		var ability = unit.Definition.Ability;
+		if (attack.IsSpecial && ability.ProjectileFlight > 0)
 		{
 			// Só a morte do conjurador interrompe a carga. O alvo é escolhido na soltura.
 			if (attack.Advance(dt, targetValid: true))
@@ -180,7 +178,7 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 					unit.BasicHitsSinceSpecial = 0;
 					unit.Mana = 0;
 					unit.Hits++;
-					Release(unit, chosen, SpecialDamage(unit, timed), timed.SpecialProjectileFlight);
+					Release(unit, chosen, SpecialDamage(unit, ability), ability.ProjectileFlight);
 				}
 			}
 			if (attack.Finished)
@@ -194,12 +192,12 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 			{
 				unit.BasicHitsSinceSpecial = 0;
 				unit.Mana = 0;
-				damage = SpecialDamage(unit, timed);
+				damage = SpecialDamage(unit, ability);
 			}
 			else
 			{
 				if (unit.UsesMana)
-					unit.Mana = Math.Min(unit.Definition.MaxMana, unit.Mana + unit.Definition.ManaPerHit);
+					unit.Mana = Math.Min(ability.MaxMana, unit.Mana + ability.ManaPerHit);
 				else
 					unit.BasicHitsSinceSpecial++;
 				damage = unit.EffectiveAttack;
@@ -220,7 +218,7 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 			caster.Position, target.Position, SimTime));
 	}
 
-	/// <summary>Avança os projéteis em ordem de criação; impacta se o alvo vive e está a até 3 células do mago.</summary>
+	/// <summary>Avança os projéteis em ordem de criação; impacta se o alvo vive e está dentro do alcance da habilidade do mago.</summary>
 	private void UpdateProjectiles(double dt, List<AttackTrace> traces)
 	{
 		for (int i = 0; i < projectiles.Count; i++)
@@ -231,7 +229,7 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 				continue;
 			projectiles.RemoveAt(i--);
 			var (caster, target) = (projectile.Caster, projectile.Target);
-			bool hit = target.IsAlive && caster.Position.DistanceTo(target.Position) <= ProjectileImpactRange + RangeTolerance;
+			bool hit = target.IsAlive && caster.Position.DistanceTo(target.Position) <= caster.Definition.Ability.ProjectileRange + RangeTolerance;
 			if (hit)
 				NormalStrike(caster, target, projectile.Damage, traces, trace: false);
 			projectileEvents.Add(new ProjectileEvent(hit ? ProjectileEventKind.Impacted : ProjectileEventKind.Dissipated,
@@ -240,9 +238,9 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 	}
 
 	/// <summary>Parte fixa mais o coeficiente sobre o Ataque efetivo (Física) ou o Poder efetivo (Magia).</summary>
-	private static double SpecialDamage(CreatureState unit, TimedAttackDefinition attack) =>
-		attack.SpecialDamage + attack.SpecialRatio *
-		(attack.SpecialScaling == SpecialScaling.Magic ? unit.EffectivePower : unit.EffectiveAttack);
+	private static double SpecialDamage(CreatureState unit, AbilityDefinition ability) =>
+		ability.FixedDamage + ability.Ratio *
+		(ability.Scaling == SpecialScaling.Magic ? unit.EffectivePower : unit.EffectiveAttack);
 
 	/// <summary>Verifica se a casa permite atacar algum alvo, considerando onde ele terminará seu passo atual.</summary>
 	private static bool CanAttackFrom(Vector2 cell, List<CreatureState> targets, double range)

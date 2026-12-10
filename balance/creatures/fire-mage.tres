@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://balance/CreatureDefinition.cs" id="1_definition"]
+[ext_resource type="Resource" path="res://balance/FireMageVisuals.tres" id="2_visuals"]
+[ext_resource type="Script" path="res://balance/AbilityDefinition.cs" id="3_ability"]
+
+[sub_resource type="Resource" id="Ability_fire_mage"]
+script = ExtResource("3_ability")
+Name = "Bola de Fogo"
+Scaling = 1
+FixedDamage = 0
+Ratio = 2.0
+Contact = 0.48
+Duration = 0.9
+ProjectileFlight = 0.3
+ProjectileRange = 3.0
+MaxMana = 15
+ManaPerHit = 15
+
+[resource]
+script = ExtResource("1_definition")
+SpeciesId = "fire_mage"
+DisplayName = "Mago de Fogo"
+Race = "Human"
+ClassName = "Mage"
+Level = 1
+BaseHealth = 40
+BaseDamage = 6
+BasePower = 8
+AttackInterval = 1.7
+AttackRange = 3.0
+ManaCost = 2
+CardTint = Color(0.9411764706, 0.4509803922, 0.2352941176, 1)
+BasicContact = 0.2
+BasicDuration = 0.52
+Ability = SubResource("Ability_fire_mage")
+Visuals = ExtResource("2_visuals")

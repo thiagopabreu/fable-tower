@@ -30,4 +30,8 @@ public partial class GameRules : Resource
 	[Export] public Vector2I BoardSize { get; set; } = new(4, 4);
 	[Export] public int AlliedRows { get; set; } = 2;
 	[Export] public Vector2[] EnemySpawnCells { get; set; } = [];
+
+	[ExportGroup("Synergies")]
+	/// <summary>Catálogo de sinergias de composição, aplicado na ordem da lista.</summary>
+	[Export] public Godot.Collections.Array<SynergyDefinition> Synergies { get; set; } = new();
 }

@@ -18,12 +18,13 @@ public partial class CreatureDefinition : Resource
 	[Export] public double AttackRange { get; set; }
 	[Export] public int ManaCost { get; set; }
 	[Export] public Color CardTint { get; set; }
-	[Export] public TimedAttackDefinition TimedAttack { get; set; }
 
-	[ExportGroup("Combat mana")]
-	/// <summary>Mana máxima de combate desta criatura. Zero significa que ela não usa mana.</summary>
-	[Export] public int MaxMana { get; set; }
-	[Export] public int ManaPerHit { get; set; }
+	[ExportGroup("Timed attack")]
+	/// <summary>Segundos entre o início do ataque básico e o contato. Só vale para criaturas com <see cref="Ability"/>.</summary>
+	[Export] public double BasicContact { get; set; }
+	[Export] public double BasicDuration { get; set; }
+	/// <summary>Habilidade da criatura. Quando existe, os ataques são cronometrados.</summary>
+	[Export] public AbilityDefinition Ability { get; set; }
 
 	[ExportGroup("Visuals")]
 	[Export] public int AtlasColumn { get; set; } = -1;

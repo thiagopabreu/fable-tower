@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://balance/CreatureDefinition.cs" id="1_definition"]
+
+[resource]
+resource_name = "Executioner"
+script = ExtResource("1_definition")
+SpeciesId = "executioner"
+AtlasColumn = 7
+FirstEncounterFloor = 2
+DisplayName = "Executioner"
+Race = "Shadow"
+ClassName = "Executioner"
+BaseHealth = 59
+BaseDamage = 8
+AttackInterval = 1.6
+AttackRange = 0.9
+ManaCost = 0
+CardTint = Color(0.7882352941, 0.537254902, 0.5254901961, 1)

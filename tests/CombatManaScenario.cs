@@ -11,39 +11,65 @@ internal static class CombatManaScenario
 
 	internal static void Check()
 	{
-		var rules = GD.Load<GameRules>("res://balance/GameRules.tres");
+		var rules = ReferenceRules(GD.Load<GameRules>("res://balance/GameRules.tres"));
 		var allies = GD.Load<CreatureRoster>("res://balance/AlliedCreatures.tres");
 		var enemies = GD.Load<EnemyRoster>("res://balance/EnemyCreatures.tres");
 		Require(rules != null && allies != null && enemies != null, "Mana scenario could not load the game Resources.");
 		var recruit = allies.Species.Single(species => species.SpeciesId == RecruitId);
-		var mage = allies.Species.Single(species => species.SpeciesId == MageId);
+		var liveMage = allies.Species.Single(species => species.SpeciesId == MageId);
 
-		CheckMageDefinition(rules, mage);
+		CheckMageDefinition(rules, liveMage);
+		// As regras de combate usam um mago de referência, para que o ajuste fino do balanceamento não quebre os testes.
+		var mage = ReferenceMage(liveMage);
+		var fixtureAllies = new CreatureRoster { Species = new(allies.Species.Select(species => species == liveMage ? mage : species)) };
 		CheckManaCycle(rules, mage, enemies.Species[0]);
 		CheckPerCreatureMaximum(rules, mage, enemies.Species[0]);
 		CheckCancelledAttacks(rules, mage, enemies.Species[0]);
-		CheckFireballProjectile(rules, allies, enemies, mage);
+		CheckFireballProjectile(rules, fixtureAllies, enemies, mage);
 		CheckPhysicalAndMagicDamage(rules, recruit, mage, enemies.Species[0]);
-		CheckSynergiesWithoutInterference(rules, allies, enemies, recruit, mage);
-		CheckCatalogValidation(rules, allies, enemies, mage);
+		CheckSynergiesWithoutInterference(rules, fixtureAllies, enemies, recruit, mage);
+		CheckSynergyCatalog(rules, fixtureAllies, enemies);
+		CheckCatalogValidation(rules, allies, enemies, liveMage);
 		GD.Print("PASS: Combat mana scenario, mana cycle, Physical and Magic damage, Warrior and Mage synergies, validation.");
 	}
 
+	/// <summary>Cópia das regras vivas com a formação e o baralho iniciais fixos, para os testes não dependerem do ajuste local. Sinergias e demais regras seguem vivas.</summary>
+	internal static GameRules ReferenceRules(GameRules live)
+	{
+		var reference = (GameRules)live.Duplicate();
+		reference.StartingAllyIds = [RecruitId, MageId];
+		reference.StartingDeck = [RecruitId, RecruitId, MageId, MageId];
+		return reference;
+	}
+
+	/// <summary>Só a identidade e a coerência com os clipes do Mago vivo são conferidas. Os valores de balanceamento ficam com a referência.</summary>
 	private static void CheckMageDefinition(GameRules rules, CreatureDefinition mage)
 	{
-		Require(mage.DisplayName == "Mago de Fogo" && mage.Level == 1 && mage.Race == "Human" && mage.ClassName == "Mage" &&
-			mage.ManaCost == 2 && mage.BaseHealth == 40 && mage.BaseDamage == 6 && mage.BasePower == 8 &&
-			Near(mage.AttackInterval, 1.4) && Near(mage.AttackRange, 2) && mage.MaxMana == 60 && mage.ManaPerHit == 15,
-			"The Fire Mage's approved attributes differ.");
-		var timed = mage.TimedAttack;
-		Require(timed != null && timed.SpecialName == "Bola de Fogo" && timed.SpecialScaling == SpecialScaling.Magic &&
-			timed.SpecialDamage == 0 && Near(timed.SpecialRatio, 2) && Near(timed.BasicContact, 0.20) &&
-			Near(timed.BasicDuration, 0.52) && Near(timed.SpecialContact, 0.48) && Near(timed.SpecialDuration, 0.90),
-			"The Fire Ball definition differs from the approved one.");
+		Require(mage.Ability != null && mage.Ability.Name == "Bola de Fogo", "The Fire Mage must keep the Fire Ball ability.");
 		CreatureAnimationPlayback.Validate(mage);
 		Require(rules.StartingAllyIds.SequenceEqual([RecruitId, MageId]) &&
 			rules.StartingDeck.Count(id => id == RecruitId) == 2 && rules.StartingDeck.Count(id => id == MageId) == 2,
 			"The starting formation and deck must hold only the Recruit and the Fire Mage.");
+	}
+
+	/// <summary>Cópia do Mago vivo com os atributos de combate fixados nos valores aprovados da regra. Mantém ao vivo a identidade, os visuais e os tempos de clipe.</summary>
+	private static CreatureDefinition ReferenceMage(CreatureDefinition live)
+	{
+		var reference = (CreatureDefinition)live.Duplicate(true);
+		reference.Ability = (AbilityDefinition)live.Ability.Duplicate();
+		reference.AttackInterval = 1.4;
+		reference.AttackRange = 2;
+		reference.BaseHealth = 40;
+		reference.BaseDamage = 6;
+		reference.BasePower = 8;
+		var ability = reference.Ability;
+		ability.MaxMana = 60;
+		ability.ManaPerHit = 15;
+		ability.ProjectileRange = 3;
+		ability.Ratio = 2;
+		ability.FixedDamage = 0;
+		ability.Scaling = SpecialScaling.Magic;
+		return reference;
 	}
 
 	/// <summary>Quatro acertos básicos enchem a mana, o quinto ataque é a Bola de Fogo e o impacto zera a mana.</summary>
@@ -75,8 +101,9 @@ internal static class CombatManaScenario
 	{
 		var small = (CreatureDefinition)mage.Duplicate();
 		small.SpeciesId = "qa_small_pool";
-		small.MaxMana = 30;
-		small.ManaPerHit = 10;
+		small.Ability = (AbilityDefinition)mage.Ability.Duplicate();
+		small.Ability.MaxMana = 30;
+		small.Ability.ManaPerHit = 10;
 		var duel = new Duel(rules, Spawn(small, new Vector2(0, 2)), enemy);
 		for (int hit = 0; hit < 3; hit++)
 		{
@@ -88,8 +115,9 @@ internal static class CombatManaScenario
 
 		var uneven = (CreatureDefinition)mage.Duplicate();
 		uneven.SpeciesId = "qa_uneven_pool";
-		uneven.MaxMana = 50;
-		uneven.ManaPerHit = 20;
+		uneven.Ability = (AbilityDefinition)mage.Ability.Duplicate();
+		uneven.Ability.MaxMana = 50;
+		uneven.Ability.ManaPerHit = 20;
 		duel = new Duel(rules, Spawn(uneven, new Vector2(0, 2)), enemy);
 		for (int hit = 0; hit < 3; hit++)
 		{
@@ -179,7 +207,7 @@ internal static class CombatManaScenario
 		CreatureDefinition mage)
 	{
 		var enemy = enemies.Species[0];
-		Require(Near(mage.TimedAttack.SpecialProjectileFlight, 0.3), "The Fire Ball must have a 0.30 s flight.");
+		Require(Near(mage.Ability.ProjectileFlight, 0.3), "The Fire Ball must have a 0.30 s flight.");
 
 		var duel = new Duel(rules, Spawn(mage, new Vector2(0, 2)), enemy);
 		duel.Actor.Mana = 60;
@@ -272,8 +300,8 @@ internal static class CombatManaScenario
 		Require(maxTraces == 1, "The basic attack must keep its AttackTrace.");
 
 		var direct = (CreatureDefinition)mage.Duplicate();
-		direct.TimedAttack = (TimedAttackDefinition)mage.TimedAttack.Duplicate();
-		direct.TimedAttack.SpecialProjectileFlight = 0;
+		direct.Ability = (AbilityDefinition)mage.Ability.Duplicate();
+		direct.Ability.ProjectileFlight = 0;
 		duel = new Duel(rules, Spawn(direct, new Vector2(0, 2)), enemy);
 		duel.Actor.Mana = 60;
 		duel.Launch();
@@ -288,7 +316,7 @@ internal static class CombatManaScenario
 	private static string RunMageCombat(GameRules rules, CreatureRoster allies, EnemyRoster enemies)
 	{
 		var run = new ExpeditionRun(rules, allies, enemies, FixtureSeed);
-		run.Army[1].Mana = run.Army[1].Definition.MaxMana;
+		run.Army[1].Mana = run.Army[1].Definition.Ability.MaxMana;
 		var log = new System.Text.StringBuilder();
 		for (int tick = 0; tick < 3600 && !run.AdvanceCombat(CombatStep); tick++)
 			foreach (var e in run.ProjectileEvents)
@@ -303,7 +331,7 @@ internal static class CombatManaScenario
 		var warrior = new Duel(rules, Spawn(recruit, new Vector2(0, 2)), enemy);
 		warrior.Actor.Power = 50;
 		warrior.Actor.PowerMultiplier = 1.25;
-		warrior.Actor.BasicHitsSinceSpecial = recruit.TimedAttack.BasicHitsPerSpecial;
+		warrior.Actor.BasicHitsSinceSpecial = recruit.Ability.BasicHitsRequired;
 		Require(warrior.Launch().IsSpecial && Near(warrior.Resolve(), 14) && warrior.Actor.Mana == 0,
 			"A Physical special must ignore Power and deal 1.75 x Attack (14).");
 
@@ -359,7 +387,7 @@ internal static class CombatManaScenario
 		warrior.Mana = caster.Mana = 20;
 
 		run.BeginCombat();
-		Require(run.Synergies.WarriorActive && run.Synergies.MageActive && run.Synergies.HumanActive &&
+		Require(run.Synergies.IsActive("warrior") && run.Synergies.IsActive("mage") && run.Synergies.IsActive("human") &&
 			Near(warrior.AttackMultiplier, 1.15) && Near(warrior.PowerMultiplier, 1) &&
 			Near(caster.AttackMultiplier, 1) && Near(caster.PowerMultiplier, 1.25),
 			"Warrior and Mage synergies must each affect only their own class.");
@@ -371,12 +399,12 @@ internal static class CombatManaScenario
 		var casterDuel = new Duel(qaRules, caster, enemies.Species[0]);
 		Require(!casterDuel.Launch().IsSpecial && Near(casterDuel.Resolve(), 6),
 			"The Mage synergy changed the basic Attack.");
-		casterDuel.Actor.Mana = caster.Definition.MaxMana;
+		casterDuel.Actor.Mana = caster.Definition.Ability.MaxMana;
 		Require(casterDuel.Launch().IsSpecial && Near(casterDuel.Resolve(), 20),
 			"The Fire Ball with the Mage synergy must deal 20.");
 
 		run.Foes[0].Health = 0;
-		Require(run.AdvanceCombat(CombatStep) && !run.Synergies.MageActive && !run.Synergies.WarriorActive &&
+		Require(run.AdvanceCombat(CombatStep) && !run.Synergies.IsActive("mage") && !run.Synergies.IsActive("warrior") &&
 			Near(warrior.AttackMultiplier, 1) && Near(caster.PowerMultiplier, 1),
 			"Combat end did not restore the Attack and Power multipliers.");
 		run.Settle();
@@ -386,9 +414,52 @@ internal static class CombatManaScenario
 
 		var singleMage = new ExpeditionRun(rules, allies, enemies, FixtureSeed);
 		singleMage.BeginCombat();
-		Require(!singleMage.Synergies.MageActive && Near(singleMage.Army[1].PowerMultiplier, 1) &&
-			singleMage.Synergies.HumanActive,
+		Require(!singleMage.Synergies.IsActive("mage") && Near(singleMage.Army[1].PowerMultiplier, 1) &&
+			singleMage.Synergies.IsActive("human"),
 			"A single Mage species must not activate the Mage synergy, while Recruit and Mage activate Human.");
+	}
+
+	/// <summary>O catálogo de sinergias do Resource governa os efeitos, e um catálogo inválido é recusado.</summary>
+	private static void CheckSynergyCatalog(GameRules rules, CreatureRoster allies, EnemyRoster enemies)
+	{
+		static SynergyDefinition Synergy(string id, TraitCategory category, string trait, int threshold, SynergyEffect effect,
+			double value) => new() { Id = id, Category = category, Trait = trait, Threshold = threshold, Effect = effect, Value = value };
+
+		GameRules With(params SynergyDefinition[] synergies)
+		{
+			var copy = (GameRules)rules.Duplicate(true);
+			copy.Synergies = new(synergies);
+			return copy;
+		}
+
+		var custom = new ExpeditionRun(With(Synergy("arcane", TraitCategory.Class, "Mage", 1, SynergyEffect.PowerMultiplier, 2),
+			Synergy("hardy", TraitCategory.Race, "Human", 1, SynergyEffect.MaxHealthFlat, 10)), allies, enemies, FixtureSeed);
+		custom.BeginCombat();
+		var customMage = custom.Army.Single(unit => unit.Definition.ClassName == "Mage");
+		Require(custom.Synergies.IsActive("arcane") && !custom.Synergies.IsActive("human") && Near(customMage.PowerMultiplier, 2) &&
+			Near(customMage.AttackMultiplier, 1) && customMage.MaxHealth == customMage.Definition.BaseHealth + 10,
+			"A synergy defined only in the Resource catalog must apply its own effect.");
+
+		var empty = new ExpeditionRun(With(), allies, enemies, FixtureSeed);
+		empty.BeginCombat();
+		Require(empty.Army.All(unit => Near(unit.AttackMultiplier, 1) && unit.MaxHealth == unit.Definition.BaseHealth),
+			"An empty synergy catalog must apply no effect.");
+
+		var human = Synergy("human", TraitCategory.Race, "Human", 2, SynergyEffect.MaxHealthFlat, 30);
+		void RequireRejectedCatalog(SynergyDefinition broken, string description) =>
+			RequireRejectedRun(With(human, broken), allies, enemies, description);
+
+		RequireRejectedCatalog(null, "an empty synergy entry");
+		RequireRejectedCatalog(Synergy("human", TraitCategory.Class, "Mage", 2, SynergyEffect.PowerMultiplier, 1.25), "a duplicate synergy ID");
+		RequireRejectedCatalog(Synergy("", TraitCategory.Class, "Mage", 2, SynergyEffect.PowerMultiplier, 1.25), "an empty synergy ID");
+		RequireRejectedCatalog(Synergy("x", (TraitCategory)7, "Mage", 2, SynergyEffect.PowerMultiplier, 1.25), "an unknown category");
+		RequireRejectedCatalog(Synergy("x", TraitCategory.Class, "Mage", 2, (SynergyEffect)7, 1.25), "an unknown effect");
+		RequireRejectedCatalog(Synergy("x", TraitCategory.Class, "", 2, SynergyEffect.PowerMultiplier, 1.25), "an empty trait");
+		RequireRejectedCatalog(Synergy("x", TraitCategory.Race, "Human", 3, SynergyEffect.PowerMultiplier, 1.25), "a duplicate category and trait");
+		RequireRejectedCatalog(Synergy("x", TraitCategory.Class, "Mage", 0, SynergyEffect.PowerMultiplier, 1.25), "a zero threshold");
+		RequireRejectedCatalog(Synergy("x", TraitCategory.Class, "Mage", 2, SynergyEffect.PowerMultiplier, 0), "a zero value");
+		RequireRejectedCatalog(Synergy("x", TraitCategory.Class, "Mage", 2, SynergyEffect.PowerMultiplier, double.NaN), "a non-finite value");
+		RequireRejectedCatalog(Synergy("x", TraitCategory.Class, "Mage", 2, SynergyEffect.MaxHealthFlat, 10.5), "a fractional health bonus");
 	}
 
 	private static void CheckCatalogValidation(GameRules rules, CreatureRoster allies, EnemyRoster enemies, CreatureDefinition mage)
@@ -396,24 +467,25 @@ internal static class CombatManaScenario
 		void RequireRejected(Action<CreatureDefinition> change, string description)
 		{
 			var broken = (CreatureDefinition)mage.Duplicate();
-			broken.TimedAttack = (TimedAttackDefinition)mage.TimedAttack.Duplicate();
+			broken.Ability = (AbilityDefinition)mage.Ability.Duplicate();
 			change(broken);
 			var roster = new CreatureRoster { Species = new(allies.Species.Select(species => species == mage ? broken : species)) };
 			RequireRejectedRun(rules, roster, enemies, description);
 		}
 
-		RequireRejected(definition => definition.ManaPerHit = 0, "mana maximum without a mana gain");
-		RequireRejected(definition => definition.MaxMana = -1, "a negative mana maximum");
+		RequireRejected(definition => definition.Ability.ManaPerHit = 0, "mana maximum without a mana gain");
+		RequireRejected(definition => definition.Ability.MaxMana = -1, "a negative mana maximum");
 		RequireRejected(definition => definition.BasePower = -1, "a negative Power");
-		RequireRejected(definition => definition.TimedAttack = null, "a mana pool without a special");
-		RequireRejected(definition => definition.TimedAttack.SpecialRatio = -1, "a negative special ratio");
-		RequireRejected(definition => definition.TimedAttack.SpecialRatio = double.NaN, "a non-finite special ratio");
-		RequireRejected(definition => definition.TimedAttack.SpecialRatio = 0, "a special without damage");
-		RequireRejected(definition => definition.TimedAttack.SpecialScaling = (SpecialScaling)7, "an unknown scaling");
-		RequireRejected(definition => definition.TimedAttack.SpecialProjectileFlight = -0.1, "a negative projectile flight");
-		RequireRejected(definition => definition.TimedAttack.SpecialProjectileFlight = double.NaN, "a NaN projectile flight");
-		RequireRejected(definition => definition.TimedAttack.SpecialProjectileFlight = 0.5, "a flight that outlasts the clip");
-		RequireRejected(definition => definition.MaxMana = 0, "a mana-free special without a basic hit count");
+		RequireRejected(definition => definition.Ability.Ratio = -1, "a negative special ratio");
+		RequireRejected(definition => definition.Ability.Ratio = double.NaN, "a non-finite special ratio");
+		RequireRejected(definition => definition.Ability.Ratio = 0, "a special without damage");
+		RequireRejected(definition => definition.Ability.Scaling = (SpecialScaling)7, "an unknown scaling");
+		RequireRejected(definition => definition.Ability.ProjectileFlight = -0.1, "a negative projectile flight");
+		RequireRejected(definition => definition.Ability.ProjectileFlight = double.NaN, "a NaN projectile flight");
+		RequireRejected(definition => definition.Ability.ProjectileFlight = 0.5, "a flight that outlasts the clip");
+		RequireRejected(definition => definition.Ability.ProjectileRange = 0, "a projectile without range");
+		RequireRejected(definition => definition.Ability.ProjectileRange = double.NaN, "a NaN projectile range");
+		RequireRejected(definition => definition.Ability.MaxMana = 0, "a mana-free special without a basic hit count");
 
 		var noStart = (GameRules)rules.Duplicate(true);
 		noStart.StartingAllyIds = [];

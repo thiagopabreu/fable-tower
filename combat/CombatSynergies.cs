@@ -1,20 +1,14 @@
-internal sealed class CombatSynergies
+/// <summary>Aplica às unidades aliadas vivas os efeitos das sinergias do catálogo e os desfaz ao fim do combate.</summary>
+internal sealed class CombatSynergies(IEnumerable<SynergyDefinition> definitions)
 {
-	internal const int Threshold = 2;
-	internal const string Human = "Human";
-	internal const string Warrior = "Warrior";
-	internal const string Mage = "Mage";
-	internal const int HumanMaxHealthBonus = 30;
-	internal const double WarriorAttackMultiplier = 1.15;
-	internal const double MagePowerMultiplier = 1.25;
-	private readonly List<CreatureState> humans = [];
-	private readonly List<CreatureState> warriors = [];
-	private readonly List<CreatureState> mages = [];
+	private readonly SynergyDefinition[] catalog = [.. definitions];
+	private readonly List<(SynergyDefinition Synergy, List<CreatureState> Recipients)> applied = [];
 
 	public bool Started { get; private set; }
-	public bool HumanActive => humans.Count != 0;
-	public bool WarriorActive => warriors.Count != 0;
-	public bool MageActive => mages.Count != 0;
+
+	/// <summary>Verdadeiro quando a sinergia foi fixada no combate para pelo menos um destinatário.</summary>
+	public bool IsActive(string id) =>
+		applied.Any(entry => entry.Synergy.Id == id && entry.Recipients.Count != 0);
 
 	/// <summary>Fixa os efeitos para os integrantes vivos da formação até o resultado do combate.</summary>
 	public void Begin(IReadOnlyList<CreatureState> army, IReadOnlyDictionary<string, int> races,
@@ -24,45 +18,65 @@ internal sealed class CombatSynergies
 			return;
 		Started = true;
 
-		bool humanActive = races.GetValueOrDefault(Human) >= Threshold;
-		bool warriorActive = classes.GetValueOrDefault(Warrior) >= Threshold;
-		bool mageActive = classes.GetValueOrDefault(Mage) >= Threshold;
-		foreach (var unit in army)
+		foreach (var synergy in catalog)
 		{
-			if (!unit.IsAlive || unit.IsEnemy)
+			var counts = synergy.Category == TraitCategory.Race ? races : classes;
+			if (counts.GetValueOrDefault(synergy.Trait) < synergy.Threshold)
 				continue;
-			if (humanActive && unit.Definition.Race == Human)
+			var recipients = new List<CreatureState>();
+			foreach (var unit in army)
 			{
-				unit.MaxHealth += HumanMaxHealthBonus;
-				humans.Add(unit);
+				if (!unit.IsAlive || unit.IsEnemy || TraitOf(unit.Definition, synergy.Category) != synergy.Trait)
+					continue;
+				Apply(synergy, unit);
+				recipients.Add(unit);
 			}
-			if (warriorActive && unit.Definition.ClassName == Warrior)
-			{
-				unit.AttackMultiplier = WarriorAttackMultiplier;
-				warriors.Add(unit);
-			}
-			if (mageActive && unit.Definition.ClassName == Mage)
-			{
-				unit.PowerMultiplier = MagePowerMultiplier;
-				mages.Add(unit);
-			}
+			applied.Add((synergy, recipients));
 		}
 	}
 
 	public void Clear()
 	{
-		foreach (var unit in humans)
-		{
-			unit.MaxHealth -= HumanMaxHealthBonus;
-			unit.Health = Math.Min(unit.Health, unit.MaxHealth);
-		}
-		foreach (var unit in warriors)
-			unit.AttackMultiplier = 1;
-		foreach (var unit in mages)
-			unit.PowerMultiplier = 1;
-		humans.Clear();
-		warriors.Clear();
-		mages.Clear();
+		foreach (var (synergy, recipients) in applied)
+			foreach (var unit in recipients)
+				Revert(synergy, unit);
+		applied.Clear();
 		Started = false;
+	}
+
+	private static string TraitOf(CreatureDefinition definition, TraitCategory category) =>
+		category == TraitCategory.Race ? definition.Race : definition.ClassName;
+
+	private static void Apply(SynergyDefinition synergy, CreatureState unit)
+	{
+		switch (synergy.Effect)
+		{
+			case SynergyEffect.MaxHealthFlat:
+				unit.MaxHealth += (int)synergy.Value;
+				break;
+			case SynergyEffect.AttackMultiplier:
+				unit.AttackMultiplier *= synergy.Value;
+				break;
+			case SynergyEffect.PowerMultiplier:
+				unit.PowerMultiplier *= synergy.Value;
+				break;
+		}
+	}
+
+	private static void Revert(SynergyDefinition synergy, CreatureState unit)
+	{
+		switch (synergy.Effect)
+		{
+			case SynergyEffect.MaxHealthFlat:
+				unit.MaxHealth -= (int)synergy.Value;
+				unit.Health = Math.Min(unit.Health, unit.MaxHealth);
+				break;
+			case SynergyEffect.AttackMultiplier:
+				unit.AttackMultiplier = 1;
+				break;
+			case SynergyEffect.PowerMultiplier:
+				unit.PowerMultiplier = 1;
+				break;
+		}
 	}
 }

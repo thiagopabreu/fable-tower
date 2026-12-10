@@ -32,13 +32,13 @@ public partial class CreatureSheet : Control
             origin.RemoveChild(child);
             child.QueueFree();
         }
-        AddBadge(unit, definition.Race, "Race");
-        AddBadge(unit, definition.ClassName, "Class");
+        AddBadge(run, unit, definition.Race, TraitCategory.Race);
+        AddBadge(run, unit, definition.ClassName, TraitCategory.Class);
         trait.Text = unit.Mark == 0 ? "Common trait" : "✦  " + run.MarkNames[unit.Mark];
         description.Text = run.MarkDescriptions[unit.Mark];
         effect.Text = "Race and class count toward team composition.";
-        if (definition.TimedAttack is { } timed)
-            effect.Text = DescribeSpecial(definition, timed);
+        if (definition.Ability is { } ability)
+            effect.Text = DescribeSpecial(ability);
         else if (definition.BellStrikeInterval > 0)
             effect.Text = $"Every {definition.BellStrikeInterval} attacks, the bell deals {definition.BellStrikeDamage} damage\nto the other opponents.";
         else if (unit.IsEnemy)
@@ -46,33 +46,39 @@ public partial class CreatureSheet : Control
         UpdateStats(run, unit);
     }
 
-    private static string DescribeSpecial(CreatureDefinition definition, TimedAttackDefinition timed)
+    private static string DescribeSpecial(AbilityDefinition ability)
     {
-        string trigger = definition.MaxMana > 0
-            ? $"When mana reaches {definition.MaxMana} (+{definition.ManaPerHit} per basic hit),\nthe next attack"
-            : $"After {timed.BasicHitsPerSpecial} basic hits, the next attack";
-        string attribute = timed.SpecialScaling == SpecialScaling.Magic ? "Power" : "Attack";
-        string fixedPart = timed.SpecialDamage > 0 ? $"{timed.SpecialDamage} + " : "";
-        return FormattableString.Invariant($"{timed.SpecialName}\n{trigger}\ndeals {fixedPart}{timed.SpecialRatio:0.##} x {attribute} to one target.");
+        string trigger = ability.MaxMana > 0
+            ? $"When mana reaches {ability.MaxMana} (+{ability.ManaPerHit} per basic hit),\nthe next attack"
+            : $"After {ability.BasicHitsRequired} basic hits, the next attack";
+        string attribute = ability.Scaling == SpecialScaling.Magic ? "Power" : "Attack";
+        string fixedPart = ability.FixedDamage > 0 ? $"{ability.FixedDamage} + " : "";
+        return FormattableString.Invariant($"{ability.Name}\n{trigger}\ndeals {fixedPart}{ability.Ratio:0.##} x {attribute} to one target.");
     }
 
-    private void AddBadge(CreatureState unit, string tag, string category)
+    private void AddBadge(ExpeditionRun run, CreatureState unit, string tag, TraitCategory category)
     {
         var badge = new SynergyBadge();
         origin.AddChild(badge);
         var explanation = unit.IsEnemy ? "Trait of this enemy creature." : "Counts once per living species with this trait.";
-        if (!unit.IsEnemy)
-            explanation += (category, tag) switch
-            {
-                ("Race", CombatSynergies.Human) =>
-                    $"\n{CombatSynergies.Threshold} Human species: +{CombatSynergies.HumanMaxHealthBonus} maximum health without healing for Human allies during combat.",
-                ("Class", CombatSynergies.Warrior) =>
-                    FormattableString.Invariant($"\n{CombatSynergies.Threshold} Warrior species: +{CombatSynergies.WarriorAttackMultiplier - 1:P0} Attack (and physical skill damage) for Warrior allies during combat."),
-                ("Class", CombatSynergies.Mage) =>
-                    FormattableString.Invariant($"\n{CombatSynergies.Threshold} Mage species: +{CombatSynergies.MagePowerMultiplier - 1:P0} Power for Mage allies during combat."),
-                _ => ""
-            };
-        badge.Configure(tag, category, explanation);
+        if (!unit.IsEnemy && run.Rules.Synergies.FirstOrDefault(s => s.Category == category && s.Trait == tag) is { } synergy)
+            explanation += DescribeSynergy(synergy);
+        badge.Configure(tag, category.ToString(), explanation);
+    }
+
+    private static string DescribeSynergy(SynergyDefinition synergy)
+    {
+        string prefix = $"\n{synergy.Threshold} {synergy.Trait} species: ";
+        return synergy.Effect switch
+        {
+            SynergyEffect.MaxHealthFlat =>
+                $"{prefix}+{(int)synergy.Value} maximum health without healing for {synergy.Trait} allies during combat.",
+            SynergyEffect.AttackMultiplier =>
+                FormattableString.Invariant($"{prefix}+{synergy.Value - 1:P0} Attack (and physical skill damage) for {synergy.Trait} allies during combat."),
+            SynergyEffect.PowerMultiplier =>
+                FormattableString.Invariant($"{prefix}+{synergy.Value - 1:P0} Power for {synergy.Trait} allies during combat."),
+            _ => ""
+        };
     }
 
     /// <summary>Exibe os atributos efetivos do momento, incluindo vida, defesa frontal e ataque.</summary>
@@ -82,7 +88,7 @@ public partial class CreatureSheet : Control
         var defense = run.IsFrontline(unit) ? Math.Round(100 * run.Rules.FrontDamageReduction) : 0;
         string cost = unit.IsEnemy ? "—" : $"{definition.ManaCost} mana";
         string power = unit.Power > 0 ? FormattableString.Invariant($"       Power   {unit.EffectivePower:F1}") : "";
-        string mana = definition.MaxMana > 0 ? $"       Mana   {unit.Mana} / {definition.MaxMana}" : "";
+        string mana = unit.UsesMana ? $"       Mana   {unit.Mana} / {definition.Ability.MaxMana}" : "";
         stats.Text = FormattableString.Invariant($"Health   {Math.Ceiling(unit.Health)} / {unit.MaxHealth}       Cost   {cost}\nAttack   {unit.EffectiveAttack:F1}{power}\nInterval   {unit.AttackInterval:F2} s       Range   {Math.Max(1, definition.AttackRange):F1} cells\nMovement   {run.Rules.MovementSpeed:F2} cells/s{mana}\nFrontline damage reduction   {defense}%");
     }
 }

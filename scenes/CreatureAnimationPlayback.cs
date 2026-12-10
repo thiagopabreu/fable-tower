@@ -42,9 +42,9 @@ internal sealed class CreatureAnimationPlayback(CreatureVisuals visuals, double 
 					throw new InvalidOperationException($"Invalid animation frame {i} in '{clip}' for '{definition.SpeciesId}'.");
 		}
 
-		if (definition.TimedAttack is { } attack &&
-			(!MatchesAttackTiming(frames, BasicAttack, attack.BasicContact, attack.BasicDuration) ||
-			!MatchesAttackTiming(frames, SpecialAttack, attack.SpecialContact, attack.SpecialDuration)))
+		if (definition.Ability is { } ability &&
+			(!MatchesAttackTiming(frames, BasicAttack, definition.BasicContact, definition.BasicDuration) ||
+			!MatchesAttackTiming(frames, SpecialAttack, ability.Contact, ability.Duration)))
 			throw new InvalidOperationException($"Attack timing does not match animations for '{definition.SpeciesId}'.");
 	}
 
@@ -104,8 +104,7 @@ internal sealed class CreatureAnimationPlayback(CreatureVisuals visuals, double 
 		if (unit.Attack is not { } attack)
 			return false;
 		elapsed = attack.Elapsed + afterBattle;
-		return elapsed < (attack.IsSpecial ? unit.Definition.TimedAttack.SpecialDuration :
-			unit.Definition.TimedAttack.BasicDuration);
+		return elapsed < (attack.IsSpecial ? unit.Definition.Ability.Duration : unit.Definition.BasicDuration);
 	}
 
 	private Texture2D FrameAt(StringName clip, double elapsed)
