@@ -24,7 +24,7 @@ Ver [sistema de criaturas](../creature-system.md) para o significado de nível 1
 
 ### Leitura visual do Golpe Certeiro
 
-O sinal antecipatório deve distinguir o terceiro golpe antes do impacto: pequena pausa no movimento, postura estável e espada erguida com as duas mãos. Em seguida, o corte desce em arco vertical até um único alvo, com impacto mais forte que o ataque comum e retorno à pose de combate. A duração exata precisa preservar a cadência legível do combate; o sinal não deve sugerir uma segunda pancada ou atingir unidades adicionais. O mesmo gesto precisa continuar reconhecível no sprite de 64 × 64 pixels. Não há animação ou pixel art aprovada nesta ficha.
+O sinal antecipatório deve distinguir o terceiro golpe antes do impacto: pequena pausa no movimento, postura estável e espada erguida com as duas mãos. Em seguida, o corte desce em arco vertical até um único alvo, com impacto mais forte que o ataque comum e retorno à pose de combate. A duração exata precisa preservar a cadência legível do combate; o sinal não deve sugerir uma segunda pancada ou atingir unidades adicionais. O mesmo gesto precisa continuar reconhecível no sprite na escala de jogo, cuja técnica, resolução e frames serão definidos no piloto do Arqueiro da Torre (AD-002). Não há animação ou arte final aprovada nesta ficha.
 
 ## Arte de referência
 
@@ -32,7 +32,7 @@ O sinal antecipatório deve distinguir o terceiro golpe antes do impacto: pequen
 
 O estudo existente apresenta cabelo castanho, lenço avermelhado, peitoral metálico simples sobre roupa escura, espada de uma mão em repouso e uma leitura pequena sobre casa em losango. É **referência conceitual**, não sprite final. A ação com duas mãos pertence ao Golpe Certeiro; sua transição a partir da pose de repouso precisa ser verificada em animação. Avaliar silhueta, espada e lenço tanto na arena quanto no retrato da oferta, seguindo a direção de proporções mais naturais para criaturas fracas. [Direção artística](../../art/ART_DIRECTION.md#escolhas-do-game-director)
 
-A primeira [comparação de pixel art](../../../art-dev/characters/tower-recruit/archive/tower-recruit-pose-study-v1-board.png) reúne repouso e antecipação do Golpe Certeiro. Os quadros estão em produção e aguardam avaliação; detalhes técnicos constam no [catálogo de assets](../../art/ASSET_CATALOG.md#recruta-da-torre--primeiro-estudo-de-poses).
+A primeira [comparação de pixel art](../../../art-dev/characters/tower-recruit/archive/tower-recruit-pose-study-v1-board.png), registrada como legado anterior ao AD-002, reúne repouso e antecipação do Golpe Certeiro. Os quadros estão em produção e aguardam avaliação; detalhes técnicos constam no [catálogo de assets](../../art/ASSET_CATALOG.md#recruta-da-torre--primeiro-estudo-de-poses).
 
 O Recruta possui as etiquetas Humano e Guerreiro. Os efeitos, destinatários, patamares e cálculos pertencem à [proposta de sinergias](../synergy-system.md).
 

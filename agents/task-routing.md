@@ -257,6 +257,8 @@ Agentes:
 
 - animator
 
+- vfx\_artist
+
 Responsáveis por tarefas complexas dentro de suas
 
 respectivas áreas de atuação.
@@ -431,11 +433,27 @@ Responsável por:
 
   de personagens, sprites e animações.
 
+### vfx\_artist
+
+Responsável por:
+
+- Design de efeitos visuais e prototipagem artística.
+
+- Partículas, shaders, iluminação e composição de VFX no Godot.
+
+- Apresentação de combate e refinamento artístico dos efeitos.
+
+Respeita a Art Bible, as decisões em `docs/art/ART_DECISIONS.md`
+
+e os contratos técnicos aprovados pelo Architect. Instruções
+
+canônicas em `agents/vfx-artist.md`.
+
 ### animator
 
 Responsável por:
 
-- Direção de animações 2D e pixel art.
+- Direção de animações 2D (ilustrativa e pixel art legado).
 
 - Pesquisa de referências de movimentos e animações.
 
@@ -449,7 +467,7 @@ Responsável por:
 
 - Trajetória de membros, armas e equipamentos.
 
-- Planejamento top-down em múltiplas direções.
+- Planejamento em múltiplas direções na perspectiva elevada em ¾.
 
 - Prompts detalhados por frame ou spritesheet.
 
@@ -676,6 +694,7 @@ Consultas consultivas autorizadas a:
 - game\_designer
 - artist
 - animator
+- vfx\_artist
 
 Essas consultas não são delegações de execução. O Project Manager pode pedir pareceres e evidências, mas não despacha implementação, não solicita que um especialista altere arquivos e não aciona auxiliares. A revisão formal depois da execução pertence ao Orchestrator e deve permanecer independente de quem implementou.
 
@@ -719,6 +738,8 @@ Especialistas consultáveis para apoio pontual:
 
 - artist
 
+- vfx\_artist
+
 Relações de colaboração não alteram a profundidade
 
 máxima, não ampliam permissões e não estabelecem
@@ -726,6 +747,36 @@ máxima, não ampliam permissões e não estabelecem
 subordinação. Não são permitidas delegações circulares,
 
 recursivas ou que ampliem o escopo autorizado.
+
+### vfx\_artist
+
+Auxiliares autorizados:
+
+- web\_researcher
+
+- code\_explorer
+
+- file\_manager
+
+- documentation\_writer
+
+- test\_runner
+
+Especialistas consultáveis para apoio pontual (colaboração horizontal):
+
+- architect
+
+- developer
+
+- reviewer
+
+- game\_designer
+
+- artist
+
+- animator
+
+As mesmas restrições das relações de colaboração se aplicam.
 
 ### Auxiliares
 

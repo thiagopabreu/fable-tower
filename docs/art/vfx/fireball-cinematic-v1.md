@@ -1,5 +1,7 @@
 # Bola de Fogo, VFX cinematográfico v1 (experimental)
 
+> **Status (2026-12-11):** regime experimental; linguagem a revalidar no piloto 2D ilustrativo ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)). Limites de AD-001 seguem vigentes.
+
 Estado: prova de conceito na branch `feature/fireball-cinematic-vfx`, pedida pelo Game Director. **v2 (2026-12-09):** ajustes das revisões do Artist e do Animator aplicados, teto aditivo de 0,60 aprovado (emenda A11 em [VISUAL_STANDARDS](../VISUAL_STANDARDS.md)). Não substitui o VFX em pixel art (`fireball-concept-v1.md`): as camadas novas somam por cima. ADR: [ADR-FX](../../architecture/decisions/ADR-FX-layer-composition.md).
 
 Direção: pixel art nos personagens, renderização moderna na magia. Núcleo incandescente contra bordas dissipadas, camadas múltiplas, movimento orgânico por ruído, partículas de tamanho, forma, velocidade e vida variados, rastros curvos, luz que ilumina chão e criaturas por um instante. Cada camada tem um papel declarado no campo `role` de `art/vfx/fireball/fireball.fx.json`.

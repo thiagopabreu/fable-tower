@@ -1,5 +1,7 @@
 # Arqueiro da Torre — continuidade da nova Master Sprite
 
+> **Status (2026-12-11):** legado pixel art — referência de identidade preservada ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)).
+
 Documento de retomada para Claude e Codex. Registra a direção vigente, o estado, as decisões, as pendências e os próximos passos da nova Master Sprite. Atualizar a cada etapa concluída; não apagar entradas do registro. O nome do arquivo foi mantido para não quebrar links.
 
 ## Direção vigente: Combat Ready Idle (desde 2026-12-10)
@@ -175,12 +177,12 @@ As seções abaixo, até "Registro", pertencem à direção descontinuada e vale
 | --- | --- | --- |
 | [Concept v1](tower-archer-concept-v1.md) | Aprovado · Gate 1 | Identidade do personagem |
 | [Master v1](tower-archer-master-v1.md) · `art-dev/.../master/tower-archer-master-v1.png` | Aprovado · Gate 2 | Referência canônica de identidade: Identity Lock, paleta de 31 cores, 64 × 64 px, pivô (35, 56). **A postura não vale** para o repouso. |
-| [Master v2](tower-archer-master-v2-candidate.md) | Rejeitado | Arco em diagonal atravessando as pernas. A madeira clara cortava a calça e lia como barra oblíqua, parecida com a espada do Recruta. |
-| [Master v3](tower-archer-master-v3-candidate.md) | Só referência de identidade | Arco ainda erguido. Postura não aprovada. |
+| [Master v2](../archive/tower-archer-master-v2-candidate.md) | Rejeitado | Arco em diagonal atravessando as pernas. A madeira clara cortava a calça e lia como barra oblíqua, parecida com a espada do Recruta. |
+| [Master v3](../archive/tower-archer-master-v3-candidate.md) | Só referência de identidade | Arco ainda erguido. Postura não aprovada. |
 | [Estudo de postura A/B/C](../../../art-dev/characters/tower-archer/master/pose-study-v1/README.md) | Não aprovado | Mesma geometria de arco vertical centrado na mão, com variação só no tronco. Não usar como base. |
 | [Neutral Idle A/B](../../../art-dev/characters/tower-archer/master/neutral-idle-v1/README.md) | Histórico · direção descontinuada | Preservado, somente leitura. Não usar como base. |
 | [Animações v1](tower-archer-animations-v1.md) | Histórico, em correção | Não usar nesta etapa. |
-| [Plano v2 (rascunho)](tower-archer-animations-plan-v2-draft.md) | Superado | Não usar nesta etapa. |
+| [Plano v2 (rascunho)](../archive/tower-archer-animations-plan-v2-draft.md) | Superado | Não usar nesta etapa. |
 
 ## Diagnóstico conjunto (Artist + Animator, 2026-12-10)
 

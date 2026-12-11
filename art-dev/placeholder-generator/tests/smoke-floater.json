@@ -1,0 +1,23 @@
+{
+  "schema": "fable-tower/placeholder-creature@1",
+  "id": "smoke-floater",
+  "species_id_proposed": "tower_tracker",
+  "display_name": "Rastreador da Torre",
+  "status": "PLACEHOLDER",
+  "concept": "docs/game-design/creature-concepts/rastreador-da-torre.md",
+  "decision": "docs/art/ART_DECISIONS.md (AD-005)",
+  "tags": ["Elemental", "Hunter", "light frontline"],
+  "body": "floater",
+  "ramps": {"body": "teal", "cloak": "moss", "legs": "teal", "weapon": "bone"},
+  "features": ["mane", "horn", "aura"],
+  "read": "hooded hunter in moss cloak; teal wind-elemental face, hands and legs; bone wind-blade; wind wisps behind",
+  "timing": {
+    "basic_contact_ms": 200,
+    "basic_duration_ms": 520,
+    "hunter_shot_ms": 560,
+    "hunter_aim_ms": 300,
+    "ability_clip": "ability",
+    "ability_contact_ms": 130,
+    "ability_duration_ms": 330
+  }
+}

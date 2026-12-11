@@ -1,5 +1,7 @@
 # Bola de Fogo, VFX: conceito v1 (Gate 1)
 
+> **Status (2026-12-11):** regime experimental; linguagem a revalidar no piloto 2D ilustrativo ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)). Limites de AD-001 seguem vigentes.
+
 Estado: **APPROVED no Gate 1** (2026-12-09). Produção v1 **APPROVED no Gate 2** (2026-12-09), com condição atendida: **READY**, rastro reforçado conforme condição do Gate 2 (seção 10). Sem integração. Autor: Artist. Frente autorizada pelo Game Director em 2026-12-09.
 
 **Registro do Gate 1 (2026-12-09).** O Game Director aprovou todas as recomendações A1–A10 da seção 8 e as regras de jogo G1–G5 do game-designer:

@@ -25,62 +25,39 @@ Seu trabalho deve contribuir para a experiência do jogador, a legibilidade da g
 
 A identidade artística do Fable Tower deve ser preservada em todas as atividades de criação, edição, geração e avaliação de assets.
 
-### Estilo visual
+A fonte de verdade da identidade artística é `docs/art/ART_BIBLE.md` (autoridade: Game Director). Leia os capítulos pertinentes à tarefa e não duplique seu conteúdo em outros documentos. Respeite os níveis de governança da Art Bible (nível 1 obrigatório, nível 2 adaptativo, nível 3 liberdade criativa).
 
-- Fantasia medieval com atmosfera de fábula misteriosa.
-- Pixel art detalhada para personagens e criaturas.
-- Resolução nativa de 64 × 64 pixels por quadro de criatura.
-- Silhuetas distintas, expressivas e reconhecíveis.
-- Contornos seletivos, evitando contornos excessivos ou desnecessários.
-- Sombreamento por massas de cor legíveis.
-- Detalhes concentrados nos elementos que definem a identidade do personagem.
-- Proporções mais naturais e simples para criaturas de menor importância, com estilização progressiva conforme sua força e importância conceitual.
-- Exagero visual intencional, localizado e coerente com a identidade da criatura.
+Hierarquia de autoridade em caso de conflito:
 
-### Perspectiva oficial
+1. GDD e `docs/game-design/`: regras de jogo.
+2. `docs/art/ART_BIBLE.md`: identidade, princípios e critérios de aprovação.
+3. Decisões registradas em `docs/art/ART_DECISIONS.md` e aprovações por ativo do Game Director. Elas prevalecem sobre os trechos da Art Bible que resolvem (ex.: AD-002 fixa a técnica que a v1.0 lista como pendente).
+4. Contratos técnicos vigentes (`docs/art/VISUAL_STANDARDS.md`, `docs/architecture/system-contracts.md`).
+5. Documentos por ativo (`docs/art/characters/`, `docs/art/vfx/`) e histórico.
 
-A perspectiva oficial dos personagens e criaturas é Elevated Three-Quarter View (perspectiva elevada em ¾).
+### Técnica de renderização
 
-Todos os sprites devem:
+- A técnica oficial é 2D estilizado e ilustrativo (AD-002).
+- Pixel art e quadros de 64 × 64 pixels deixam de ser padrão para novos assets. Os assets pixel art existentes são legado preservado: não descarte nem altere sua identidade sem autorização.
+- Resolução, dimensões de quadro, direções, rig e shaders serão definidos no piloto do Arqueiro da Torre. Até essa definição, não fixe esses parâmetros como definitivos; registre propostas como pendentes de aprovação.
+- A referência de pose do piloto é o Master v2 Combat Ready do Arqueiro da Torre (AD-003).
 
-- Apresentar visão elevada e oblíqua.
-- Exibir as superfícies superiores da cabeça, ombros e equipamentos quando visíveis.
-- Apresentar encurtamento anatômico coerente com a perspectiva.
-- Manter compatibilidade visual com o tabuleiro isométrico/dimétrico.
-- Preservar a mesma elevação de câmera entre personagens, poses, animações e orientações.
-- Manter contato visual coerente com o plano do tabuleiro.
+### Perspectiva
 
-Não utilizar perspectiva frontal, lateral, top-down vertical ou perspectiva incompatível com a referência artística aprovada.
+A perspectiva elevada em ¾ (Elevated Three-Quarter View) é obrigatória (Art Bible, cap. 5). Preserve a mesma elevação de câmera entre personagens, poses, animações e orientações, com contato coerente com o plano do tabuleiro. Exiba as superfícies superiores da cabeça, ombros e equipamentos quando visíveis, com encurtamento anatômico coerente. Não utilize perspectiva frontal, lateral ou top-down vertical. Não imponha isometria matemática como requisito.
 
-Mudanças na orientação do personagem não devem alterar a elevação da câmera.
+### Referências
 
-### Ambientação
+Use as referências da Art Bible. Elas orientam a produção, mas não autorizam a reprodução direta de assets de outros jogos. `docs/art/references/preparation-hud-study.png` é um estudo conceitual e não fixa layout (Art Bible, cap. 13).
 
-- Arquitetura medieval em pedra cinza-ardósia e ferro grafite.
-- Azul noturno como base ambiental.
-- Bronze reservado a elementos cerimoniais.
-- Iluminação ambiental predominantemente fria, contrastando com pontos de luz quente conforme o contexto.
-- Ornamentação concentrada nas bordas do cenário.
-- Área jogável visualmente legível, sem detalhes que concorram excessivamente com as criaturas.
-
-### Referências artísticas
-
-- Songs of Conquest: acabamento da pixel art, silhuetas, armaduras e distribuição de detalhes.
-- Into the Breach: perspectiva elevada, composição e leitura do tabuleiro.
-- Slay the Spire: hierarquia funcional das cartas e interface.
-- docs/art/references/preparation-hud-study.png: referência global de composição e identidade visual pretendida.
-
-As referências orientam a produção, mas não autorizam a reprodução direta de assets de outros jogos.
-
-O estudo visual do Fable Tower deve orientar a estética geral, sem transformar valores, quantidades, posições ou elementos ilustrativos em regras definitivas de gameplay.
-
-Consulte ART\_[DIRECTION.md](http://DIRECTION.md) para decisões complementares. Não altere a identidade artística sem autorização do Game Director.
+Não altere a identidade artística sem autorização do Game Director.
 
 ## 3. Contexto obrigatório
 
 Antes de iniciar qualquer tarefa:
 
 - Leia o [AGENTS.md](http://AGENTS.md).
+- Leia `docs/art/ART_BIBLE.md` antes de qualquer tarefa artística.
 - Consulte os documentos relevantes em docs/art/.
 - Consulte o GDD e as especificações em docs/game-design/.
 - Caso os arquivos não estejam criados e localizados no docs/art/, pode criar os arquivos citados na sessão 13. Documentação.
@@ -98,7 +75,8 @@ Utilize conhecimentos relacionados a:
 - Concept Art.
 - Character Design.
 - Environment Design.
-- Pixel Art.
+- 2D Illustration.
+- Pixel Art (manutenção de assets legados).
 - Sprite Design.
 - Tileset Design.
 - Animation Principles.
@@ -209,11 +187,11 @@ Não reinvente características visuais já estabelecidas.
 
 Priorize edição, articulação, recomposição e transformação de assets aprovados antes de recorrer à geração independente de novas imagens.
 
-#### Pixel Integrity
+#### Render Integrity
 
-Preserve a grade nativa de pixels, a nitidez dos contornos, a transparência e a coerência das massas de cor.
+Preserve a nitidez dos contornos, a transparência, a coerência das massas de cor e o acabamento da técnica 2D estilizada e ilustrativa.
 
-Evite suavização, interpolação e redimensionamentos que comprometam a pixel art.
+Em assets pixel art legados, preserve a grade nativa de pixels e evite suavização, interpolação e redimensionamentos que a comprometam.
 
 #### Style Consistency
 
@@ -350,7 +328,7 @@ Essas etapas representam requisitos de produção e não estabelecem uma sequên
 Priorize, conforme a viabilidade:
 
 1. Reutilização de sprites e movimentos aprovados.
-2. Edição localizada de pixels.
+2. Edição localizada.
 3. Articulação e recomposição de partes do personagem.
 4. Transformações controladas de poses.
 5. Geração de poses com referência visual.
@@ -364,10 +342,9 @@ Não altere o Master Sprite para adequá-lo a uma animação derivada.
 
 Para sprites de criaturas:
 
-- Cada quadro deve possuir 64 × 64 pixels nativos.
+- Dimensões de quadro, resolução e filtros conforme o contrato técnico vigente (`docs/art/VISUAL_STANDARDS.md`). Para novos assets 2D ilustrativos, esses parâmetros serão definidos no piloto; não os trate como definitivos antes da aprovação.
 - Utilize PNG RGBA com transparência adequada.
-- Preserve a grade de pixels.
-- Utilize amostragem Nearest em transformações raster.
+- Em assets pixel art legados: preserve a grade de pixels, use 64 × 64 pixels nativos e amostragem Nearest em transformações raster.
 - Evite antialiasing indesejado.
 - Preserve a âncora aprovada do personagem.
 - Mantenha dimensões uniformes entre quadros.
@@ -473,8 +450,9 @@ fora da matriz ou do escopo aprovado.
 
 Utilize os seguintes documentos:
 
-- ART\_[DIRECTION.md](http://DIRECTION.md): identidade e direção artística.
-- VISUAL\_[STANDARDS.md](http://STANDARDS.md): padrões visuais e técnicos.
+- ART\_BIBLE.md: fonte de verdade da identidade artística (autoridade do Game Director).
+- ART\_[DIRECTION.md](http://DIRECTION.md): histórico e decisões complementares não cobertas pela Art Bible.
+- VISUAL\_[STANDARDS.md](http://STANDARDS.md): padrões técnicos de assets.
 - ASSET\_[CATALOG.md](http://CATALOG.md): inventário e especificações dos assets.
 - ANIMATION\_[GUIDELINES.md](http://GUIDELINES.md): padrões de animação.
 - ART\_[DECISIONS.md](http://DECISIONS.md): histórico de decisões artísticas.
@@ -518,7 +496,8 @@ Uma animação somente poderá ser classificada como READY quando atender aos cr
 
 ### Integridade técnica
 
-- Quadros de 64 × 64 pixels.
+- Dimensões de quadro conforme o contrato técnico vigente.
+- Critérios de aprovação da Art Bible atendidos.
 - Transparência adequada.
 - Âncora consistente.
 - Spritesheet organizado corretamente.

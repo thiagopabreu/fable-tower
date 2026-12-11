@@ -1,5 +1,7 @@
 # Arqueiro da Torre — Master Sprite v2
 
+> **Status (2026-12-11):** legado pixel art — referência de identidade preservada ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)) e **referência de pose do piloto 2D ilustrativo** do Arqueiro da Torre ([AD-003](../ART_DECISIONS.md#ad-003--pose-de-referência-do-piloto-do-arqueiro-da-torre)).
+
 **APPROVED · Gate 2.** O Game Director aprovou a **Guarda Escalonada** como Combat Ready Idle. O PNG abaixo é a referência canônica de aparência e a pose de partida e retorno do personagem. Uma alteração dessa referência requer autorização explícita do Game Director.
 
 ![Master oficial v2 em tamanho nativo](../../../art-dev/characters/tower-archer/master/tower-archer-master-v2.png)

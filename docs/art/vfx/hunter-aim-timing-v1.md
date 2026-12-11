@@ -1,5 +1,7 @@
 # Mira do Disparo do Caçador: timing e movimento v1
 
+> **Status (2026-12-11):** regime experimental; linguagem a revalidar no piloto 2D ilustrativo ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)). Limites de AD-001 seguem vigentes.
+
 Autor: Animator. Registrado pelo Orchestrator. A forma e a paleta estão em [hunter-aim-concept-v1.md](hunter-aim-concept-v1.md). Tempos em ms a 60 fps. `s` é a escala relativa ao raio de repouso R da forma. T = T_voo (300 ms, lido do projétil).
 
 ## Premissas

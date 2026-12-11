@@ -1,5 +1,7 @@
 # Arqueiro da Torre — animações v1
 
+> **Status (2026-12-11):** legado pixel art — referência de identidade preservada ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)).
+
 **IN_PRODUCTION · correções solicitadas no Gate 4.** O Game Director pediu revisão do arco elevado e rígido no Master, idle, run, hit e death, e maior distinção entre os três ataques. A revisão v1 não está aprovada como pacote artístico final; nenhum clipe está `READY` ou `INTEGRATED`. A versão v1 fica preservada como registro de produção, e a nova pose-base segue primeiro para aprovação no Gate 2.
 
 ## Referência e formato

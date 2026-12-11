@@ -1,0 +1,60 @@
+{
+  "name": "death",
+  "status": "PLACEHOLDER",
+  "generator": "placeholder-generator 1.0.0",
+  "spec_sha256": "603f20fcb63924906427f6c5aa501bcc2621103ae35e7ffdca03d515b0606978",
+  "frame_size": [
+    64,
+    64
+  ],
+  "pivot": [
+    32,
+    62
+  ],
+  "loop": false,
+  "final_hold": 250,
+  "frame_files": [
+    "frames/00.png",
+    "frames/01.png",
+    "frames/02.png",
+    "frames/03.png",
+    "frames/04.png",
+    "frames/05.png"
+  ],
+  "durations_ms": [
+    60,
+    90,
+    110,
+    130,
+    100,
+    250
+  ],
+  "duration_ms": 740,
+  "sheet": {
+    "file": "sheet.png",
+    "columns": 6,
+    "rows": 1,
+    "margin": 0,
+    "spacing": 0,
+    "order": "row_major"
+  },
+  "events": [
+    {
+      "name": "knee_contact",
+      "frame_index": 1,
+      "time_ms": 60
+    },
+    {
+      "name": "body_contact",
+      "frame_index": 4,
+      "time_ms": 390
+    },
+    {
+      "name": "rest",
+      "frame_index": 5,
+      "time_ms": 490
+    }
+  ],
+  "texture_filter": "nearest",
+  "mipmaps": false
+}

@@ -1,5 +1,7 @@
 # Mira do Disparo do Caçador: conceito v1 (Marca de Garra)
 
+> **Status (2026-12-11):** regime experimental; linguagem a revalidar no piloto 2D ilustrativo ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)). Limites de AD-001 seguem vigentes.
+
 Status: conceito **aceito para implementação** pelo Orchestrator. A aprovação final fica com o Game Director, após
 validação no jogo. Quando aprovado, substitui a seção "Mira (gameplay, mantida)" de
 [archer-shots-concept-v1.md](archer-shots-concept-v1.md). O timing vem de

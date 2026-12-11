@@ -1,5 +1,7 @@
 # Arqueiro da Torre — Master v3 candidato
 
+> **Arquivado em 2026-12-11 (AD-004).** Status: IDENTITY REFERENCE ONLY, postura rejeitada. Razão: o Game Director rejeitou a postura v3 e pediu um Pose Study A/B/C; a Guarda Escalonada foi escolhida e consolidada como [Master v2 aprovado](../characters/tower-archer-master-v2.md). SHA-256 v3: `463df2ba502ce999c06c4cd042a051950c53febe853d20840e416de1d7e3177d`. Origem: `docs/art/characters/` (último commit `3688221`). Não usar como pose de referência.
+
 **IDENTITY REFERENCE ONLY · postura não aprovada.** O Game Director rejeitou a postura v3 e determinou que a imagem sirva somente como referência de identidade visual. A nova correção deve ser elaborada como um estudo de três posturas de combate estruturalmente distintas e aguarda decisão no Gate 2. V3 não é uma Master aprovada e não deve orientar a pose de repouso nem as animações. As três imagens enviadas pelo Director podem orientar somente postura/pose; nenhum estilo, personagem, roupa, cor ou proporção delas deve ser incorporado.
 
 ![Comparação dos Masters v1, v2 rejeitado e v3 candidato, ampliados a 4× e na arena em 1×](../../../art-dev/characters/tower-archer/master/v3-candidate/tower-archer-master-v3-review.png)

@@ -6,6 +6,8 @@
 
 ## Contexto
 
+> Nota (2026-12-11): a premissa "personagens seguem em pixel art" foi superada pela AD-002 (2D estilizado e ilustrativo). Ver [ADR-ART-2D](ADR-ART-2D-illustrative-transition.md). Os limites deste ADR seguem vigentes até a decisão pós-piloto.
+
 O Game Director pediu um visual híbrido "pixel art cinematográfico / HD-2D" para a Bola de Fogo do Mago de Fogo: personagens seguem em pixel art, a magia usa renderização moderna (brilho, luz, trilhas fluidas, distorção, partículas). O renderer do projeto é `gl_compatibility` e não deve mudar. A apresentação existente (`FireballVfx`) já desenha, em pixel art, a carga, o voo e o impacto a partir dos eventos da simulação, com teto aditivo de 0,30.
 
 ## Decisão

@@ -1,43 +1,50 @@
-# Direção artística
+# Direção artística — histórico ART-001
 
-Registro conceitual de pré-produção e diagnóstico ART-001 do protótipo Fable Tower, revisão `908937a`. As escolhas do Game Director orientam o desenho das criaturas e da arena. A base cromática e os princípios de iluminação estão definidos. As variações por contexto, a aparência de cada criatura e os tratamentos de luz específicos continuam em aberto. A produção de arte foi adiada.
+> **Status: documento histórico.** A identidade artística, a perspectiva, as referências oficiais, cartas, HUD, cenários e paleta vigentes estão na [Art Bible](ART_BIBLE.md). A técnica de renderização está fixada em [AD-002](ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo). Este arquivo preserva o diagnóstico ART-001 (revisão `908937a`) e escolhas do Game Director ainda não cobertas pela Art Bible. Em caso de conflito, prevalecem a Art Bible e o [registro de decisões](ART_DECISIONS.md).
 
 ## Escolhas do Game Director
+
+Escolhas ainda não cobertas pela Art Bible.
 
 | Aspecto | Escolha |
 | --- | --- |
 | Plataforma | PC, com composição pensada para desktop. Resolução mínima, proporções de tela e ampliação dos sprites permanecem em aberto. |
-| Tom | A subida tem o tom de uma fábula misteriosa. A solenidade é a intenção para o encontro final da versão futura. |
-| Arte das criaturas | Pixel art detalhada. Cada sprite e cada quadro de animação de criatura ocupa uma tela nativa de **64 × 64 pixels**. O desenho pode reservar áreas transparentes para manter a silhueta, o alinhamento e a margem da pose. |
+| Tom do encontro final | A subida tem o tom de uma fábula misteriosa (ver identidade no cap. 4 da Art Bible). A solenidade é a intenção para o encontro final da versão futura. |
 | Proporções e progressão visual | Criaturas mais fracas têm proporções mais naturais e simples. A estilização cresce conforme a força e a posição da criatura na progressão. O exagero é pontual e incide nos traços que melhor comunicam a identidade de cada criatura. |
 | Foco dos detalhes | O foco depende do conceito. A arma recebe destaque quando diferencia a criatura ou é central para suas habilidades. Quando a identidade vem do personagem como conjunto, o destaque pode vir das roupas, do estilo e da silhueta geral. A quantidade de focos depende de cada desenho. |
-| Parentesco visual | Criaturas podem compartilhar formas, materiais ou outros traços quando a semelhança fizer sentido para seus conceitos. A decisão é caso a caso. |
-| Contornos e sombreamento | O contorno é seletivo e reforça os trechos em que a silhueta pode se perder sobre o piso ou o cenário. As sombras formam massas legíveis. Transições de tom ficam localizadas onde ajudam a distinguir materiais. |
-| Referências de criaturas | Os dois exemplos apresentados de *Songs of Conquest* tiveram recepção favorável. O cavaleiro de Arleon e o sábio Rana mostram silhuetas distintas e detalhes agrupados em áreas como armadura, crista e equipamento. A observação orienta a discussão sobre detalhe e reconhecimento dos personagens de Fable Tower. [Cavaleiro de Arleon](https://images.squarespace-cdn.com/content/v1/5cd3e3917046805e4d6700e3/1623240795246-AJJZV0WTLTD39VAFI5DG/ArleonKnight.gif) · [Sábio Rana](https://images.squarespace-cdn.com/content/v1/5cd3e3917046805e4d6700e3/1623240825187-HUSCCEBH3U07ZCAQV1QZ/RanaSage.gif) |
-| Referência de perspectiva | *Into the Breach* é a referência escolhida. A captura de combate junto ao rio mostra a arena inteira em vista elevada e oblíqua, com casas em losango e a espessura da base visível. [Captura oficial de Into the Breach](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/590380/ss_6113590509c195f98fa64cd738df534762e0c358.1920x1080.jpg?t=1755610784) |
-| Cenário | Cenário compartilhado entre os andares nesta versão. A torre noturna e a plataforma suspensa são a base da ambientação descrita no GDD. [GDD](../game-design/game-design-document.md) |
-| Materiais e base cromática | A plataforma combina pedra cinza-ardósia e ferro grafite. Um azul noturno discreto fica no fundo. O bronze é reservado a elementos cerimoniais e contrasta com a base. |
-| Iluminação | A cor e a luz variam conforme o lugar, o andar e os eventos, com as mudanças concentradas no fundo e nas bordas do cenário compartilhado. A área jogável conserva contraste estável para que os sprites de 64 × 64 e os sinais de combate permaneçam legíveis. |
-| Ornamentação | Os ornamentos se concentram nas bordas da plataforma. As casas são as células jogáveis do tabuleiro. A superfície das casas favorece a leitura da grade, das criaturas e dos sinais de combate. |
-| Cartas e HUD de preparação | As ofertas devem ter leitura imediata de cartas verticais, cada uma com retrato da criatura, nome e custo visível. O primeiro estudo foi considerado visualmente genérico, com ofertas que se pareciam com pequenos controles. *Slay the Spire* é referência funcional para a hierarquia entre a ilustração, o custo e o texto de cada carta, para a leitura da mão e para a distinção entre os recursos disponíveis e a ação principal. Fable Tower terá composição e arte próprias. [Capturas oficiais de Mega Crit](https://www.megacrit.com/press-kits/slay-the-spire/#images) |
-| Apresentação da mão | A mão de ofertas deve mostrar cartas verticais ilustradas, reconhecíveis como cartas individuais. Um estudo conceitual colocou três cartas no canto inferior esquerdo, mana e renovação acima da mão, e a ação principal no canto inferior direito. A composição recebeu avaliação positiva como ponto de partida. Nomes, valores, posição e quantidade do mockup são ilustrativos. [Estudo de HUD](references/preparation-hud-study.png) |
-| Arte existente | Os assets do protótipo são provisórios. Servem para observar o funcionamento e os problemas de leitura do jogo. [Catálogo](ASSET_CATALOG.md) | 
-| Perspectiva oficial | Elevated Three-Quarter View (perspectiva elevada em ¾). Personagens e criaturas devem apresentar visão elevada e oblíqua, com superfícies superiores visíveis e encurtamento anatômico coerente com a câmera. A perspectiva deve permanecer consistente entre poses, animações e orientações. O tabuleiro utiliza linguagem visual isométrica/dimétrica. Into the Breach permanece como referência de enquadramento e leitura do tabuleiro. |
+| Parentesco visual | Criaturas podem compartilhar formas, materiais ou outros traços quando a semelhança fizer sentido para seus conceitos. A decisão é caso a caso (complementa o cap. 9 da Art Bible sobre facções). |
+| Contornos e sombreamento (legado pixel art) | O contorno é seletivo e reforça os trechos em que a silhueta pode se perder sobre o piso ou o cenário. As sombras formam massas legíveis. Transições de tom ficam localizadas onde ajudam a distinguir materiais. Aplicação a novos assets 2D ilustrativos a revalidar no piloto. |
 
 O Game Director ilustrou a gradação visual com um **goblin simples de 1 mana** e um **cavaleiro rúnico real de 3, 4 ou 5 mana**. A mana faz parte desses exemplos conceituais. A inclusão das criaturas no elenco, os custos efetivos e o balanceamento dependem de decisões próprias de Game Design. [Elenco do protótipo no GDD](../game-design/game-design-document.md#creature-roster)
 
-### Enquadramento e projeção
+## Baseline histórico do protótipo
 
-A intenção é apresentar o tabuleiro inteiro em vista oblíqua, com as divisões entre casas legíveis e espaço para distinguir as criaturas das informações da HUD. A referência de *Into the Breach* ajuda a discutir quanto destaque a plataforma deve receber e como as informações podem ocupar suas bordas. Ângulo, proporção dos losangos, escala e posição da arena no quadro continuam em aberto.
+Escolhas registradas para o cenário único do protótipo. Servem como baseline de comparação; a direção vigente de cenários, tabuleiro e paleta está nos caps. 6 a 8 da [Art Bible](ART_BIBLE.md).
 
-O protótipo já desenha uma grade em losangos em vista fixa 2D, com a arena à esquerda, as sinergias à direita e as ofertas na parte inferior durante a preparação. Os losangos parecem mais achatados que os da captura de referência. A comparação conceitual concentra-se em como a arena domina a composição e como se lê a ocupação de cada casa. A configuração atual está documentada nos [Padrões visuais](VISUAL_STANDARDS.md).
+| Aspecto | Registro |
+| --- | --- |
+| Arte das criaturas (superada por AD-002) | Pixel art detalhada em tela nativa de 64 × 64 pixels por sprite e quadro, com áreas transparentes para silhueta, alinhamento e margem da pose. Assets existentes nesse padrão são legado preservado. |
+| Cenário | Cenário compartilhado entre os andares nesta versão. A torre noturna e a plataforma suspensa são a base da ambientação descrita no GDD. [GDD](../game-design/game-design-document.md) |
+| Materiais e base cromática | A plataforma combina pedra cinza-ardósia e ferro grafite. Um azul noturno discreto fica no fundo. O bronze é reservado a elementos cerimoniais e contrasta com a base. |
+| Iluminação | A cor e a luz variam conforme o lugar, o andar e os eventos, com as mudanças concentradas no fundo e nas bordas do cenário compartilhado. A área jogável conserva contraste estável para que os sprites e os sinais de combate permaneçam legíveis. |
+| Ornamentação | Os ornamentos se concentram nas bordas da plataforma. As casas são as células jogáveis do tabuleiro. A superfície das casas favorece a leitura da grade, das criaturas e dos sinais de combate. |
+| Exemplos de *Songs of Conquest* | Recepção favorável ao cavaleiro de Arleon e ao sábio Rana: silhuetas distintas e detalhes agrupados em armadura, crista e equipamento. [Cavaleiro de Arleon](https://images.squarespace-cdn.com/content/v1/5cd3e3917046805e4d6700e3/1623240795246-AJJZV0WTLTD39VAFI5DG/ArleonKnight.gif) · [Sábio Rana](https://images.squarespace-cdn.com/content/v1/5cd3e3917046805e4d6700e3/1623240825187-HUSCCEBH3U07ZCAQV1QZ/RanaSage.gif) |
+| Cartas e HUD de preparação (ver Art Bible, cap. 12-13) | As ofertas devem ter leitura imediata de cartas verticais, cada uma com retrato da criatura, nome e custo visível. O primeiro estudo foi considerado visualmente genérico, com ofertas que se pareciam com pequenos controles. *Slay the Spire* é referência funcional para a hierarquia entre a ilustração, o custo e o texto de cada carta, para a leitura da mão e para a distinção entre os recursos disponíveis e a ação principal. Fable Tower terá composição e arte próprias. [Capturas oficiais de Mega Crit](https://www.megacrit.com/press-kits/slay-the-spire/#images) |
+| Estudo de HUD de preparação | [references/preparation-hud-study.png](references/preparation-hud-study.png): **estudo conceitual; não fixa layout (Art Bible cap. 13).** Três cartas verticais no canto inferior esquerdo, mana e renovação acima da mão e ação principal no canto inferior direito, avaliados positivamente como ponto de partida. O primeiro estudo de ofertas, anterior a este, foi considerado visualmente genérico. Nomes, valores, posição e quantidade são ilustrativos. |
+| Arte existente | Os assets do protótipo são provisórios e servem para observar o funcionamento e os problemas de leitura do jogo. [Catálogo](ASSET_CATALOG.md) |
+
+### Enquadramento observado no protótipo
+
+O protótipo desenha uma grade em losangos em vista fixa 2D, com a arena à esquerda, as sinergias à direita e as ofertas na parte inferior durante a preparação. Os losangos são achatados. A configuração atual está documentada nos [Padrões técnicos](VISUAL_STANDARDS.md). Ângulo, proporção, escala e posição da arena no quadro serão validados no piloto (Art Bible cap. 5).
 
 ## Pendências de pré-produção
 
+Registro histórico da ART-001. Parte delas foi absorvida pela Art Bible (caps. 12, 13 e 20); as demais seguem abertas.
+
 - Definir o desenho de cada criatura, aplicando a gradação visual e o acabamento acordados. Avaliar proporções, semelhanças entre criaturas e legibilidade em escala de jogo e em formações densas.
-- Desenvolver as variações de cor e luz por contexto a partir da base aprovada e definir o desenho dos ornamentos nas bordas. O ritmo das mudanças e o eventual agrupamento de andares foram adiados. A versão futura prevê uma torre com mais de dez andares, com a quantidade total ainda em aberto.
+- Desenvolver as variações de cor e luz por contexto e definir o desenho dos ornamentos nas bordas. O ritmo das mudanças e o eventual agrupamento de andares foram adiados. A versão futura prevê uma torre com mais de dez andares, com a quantidade total ainda em aberto.
 - Definir o tratamento de luz do sino do Bell Guardian e dos encontros com chefes. O encontro final da versão futura é previsto para outro chefe. Avaliar o contraste das criaturas e dos sinais de combate sob diferentes luzes.
-- Definir o acabamento visual da HUD e das cartas, incluindo molduras, tipografia, cores, ornamentos e ícones. Posições, dimensões e valores exibidos nos estudos de composição são ilustrativos.
+- Definir o acabamento visual da HUD e das cartas, incluindo molduras, tipografia, cores, ornamentos e ícones.
 - Definir resolução mínima, requisitos de acessibilidade e prioridades de feedback. Procedência, licença e editáveis permanecem pendências de produção. [Catálogo](ASSET_CATALOG.md#origem-licença-e-ferramentas)
 
 ## Protótipo auditado na ART-001
@@ -75,4 +82,4 @@ Referências. [Arena e barras](../../scenes/Arena.cs) · [Área clicável](../..
 - O GDD, as mecânicas e o registro de decisões descrevem o protótipo. `balacing.md`, `bug-to-report.md` e `progression.md` estavam vazios. Na auditoria inicial, não foram localizadas paleta-mestra ou informações de autoria e licença dos arquivos no repositório. As referências selecionadas na discussão posterior estão registradas acima.
 - A leitura bruta do atlas revela RGB cinza sob alguns pixels de alfa zero. O retângulo cinzento que aparece em visualizadores que expõem esse RGB não apareceu nas capturas do jogo.
 
-Ver também [Padrões visuais](VISUAL_STANDARDS.md) · [Catálogo](ASSET_CATALOG.md) · [Animação](ANIMATION_GUIDELINES.md).
+Ver também [Art Bible](ART_BIBLE.md) · [Padrões técnicos](VISUAL_STANDARDS.md) · [Catálogo](ASSET_CATALOG.md) · [Animação](ANIMATION_GUIDELINES.md).

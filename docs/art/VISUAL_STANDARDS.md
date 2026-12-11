@@ -1,39 +1,31 @@
-# Padrões visuais
+# Padrões técnicos de assets
 
-Referência técnica do protótipo ART-001, revisão `908937a`. Os valores observados refletem a implementação. As propostas de produção ao fim dependem do Game Director.  
-Padrões permanentes de sprites de criaturas
+Contratos técnicos de assets do Fable Tower. Identidade, perspectiva, critérios de aprovação e governança artística estão na [Art Bible](ART_BIBLE.md); a técnica para novos assets (2D estilizado e ilustrativo) está em [AD-002](ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo). Contratos de integração com o código estão em [system-contracts.md](../architecture/system-contracts.md). Alterações nos contratos técnicos de integração devem ser avaliadas com o Architect e o Developer.
 
+## Regras independentes de técnica
 
-| Propriedade         | Padrão                                                   |
-| ------------------- | -------------------------------------------------------- |
-| Estilo              | Pixel art detalhada                                      |
-| Perspectiva         | Elevated Three-Quarter View                              |
-| Resolução nativa    | 64 × 64 pixels por frame                                 |
-| Formato de produção | PNG RGBA                                                 |
-| Transparência       | Fundo transparente e bordas coerentes com pixel art      |
-| Filtragem           | Nearest                                                  |
-| Mipmaps             | Desativados para sprites, salvo decisão técnica aprovada |
-| Paleta              | Paleta individual aprovada do personagem                 |
-| Âncora              | Definida na ficha de identidade individual               |
-| Escala corporal     | Coerente com o Master Sprite                             |
-| Referência primária | Master Sprite aprovado e versionado                      |
-| Consistência        | Identity Lock obrigatório                                |
-| Validação           | Comparação visual e técnica com referências aprovadas    |
+| Regra | Definição |
+| --- | --- |
+| Referência primária | Master aprovado e versionado do personagem, com hash registrado na ficha de identidade. |
+| Consistência | Identity Lock obrigatório: anatomia, proporções, paleta, equipamentos, escala e perspectiva coerentes com o Master (Art Bible, caps. 9 e 16). |
+| Âncora | Definida na ficha de identidade individual. |
+| Validação | Comparação visual e técnica com as referências aprovadas, em escala real de jogo. |
 
+Resolução, frames, direções, rig, shaders e orçamento técnico dos novos assets serão definidos no piloto do Arqueiro da Torre (AD-002) e registrados aqui depois da aprovação.
 
-A perspectiva elevada em ¾ deve permanecer consistente entre personagens, poses, animações e orientações.
+## Contrato do runtime atual (legado pixel art)
 
-Os valores observados na implementação histórica do protótipo não constituem automaticamente padrões definitivos para novos assets.
+> **Contrato do runtime atual / legado pixel art, a revisar após o piloto.** As seções a seguir, até "Tipografia e interface observadas", descrevem a implementação ART-001 (revisão `908937a`) e os pacotes pixel art já produzidos. Continuam válidas para manter e integrar esses assets; não são padrão para novos assets (AD-002).
 
-Alterações nos contratos técnicos de integração devem ser avaliadas com o Architect e o Developer quando necessário.
+Parâmetros dos pacotes pixel art existentes (Recruta, Mago de Fogo, Arqueiro v1/v2, VFX em sprite): frame nativo de 64 × 64 por quadro de criatura, PNG RGBA com fundo transparente e alfa binário, filtragem `Nearest`, mipmaps desativados salvo decisão técnica aprovada e paleta individual aprovada do personagem.
 
-## Resoluções, escala e perspectiva observadas
+### Resoluções, escala e perspectiva observadas
 
 | Elemento | Configuração atual |
 | --- | --- |
 | Viewport | 1920 × 1080, modo de stretch `canvas_items`. É uma resolução lógica de referência. |
 | Composição | 1152 × 720, proporção 8:5. O script centraliza na área do controle-pai e usa o menor fator entre largura e altura. No viewport-base, o fator local nominal é 1,5 e a composição ocupa 1728 × 1080 antes do stretch da janela. A cena raiz tem um deslocamento autoral de (−94, −3) em relação ao viewport. |
-| Tabuleiro | Grade jogável 4 × 4. Uma célula tem losango lógico de 144 × 68 e passo projetado de (±72, 34). O recorte de cada tile mede 144 × 84, com origem visual de (0, −8) no TileSet. |
+| Tabuleiro | **Estado atual:** grade de losangos visível em preparação e combate; a Art Bible (cap. 8) pede grade oculta no combate, mudança futura. Grade jogável 4 × 4. Uma célula tem losango lógico de 144 × 68 e passo projetado de (±72, 34). O recorte de cada tile mede 144 × 84, com origem visual de (0, −8) no TileSet. |
 | Criaturas | Atlas 640 × 128, célula 64 × 64. Cada célula é desenhada no tabuleiro em um quadrado de 80 × 80 unidades locais, com exceção de Bell Guardian, com 94,4 × 94,4. Essas áreas incluem margens transparentes. |
 | Cartas e ficha | Carta de 159 × 202 unidades locais. Ambas reutilizam a célula de repouso em controles de retrato redimensionados. O tamanho do controle não equivale à resolução da textura. |
 | Vetores | Dez arquivos de criatura com viewport nominal de 112 × 120 e escala de importação 1.0. O ícone de aplicativo mede 128 × 128. |
@@ -41,7 +33,7 @@ Alterações nos contratos técnicos de integração devem ser avaliadas com o A
 
 Fontes. [Projeto](../../project.godot) · [Composição](../../main.tscn) · [Escala](../../scenes/ResponsiveLayout.cs) · [TileSet](../../scenes/Arena.tscn) · [Importação de criaturas](../../art/prototype/creature-atlas.png.import) · [Importação de pisos](../../art/prototype/floor-tiles.png.import) · [Carta](../../scenes/SummonCard.tscn) · [Ficha](../../scenes/CreatureSheet.tscn)
 
-## Paletas observadas
+### Paletas observadas
 
 As amostras de ativos raster vêm de pixels opacos. Os valores de UI vêm do código ou das cenas e foram arredondados para RGB de 8 bits quando definidos em ponto flutuante. São referências do protótipo, sem uma paleta-mestra registrada.
 
@@ -59,7 +51,7 @@ As cores `CardTint` por espécie estão no [Catálogo](ASSET_CATALOG.md#mapa-do-
 
 Fontes. [Cenário](../../scenes/Skyline.cs) · [Arena](../../scenes/Arena.cs) · [HUD](../../scenes/ExpeditionHud.tscn) · [Mana](../../scenes/ManaCrystal.cs) · [Emblemas](../../scenes/SynergyBadge.cs) · [Carta](../../scenes/SummonCard.cs) · [Shader](../../scenes/CardGlow.gdshader)
 
-## Tipografia e interface observadas
+### Tipografia e interface observadas
 
 - A HUD busca `Segoe UI`, `Noto Sans` ou `sans-serif` para texto e `Georgia`, `Cambria` ou `serif` para títulos. As cenas de carta, ficha e fases também declaram a família serifada. Os tamanhos declarados vão de 12 a 29 unidades locais. O resultado depende das fontes do sistema.
 - Molduras escuras, texto claro e cores quentes em chamadas primárias orientam a leitura. O campo de ofertas mostra custo ao lado de losango, espécie e raça ou nome da marca. O estado indisponível do botão é expresso por seu estilo desabilitado. Badges de sinergia incluem texto e contagem. A ficha usa texto para atributos e descrição.
@@ -81,7 +73,7 @@ art-dev/                          desenvolvimento, com .gdignore (o Godot não i
   characters/<slug>/              concept/ · master/ · previews/ · source/animations-vN/ · archive/
   vfx/<efeito>/  environment/     concept/ · previews/ · source/ · archive/
   archive/prototype/svg/          vetores do protótipo sem uso
-docs/art/                         somente .md; exceção: references/preparation-hud-study.png
+docs/art/                         somente .md; exceção: imagens de referência em references/
 ```
 
 | Regra | Definição |
@@ -97,7 +89,7 @@ O ícone do aplicativo fica na raiz. A pasta `scenes/` abriga UI, cenário desen
 
 ## Estudo de cartas e HUD
 
-O mockup conceitual de preparação recebeu avaliação positiva como direção de composição. A mão usa três cartas ilustradas verticais, com mana e renovação acima e a ação principal no canto oposto. *Slay the Spire* serve como referência de leitura funcional da mão, do custo e dos recursos. A arte e a composição são próprias de Fable Tower. Valores e quantidade de cartas visíveis na imagem são apenas exemplos. O acabamento de molduras, tipografia, cores, ornamentos e ícones segue pendente de decisão. [Estudo de HUD](references/preparation-hud-study.png) · [Direção artística](ART_DIRECTION.md)
+Direção de cartas e HUD: caps. 12 e 13 da [Art Bible](ART_BIBLE.md). O [estudo de HUD de preparação](references/preparation-hud-study.png) é um **estudo conceitual; não fixa layout (Art Bible cap. 13)**. Seu registro histórico está em [Direção artística — histórico](ART_DIRECTION.md#baseline-histórico-do-protótipo).
 
 ## Emenda à regra A11 (teto aditivo): magia de render moderno
 
@@ -111,7 +103,7 @@ Aprovada pelo Game Director em 2026-12-09, em caráter experimental, para o VFX 
 - Branco puro só em 1 quadro e nunca sobre o rosto ou capuz do alvo. Barras de vida e silhuetas das criaturas permanecem legíveis e sem luz.
 - **Extensão (2026-12-10):** o Game Director aprovou os mesmos tetos (0,60; flash 0,75 em 1 quadro; ReducedMotion 0,45) para as camadas de render moderno de **disparos físicos** (Disparo Preciso e Disparo do Caçador, [conceito](vfx/archer-shots-concept-v1.md)). O alvo artístico desses disparos continua mais baixo: até 0,50, e flash até 0,60.
 
-## Propostas para aprovação
+## Propostas para aprovação (ART-001; revisar após o piloto)
 
 - Usar a preparação do piso 1 e um combate cheio como referência comparativa para aprovar contraste, hierarquia, oclusão e escala. Testar também um ambiente com fontes de sistema diferentes e, após definição dos alvos, as menores dimensões de janela.
 - Registrar cores por função após a validação, incluindo vida, ação disponível, indisponível, arraste, marca, sinergia e impacto. Conferir forma ou texto como segunda pista para informações críticas.

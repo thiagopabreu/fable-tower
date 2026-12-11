@@ -1,5 +1,7 @@
 # Disparos do Arqueiro, VFX cinematográfico v2
 
+> **Status (2026-12-11):** regime experimental; linguagem a revalidar no piloto 2D ilustrativo ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)). Limites de AD-001 seguem vigentes.
+
 Estado: implementado na branch `feature/archer-shots-cinematic-vfx`, pendente de nova revisão independente. **v2 (2026-12-11):** ajustes do Artist, do Animator e do Reviewer aplicados (capturas em `art-dev/vfx/archer-shots/previews/v2/`; a v1 fica para comparação). Fontes: aparência em [archer-shots-concept-v1](archer-shots-concept-v1.md) (Artist), tempo em [archer-shots-timing-v1](archer-shots-timing-v1.md) (Animator), formato em [fireball-cinematic-v1](fireball-cinematic-v1.md). ADR: [ADR-FX](../../architecture/decisions/ADR-FX-layer-composition.md) (emenda "Disparos físicos"). A ligação é por `AbilityDefinition.Name` ("Disparo Preciso").
 
 Perfis (schema `fable-tower/shot-vfx@1`, irmão do `element-vfx@1`): `art/vfx/precise-shot/precise-shot.fx.json`, `art/vfx/hunter-shot/hunter-shot.fx.json`. Ligações: `art/vfx/shots.bindings.json`. O disparo do Caçador pertence à origem `HunterShot` (vale para qualquer criatura que o receba, nunca a uma espécie); o Preciso é ligado por dado a habilidades com `ProjectileFlight == 0`.

@@ -1,5 +1,7 @@
 # Recruta da Torre — Master Sprite
 
+> **Status (2026-12-11):** legado pixel art — referência de identidade preservada ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)).
+
 O Game Director definiu o [Master Sprite v1](../../../art-dev/characters/tower-recruit/master/tower-recruit-master-v1.png) como fonte visual única do personagem. Ele é uma cópia byte a byte da [imagem indicada, quadro 00 do idle v2](../../../art-dev/characters/tower-recruit/archive/idle-v2/tower-recruit-idle-v2-00.png). As pranchas de estudo anteriores registram o histórico de produção.
 
 | Propriedade | Medida no Master |
