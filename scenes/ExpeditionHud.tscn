@@ -61,48 +61,6 @@ corner_radius_top_right = 20
 corner_radius_bottom_right = 20
 corner_radius_bottom_left = 20
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jnuu4"]
-content_margin_left = 10.0
-content_margin_right = 10.0
-bg_color = Color(0.15686275, 0.2, 0.25882354, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.2784314, 0.3372549, 0.39607844, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_345sl"]
-content_margin_left = 10.0
-content_margin_right = 10.0
-bg_color = Color(0.14117648, 0.17999999, 0.23294118, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.2784314, 0.3372549, 0.39607844, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nhlvs"]
-content_margin_left = 10.0
-content_margin_right = 10.0
-bg_color = Color(0.25803924, 0.296, 0.34776473, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.4227451, 0.46980393, 0.51686275, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
-
 [node name="HUD" type="Control"]
 script = ExtResource("hud")
 CardScene = ExtResource("1_nkjil")
@@ -204,18 +162,6 @@ theme_override_colors/font_color = Color(0.65,0.88,0.8,1)
 theme_override_constants/outline_size = 4
 text = "2"
 
-[node name="Reroll" type="Button" parent="Base/Controls" unique_id=1775987205]
-custom_minimum_size = Vector2(172, 42)
-mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
-theme_override_colors/font_pressed_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
-theme_override_colors/font_hover_color = Color(0.94509804, 0.93333334, 0.8901961, 1)
-theme_override_font_sizes/font_size = 15
-theme_override_styles/normal = SubResource("StyleBoxFlat_jnuu4")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_345sl")
-theme_override_styles/hover = SubResource("StyleBoxFlat_nhlvs")
-text = "Reroll  ·  1 mana"
-
 [node name="Start" type="Button" parent="Base/Controls" unique_id=719774735]
 custom_minimum_size = Vector2(172, 42)
 mouse_default_cursor_shape = 2
@@ -258,7 +204,6 @@ offset_right = 1123.0
 offset_bottom = 492.0
 
 [connection signal="pressed" from="Base/Controls/Start" to="." method="RequestStart"]
-[connection signal="pressed" from="Base/Controls/Reroll" to="." method="RequestReroll"]
 [connection signal="pressed" from="Base/Controls/Pages/Previous" to="." method="PreviousPage"]
 [connection signal="pressed" from="Base/Controls/Pages/Next" to="." method="NextPage"]
 [connection signal="pressed" from="CreatureSheet/Close" to="." method="CloseSheet"]

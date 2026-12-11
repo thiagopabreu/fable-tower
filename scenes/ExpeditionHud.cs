@@ -3,7 +3,6 @@ using Godot;
 public partial class ExpeditionHud : Control
 {
     [Signal] public delegate void StartRequestedEventHandler();
-    [Signal] public delegate void RerollRequestedEventHandler();
     [Signal] public delegate void PurchaseRequestedEventHandler(int index);
     [Signal] public delegate void InspectRequestedEventHandler(CreatureState unit);
     [Export] public PackedScene CardScene { get; set; }
@@ -12,7 +11,7 @@ public partial class ExpeditionHud : Control
     private Label floorLabel, manaLabel, message, pageLabel, compositionCounts;
     private Control composition;
     private CreatureSheet sheet;
-    private Button start, reroll, previous, next;
+    private Button start, previous, next;
     private int page;
     private const int PageSize = 5;
     private int displayedLivingAllies;
@@ -30,7 +29,6 @@ public partial class ExpeditionHud : Control
         manaLabel = GetNode<Label>("Base/Controls/Reserve/Mana");
         message = GetNode<Label>("Message");
         start = GetNode<Button>("Base/Controls/Start");
-        reroll = GetNode<Button>("Base/Controls/Reroll");
         sheet = GetNode<CreatureSheet>("CreatureSheet");
         Panel = GetNode<PhasePanel>("PhasePanel");
         composition = GetNode<Control>("TeamComposition");
@@ -54,7 +52,6 @@ public partial class ExpeditionHud : Control
     }
     private void BuySlot(int slot) => EmitSignal(SignalName.PurchaseRequested, page * PageSize + slot);
     private void RequestStart() => EmitSignal(SignalName.StartRequested);
-    private void RequestReroll() => EmitSignal(SignalName.RerollRequested);
     private void CloseSheet() => EmitSignal(SignalName.InspectRequested, default(Variant));
     private void PreviousPage() { page--; PresentHand(); }
     private void NextPage() { page++; PresentHand(); }
@@ -71,7 +68,7 @@ public partial class ExpeditionHud : Control
         manaLabel.Text = run.Mana.ToString();
         message.Text = note;
         composition.Visible = inspected == null && (preparing || phase == ExpeditionPhase.Combat);
-        start.Visible = reroll.Visible = hand.Visible = preparing;
+        start.Visible = hand.Visible = preparing;
         pager.Hide();
         sheet.Present(run, inspected, board);
         Panel.Present(phase, run, losses, inspected != null);
@@ -82,8 +79,6 @@ public partial class ExpeditionHud : Control
     /// <summary>Calcula a página válida e reaproveita os controles de carta para apresentar as ofertas disponíveis.</summary>
     private void PresentHand()
     {
-        reroll.Text = $"Reroll  ·  {run.Rules.RerollCost} mana";
-        reroll.Disabled = run.Mana < run.Rules.RerollCost || run.Deck.Count == 0;
         int pages = Math.Max(1, (run.Offers.Count + PageSize - 1) / PageSize);
         page = Math.Clamp(page, 0, pages - 1);
         pager.Visible = pages > 1;
@@ -104,8 +99,7 @@ public partial class ExpeditionHud : Control
             if (!card.Visible) continue;
             var offer = run.Offers[page * PageSize + slot];
             bool canAfford = offer != null && run.Mana >= offer.Definition.ManaCost;
-            card.Present(offer, offer == null ? null : board.Portrait(offer.Definition),
-                offer == null ? "" : run.MarkNames[offer.Mark], canAfford, run.HasFormationSpace);
+            card.Present(offer, offer == null ? null : board.Portrait(offer.Definition), canAfford, run.HasFormationSpace);
         }
     }
 

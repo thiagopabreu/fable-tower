@@ -31,11 +31,13 @@ internal static class ArcherScenario
 		GD.Print("PASS: Archer scenario, definition and visuals, basic attack, Precise Shot cycle, Hunter shot, activation and reset.");
 	}
 
+	// Valores de teste vigentes (balacing.md): Arqueiro AttackInterval 1,0 s (aprovado 1,30) e AttackRange 3,0 (aprovado 2,0);
+	// Caçador Threshold 1 (aprovado 2) e Interval 2 s (aprovado 6). O teste deve voltar aos aprovados quando o GD os consolidar.
 	private static void CheckDefinitionAndVisuals(GameRules live, CreatureDefinition archer, SynergyDefinition hunter)
 	{
 		var ability = archer.Ability;
 		Require(archer.Level == 1 && archer.Race == "Bestial" && archer.ClassName == "Hunter" && archer.BaseHealth == 50 &&
-			archer.BaseDamage == 7 && archer.BasePower == 0 && Near(archer.AttackInterval, 1.3) && Near(archer.AttackRange, 2) &&
+			archer.BaseDamage == 7 && archer.BasePower == 0 && Near(archer.AttackInterval, 1) && Near(archer.AttackRange, 3) &&
 			archer.ManaCost == 2 && Near(archer.BasicContact, 0.2) && Near(archer.BasicDuration, 0.48) &&
 			Near(archer.HunterShotDuration, 0.56), "The Archer's approved attributes or timings differ.");
 		Require(ability != null && ability.Name == "Disparo Preciso" && ability.Scaling == SpecialScaling.Physical &&
@@ -44,8 +46,8 @@ internal static class ArcherScenario
 			ability.AnimationClip == "precise_attack" && ability.ResolvesAfterDeath && ability.ShowsReadyIndicator &&
 			ability.ConsumeOnInvalidContact, "The Precise Shot definition differs.");
 		Require(live.StartingDeck.Count(id => id == ArcherId) == 2 && live.Synergies.Contains(hunter) &&
-			hunter.Category == TraitCategory.Class && hunter.Trait == "Hunter" && hunter.Threshold == 2 &&
-			hunter.Effect == SynergyEffect.HunterShot && Near(hunter.Value, 1.75) && Near(hunter.Interval, 6) &&
+			hunter.Category == TraitCategory.Class && hunter.Trait == "Hunter" && hunter.Threshold == 1 &&
+			hunter.Effect == SynergyEffect.HunterShot && Near(hunter.Value, 1.75) && Near(hunter.Interval, 2) &&
 			Near(hunter.RangeBonus, 2) && Near(hunter.AimTime, 0.3), "The Hunter synergy or the starting deck differs.");
 
 		CreatureAnimationPlayback.Validate(archer);
@@ -60,7 +62,8 @@ internal static class ArcherScenario
 
 	private static void CheckBasicAttack(GameRules rules, CreatureDefinition archer, CreatureDefinition foeDefinition)
 	{
-		foreach (var (cell, reaches) in new[] { (new Vector2(1, 1), true), (new Vector2(2, 0), true), (new Vector2(2, 1), false) })
+		// Teste vigente: alcance 3,0 (aprovado 2,0; ver balacing.md); as casas de borda foram deslocadas em uma célula.
+		foreach (var (cell, reaches) in new[] { (new Vector2(2, 1), true), (new Vector2(3, 0), true), (new Vector2(3, 1), false) })
 		{
 			var field = new Field(rules, archer);
 			field.AddFoe(foeDefinition, cell);
@@ -186,13 +189,16 @@ internal static class ArcherScenario
 		var field = new Field(rules, archer);
 		var near = field.AddFoe(foeDefinition, new Vector2(1, 0), 500);
 		var weak = field.AddFoe(foeDefinition, new Vector2(3, 1), 100);
-		var outside = field.AddFoe(foeDefinition, new Vector2(3, 3), 10);
+		// Teste vigente: alcance 3,0 + bônus 2 = 5 (aprovado 2 + 2 = 4); (3, 3) ficaria dentro, então o alvo externo vai para (5, 3).
+		var outside = field.AddFoe(foeDefinition, new Vector2(5, 3), 10);
 		field.Archer.Hunter = new HunterShotState(hunter);
 		field.Archer.Cooldown = 1000;
-		field.Tick(359);
-		Require(!field.Archer.Hunter.Pending, "The Hunter shot was pending before 6 s.");
+		// Teste vigente: intervalo do Caçador 2 s (aprovado 6 s; ver balacing.md); lê o valor do recurso.
+		int intervalTicks = (int)Math.Round(hunter.Interval * 60);
+		field.Tick(intervalTicks - 1);
+		Require(!field.Archer.Hunter.Pending, "The Hunter shot was pending before the interval.");
 		field.Tick(1);
-		Require(field.Archer.Hunter.Pending, "The Hunter shot was not pending at 6 s.");
+		Require(field.Archer.Hunter.Pending, "The Hunter shot was not pending at the interval.");
 		field.Tick(600);
 		Require(field.Archer.Hunter.Elapsed <= hunter.Interval + Tolerance && field.Archer.Attack == null &&
 			field.Combat.Projectiles.Count == 0, "A pending Hunter shot accumulated or fired without a free attack slot.");
@@ -202,9 +208,9 @@ internal static class ArcherScenario
 		var shot = field.Combat.Projectiles.Single();
 		Require(field.Archer.Attack.Kind == AttackKind.HunterShot && field.Archer.Attack.Target == weak &&
 			shot.Target == weak && shot.Origin == ProjectileOrigin.HunterShot && Near(shot.Damage, 12.25) &&
-			Near(shot.Range, 4) && Near(shot.Flight, 0.3) && !field.Archer.Hunter.Pending &&
+			Near(shot.Range, archer.AttackRange + hunter.RangeBonus) && Near(shot.Flight, 0.3) && !field.Archer.Hunter.Pending &&
 			field.Archer.Position == start && !field.Archer.IsMoving && field.Archer.Attack.Clip == "special_attack",
-			"The Hunter shot must pick the lowest maximum health within 4.0 cells and fire without moving.");
+			"The Hunter shot must pick the lowest maximum health within its attack range plus the Hunter bonus and fire without moving.");
 		field.Archer.Damage = 100;
 		field.Tick(16);
 		Require(weak.Health == weak.MaxHealth, "The Hunter shot hit before its 300 ms aim ended.");
@@ -299,7 +305,7 @@ internal static class ArcherScenario
 			if (cause == "dead")
 				mark.Health = 0;
 			else if (cause == "out of range")
-				mark.Position = new Vector2(3, 3);
+				mark.Position = new Vector2(6, 3); // Teste vigente: alcance 5 (aprovado 4); (3, 3) ainda acertaria.
 			else
 				lost.Combat.DissipatePending();
 			lost.Tick(20);
@@ -322,22 +328,24 @@ internal static class ArcherScenario
 			copy.StartingDeck = deck;
 			copy.StartingMana = 20;
 			copy.HandLimit = deck.Length;
-			copy.MarkChance = 0;
 			return copy;
 		}
 
 		var single = new ExpeditionRun(With(ArcherId, ArcherId), qaAllies, enemies, FixtureSeed);
 		single.Buy(0);
 		single.BeginCombat();
-		Require(!single.Synergies.IsActive("hunter") && single.Army.All(unit => unit.Hunter == null),
-			"Two copies of the same species must not activate the Hunter synergy.");
+		// Teste vigente: limiar do Caçador 1 (aprovado 2; ver balacing.md). Com limiar 1 uma espécie já ativa a sinergia,
+		// então a regra "cópias da mesma espécie não somam" só é observável com limiar de pelo menos 2.
+		if (rules.Synergies.Single(synergy => synergy.Id == "hunter").Threshold >= 2)
+			Require(!single.Synergies.IsActive("hunter") && single.Army.All(unit => unit.Hunter == null),
+				"Two copies of the same species must not activate the Hunter synergy.");
 
 		var run = new ExpeditionRun(With(ArcherId, partner.SpeciesId), qaAllies, enemies, FixtureSeed);
 		int index = run.Offers.ToList().FindIndex(offer => offer.Definition.SpeciesId == partner.SpeciesId);
 		Require(index >= 0 && run.Buy(index).Contains("joined", StringComparison.Ordinal), "The QA Hunter partner could not be summoned.");
 		run.BeginCombat();
 		Require(run.Synergies.IsActive("hunter") && run.Army.All(unit => unit.Hunter is { Elapsed: 0 }),
-			"Two Hunter species must start a 6 s timer for each Hunter at the start of combat.");
+			"Two Hunter species must start the shot timer for each Hunter at the start of combat.");
 
 		var unit = run.Army[0];
 		unit.BasicHitsSinceSpecial = 2;
@@ -370,7 +378,6 @@ internal static class ArcherScenario
 	{
 		var rules = (GameRules)live.Duplicate();
 		rules.StartingMana = 20;
-		rules.MarkChance = 0;
 		var run = new ExpeditionRun(rules, allies, enemies, FixtureSeed);
 		int index = run.Offers.ToList().FindIndex(offer => offer?.Definition.SpeciesId == ArcherId);
 		for (int seed = 1; index < 0 && seed < 64; seed++)
@@ -379,7 +386,8 @@ internal static class ArcherScenario
 			index = run.Offers.ToList().FindIndex(offer => offer?.Definition.SpeciesId == ArcherId);
 		}
 		Require(index >= 0 && run.Buy(index).Contains("joined", StringComparison.Ordinal), "The live Archer offer could not be summoned.");
-		var archer = run.Army.Single(unit => unit.Definition.SpeciesId == ArcherId);
+		// Formação inicial vigente: somente o Arqueiro (balacing.md), então a cópia comprada é a última do exército.
+		var archer = run.Army.Last(unit => unit.Definition.SpeciesId == ArcherId);
 		Require(run.TryPlaceAlly(archer, run.Layout.AlliedCells.Last()), "The Archer could not be placed.");
 		for (int step = 0; step < ExpeditionRun.MaximumCombatTicks + 5 && !run.AdvanceCombat(CombatStep); step++) { }
 		Require(run.CombatTicks > 0 && (run.CombatStalemate || !run.Army.Any(u => u.IsAlive) || !run.Foes.Any(u => u.IsAlive)),

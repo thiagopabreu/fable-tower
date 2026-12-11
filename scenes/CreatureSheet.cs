@@ -2,7 +2,7 @@ using Godot;
 
 public partial class CreatureSheet : Control
 {
-    private Label caption, nameLabel, stats, trait, description, effect;
+    private Label caption, nameLabel, stats, effect;
     private TextureRect portrait;
     private HBoxContainer origin;
 
@@ -11,14 +11,12 @@ public partial class CreatureSheet : Control
         caption = GetNode<Label>("Caption");
         nameLabel = GetNode<Label>("Name");
         stats = GetNode<Label>("Stats");
-        trait = GetNode<Label>("Trait");
-        description = GetNode<Label>("Description");
         effect = GetNode<Label>("Effect");
         portrait = GetNode<TextureRect>("Portrait");
         origin = GetNode<HBoxContainer>("Tags");
     }
 
-    /// <summary>Monta a ficha da criatura selecionada com retrato, raça, classe, marca e efeito.</summary>
+    /// <summary>Monta a ficha da criatura selecionada com retrato, raça, classe e efeito.</summary>
     public void Present(ExpeditionRun run, CreatureState unit, Arena board)
     {
         Visible = unit != null;
@@ -36,8 +34,6 @@ public partial class CreatureSheet : Control
         }
         AddBadge(run, unit, definition.Race, TraitCategory.Race);
         AddBadge(run, unit, definition.ClassName, TraitCategory.Class);
-        trait.Text = unit.Mark == 0 ? "Common trait" : "✦  " + run.MarkNames[unit.Mark];
-        description.Text = run.MarkDescriptions[unit.Mark];
         effect.Text = "Race and class count toward team composition.";
         if (definition.Ability is { } ability)
             effect.Text = DescribeSpecial(ability);

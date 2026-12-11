@@ -251,7 +251,6 @@ public partial class Arena : Node2D
             int frame = Phase == ExpeditionPhase.Combat && a.Hits > 0 && a.Cooldown > a.AttackInterval - 0.28f ? 1 : 0;
             DrawTextureRectRegion(atlas, box, SpriteRegion(a.Definition.AtlasColumn, frame), a.Flash > 0 ? HitFlash : Colors.White);
         }
-        if (a.IsAlive && a.Mark != 0) DrawColoredPolygon(Diamond(p + new Vector2(22, -15 - lift), 3, 5), new Color("ffe3ab"));
     }
     /// <summary>Ordena as peças vivas pela profundidade de desenho, preservando a ordem da formação nos empates.</summary>
     private void CollectVisibleUnits(IReadOnlyList<CreatureState> team)

@@ -585,7 +585,7 @@ internal static class CombatManaScenario
 		warrior.Actor.Damage = 10;
 		warrior.Actor.BasicHitsSinceSpecial = 2;
 		warrior.Launch();
-		Require(Near(warrior.Resolve(), 17.5), "An Astral Recruit special must scale with its Attack (17.5).");
+		Require(Near(warrior.Resolve(), 17.5), "A Recruit special must scale with its Attack (17.5).");
 
 		warrior = new Duel(rules, Spawn(recruit, new Vector2(0, 2)), enemy);
 		warrior.Actor.AttackMultiplier = 1.15;
@@ -623,7 +623,6 @@ internal static class CombatManaScenario
 		var qaAllies = new CreatureRoster { Species = new(allies.Species.Concat([qaWarrior, qaMage])) };
 		var qaRules = (GameRules)rules.Duplicate(true);
 		qaRules.StartingAllyIds = [RecruitId, MageId, qaWarrior.SpeciesId, qaMage.SpeciesId];
-		qaRules.MarkChance = 0;
 		var run = new ExpeditionRun(qaRules, qaAllies, enemies, FixtureSeed);
 		var warrior = run.Army[0];
 		var caster = run.Army[1];
