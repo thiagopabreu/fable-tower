@@ -20,5 +20,17 @@ Notas:
 - O Game Director gostou do Mago com mana máxima e ganho por acerto de 15 (com isso a Bola de Fogo sai a cada acerto, diferente do ciclo de quatro ataques básicos da decisão 016).
 - Os limiares de sinergia são editados pelo Game Director e podem mudar durante o playtest.
 - Hipóteses a simular (decisões 064, 068, 074 e 069): mão de 7 cartas, deck inicial de 15 cartas (6 Runas mais criaturas), valores das 6 Runas e possível teto para escudos e lentidões acumulados, renda de 2 de mana por andar e moedas. Nenhum desses números é aprovado como final.
+- Tetos de lentidão e escudo (decisões 085 e 086): hipóteses a simular; veja a tabela abaixo.
 - Vida e progressão dos inimigos: balanceamento futuro, sem números definidos agora.
 - As colunas de valor aprovado repetem os documentos citados; o autor deste registro não verificou os arquivos de configuração do jogo. Confirmar os valores de teste no código e nos recursos antes de usá-los em comparações.
+
+## Tetos de Runas e Caçador: aprovado versus implementado
+
+| Item | Aprovado (hipótese a simular) | Implementado hoje |
+|---|---|---|
+| Teto de lentidão (Maré) | Fator efetivo mínimo 0,5 sobre o produto; sem limite de instâncias; duração fixa sem renovação (decisão 085) | Sem teto |
+| Teto de escudo (Égide) | No máximo 2 escudos simultâneos e 30 de escudo total por alvo; acima disso a conjuração é bloqueada sem gasto; indicador "no teto" (decisão 086) | Não implementado |
+| Disparo do Caçador | Projétil liberado ao fim da mira; a lentidão atrasa o dano; voo é apresentação (decisão 084) | Dano congelado em t0 |
+| Golpe totalmente absorvido | Conta como acerto, com feedback de absorção distinto (decisão 089) | Não implementado |
+
+Os tetos de 0,5, 2 escudos e 30 de escudo são hipóteses a simular contra a vida máxima real das criaturas; não são valores finais.
