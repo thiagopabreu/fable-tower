@@ -41,11 +41,12 @@ public partial class PrototypeBaseline : Node
 			ArcherScenario.Check();
 			RuneCombatScenario.Check();
 			CheckDeterministicCombat();
+			CheckRunStreams();
 			CheckReorderedCatalog();
 			CheckBoardConfiguration();
 			CheckMovementSpeed();
 			await CheckPointerInput();
-			GD.Print("PASS: shop, synergies, HUD, progression, stalemate and restart, casualty deck feedback, combat grid, catalog, replay, movement speed and pointer input.");
+			GD.Print("PASS: shop, synergies, HUD, progression, stalemate and restart, casualty deck feedback, combat grid, catalog, replay, run streams and seed, movement speed and pointer input.");
 			GetTree().Quit();
 		}
 		catch (Exception error)
@@ -363,6 +364,97 @@ public partial class PrototypeBaseline : Node
 
 	private static IEnumerable<(Vector2 Position, double Health, int Hits, double Cooldown, int Mana)> Snapshot(ExpeditionRun run) =>
 		run.Army.Concat(run.Foes).Select(unit => (unit.Position, unit.Health, unit.Hits, unit.Cooldown, unit.Mana));
+
+	/// <summary>Impressão digital dos inimigos de um andar: espécie, casa e cooldown inicial, na ordem de criação.</summary>
+	private static string FoeSignature(ExpeditionRun run) => string.Join(";",
+		run.Foes.Select(unit => $"{unit.Definition.SpeciesId}@{unit.Home}/{unit.Cooldown:R}"));
+
+	/// <summary>Percorre os andares aplicando as ações do jogador e devolve os inimigos de cada andar.</summary>
+	private static string SpeciesLayout(ExpeditionRun run) => string.Join(";",
+		run.Foes.Select(unit => $"{unit.Definition.SpeciesId}@{unit.Home}"));
+
+	private List<string> PlayThrough(ExpeditionRun run, bool buy, bool discover, Func<ExpeditionRun, string> signature = null)
+	{
+		signature ??= FoeSignature;
+		var floors = new List<string> { signature(run) };
+		while (run.Floor < run.Rules.FinalFloor)
+		{
+			if (buy)
+				run.Buy(0);
+			run.Advance(!discover);
+			floors.Add(signature(run));
+		}
+		return floors;
+	}
+
+	/// <summary>Verifica que a seed reproduz a run, que as ações do jogador não deslocam os inimigos e que a seed é pública.</summary>
+	private void CheckRunStreams()
+	{
+		// As espécies QA ficam fora do baralho inicial: sem elas o catálogo real não tem o que descobrir.
+		var recruit = game.Allies.Species.Single(species => species.SpeciesId == game.Rules.StartingAllyIds[0]);
+		var qaSpecies = new[] { "qa_a", "qa_b", "qa_c" }.Select(id =>
+		{
+			var species = (CreatureDefinition)recruit.Duplicate();
+			species.SpeciesId = id;
+			return species;
+		});
+		var catalog = new CreatureRoster { Species = new(game.Allies.Species.Concat(qaSpecies)) };
+		ExpeditionRun Make(long seed) => new(game.Rules, catalog, game.Enemies, seed);
+
+		var first = Make(1711);
+		var second = Make(1711);
+		Require(first.Seed == 1711, "An explicit seed was not respected.");
+		Require(PlayThrough(first, true, true).SequenceEqual(PlayThrough(second, true, true)) &&
+			first.Deck.SequenceEqual(second.Deck) &&
+			first.Offers.Select(card => card?.Definition.SpeciesId).SequenceEqual(second.Offers.Select(card => card?.Definition.SpeciesId)),
+			"The same seed and actions produced different runs.");
+		Require(first.Deck.Count > game.Rules.StartingDeck.Length, "The discovery arm of the stream test did not discover anything.");
+
+		var passive = PlayThrough(Make(1711), false, false);
+		var bought = Make(1711);
+		var boughtFloors = PlayThrough(bought, true, false);
+		Require(bought.Army.Count > game.Rules.StartingAllyIds.Length, "The buying arm of the stream test did not buy anything.");
+		Require(passive.SequenceEqual(PlayThrough(Make(1711), true, true)) && passive.SequenceEqual(boughtFloors),
+			"Player actions (buying, discovering) changed the enemies of a floor.");
+
+		var compositions = Enumerable.Range(1, 20).Select(seed => string.Join("|", PlayThrough(Make(seed), false, false, SpeciesLayout))).ToList();
+		Require(compositions.Distinct().Count() > 10, "Different seeds produced mostly identical enemy compositions.");
+
+		var randomSeeds = Enumerable.Range(0, 20).Select(_ => new ExpeditionRun(game.Rules, game.Allies, game.Enemies).Seed).ToList();
+		Require(randomSeeds.All(seed => seed >= 0) && randomSeeds.Distinct().Count() > 1, "Random run seeds are negative or do not vary.");
+		foreach (long invalid in new long[] { -1, -5 })
+		{
+			try
+			{
+				NewRun(invalid);
+				throw new InvalidOperationException($"The run accepted the negative seed {invalid}.");
+			}
+			catch (ArgumentOutOfRangeException)
+			{
+			}
+		}
+
+		long fixedSeed = game.ExpeditionSeed;
+		game.ExpeditionSeed = 424242;
+		game.Restart();
+		Require(game.Run.Seed == 424242, "The controller did not pass the fixed seed to the run.");
+		game.ExpeditionSeed = -1;
+		game.Restart();
+		Require(game.Run.Seed >= 0, "The -1 sentinel did not draw a random non-negative seed.");
+		game.ExpeditionSeed = -5;
+		var previous = game.Run;
+		try
+		{
+			game.Restart();
+			throw new InvalidOperationException("The controller accepted a negative seed other than -1.");
+		}
+		catch (ArgumentOutOfRangeException)
+		{
+		}
+		Require(game.Run == previous, "A rejected seed replaced the current run.");
+		game.ExpeditionSeed = fixedSeed;
+		game.Restart();
+	}
 
 	/// <summary>Reordena os catálogos e verifica que a seleção das espécies e a coluna do chefe permanecem estáveis.</summary>
 	private void CheckReorderedCatalog()

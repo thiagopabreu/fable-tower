@@ -5,6 +5,7 @@ public sealed class ExpeditionRun
 	public GameRules Rules { get; }
 	public EnemyRoster Enemies { get; }
 	public BoardLayout Layout { get; }
+	/// <summary>Seed efetiva da run (inteiro não negativo). Todos os sorteios derivam dela por <see cref="RngStream"/>.</summary>
 	public long Seed { get; }
 	public IReadOnlyList<CreatureDefinition> Species { get; }
 	public IReadOnlyList<CreatureState> Army { get; }
@@ -29,7 +30,13 @@ public sealed class ExpeditionRun
 	internal const double CombatStep = 1.0 / 60;
 	internal const int MaximumCombatTicks = 3600;
 	private readonly CombatSimulation combat;
-	private readonly RandomNumberGenerator random = new();
+	/// <summary>
+	/// Stream Cooldown do andar atual, consumido na ordem de criação: aliados iniciais (só no andar 1), inimigos e, por último, ofertas.
+	/// Essa ordem mantém o cooldown dos inimigos independente das ações do jogador: criar qualquer unidade antes do laço
+	/// de inimigos em <see cref="PrepareFloor"/> faria compras e descobertas deslocarem esses sorteios.
+	/// </summary>
+	private RunRandom cooldownRandom;
+	private int handDraws;
 	private readonly Dictionary<string, CreatureDefinition> catalog;
 	private readonly HashSet<string> allyIds;
 	private readonly CreatureDefinition[] enemySpecies;
@@ -53,8 +60,10 @@ public sealed class ExpeditionRun
 		army = formation.Units;
 		double movementSpeed = rules.MovementSpeed;
 		RunValidator.ValidateMovementSpeed(movementSpeed, Layout);
-		Seed = seed ?? Random.Shared.NextInt64();
-		random.Seed = unchecked((ulong)Seed);
+		if (seed < 0)
+			throw new ArgumentOutOfRangeException(nameof(seed), seed, "The run seed must be a non-negative integer.");
+		Seed = seed ?? RunSeed.NewRandom();
+		cooldownRandom = RunRandom.ForStream(Seed, RngStream.Cooldown, Floor);
 
 		RunValidator.ValidateSynergies(rules.Synergies);
 		Synergies = new CombatSynergies(rules.Synergies);
@@ -103,7 +112,7 @@ public sealed class ExpeditionRun
 			Power = definition.BasePower,
 			Damage = definition.BaseDamage + (hostile ? Floor * Enemies.DamagePerFloor : 0),
 			AttackInterval = definition.AttackInterval,
-			Cooldown = random.RandfRange(0.2f, 0.8f)
+			Cooldown = 0.2 + 0.6 * cooldownRandom.NextDouble()
 		};
 	}
 
@@ -117,14 +126,15 @@ public sealed class ExpeditionRun
 		CombatStalemate = false;
 		combatFinished = false;
 		Synergies.Clear();
+		var encounter = RunRandom.ForStream(Seed, RngStream.Encounter, Floor);
 		var cells = Layout.EnemySpawnCells.ToList();
-		Shuffle(cells);
+		encounter.Shuffle(cells);
 		var available = enemySpecies.Where(species => species.FirstEncounterFloor <= Floor).ToArray();
 		int count = Math.Min(cells.Count, 1 + Floor / 3);
 		for (int i = 0; i < count; i++)
 		{
 			string speciesId = Floor == Rules.FinalFloor && i == 0
-				? Enemies.FinalBossId : available[random.RandiRange(0, available.Length - 1)].SpeciesId;
+				? Enemies.FinalBossId : available[encounter.NextInt(available.Length)].SpeciesId;
 			foes.Add(CreateUnit(speciesId, cells[i], true));
 		}
 		foreach (var unit in army)
@@ -142,21 +152,11 @@ public sealed class ExpeditionRun
 		DrawHand();
 	}
 
-	/// <summary>Embaralha com o mesmo gerador usado nos demais sorteios da expedição.</summary>
-	private void Shuffle<T>(List<T> items)
-	{
-		for (int i = items.Count - 1; i > 0; i--)
-		{
-			int j = random.RandiRange(0, i);
-			(items[i], items[j]) = (items[j], items[i]);
-		}
-	}
-
-	/// <summary>Embaralha uma cópia do baralho e forma as ofertas da mão.</summary>
+	/// <summary>Embaralha uma cópia do baralho e forma as ofertas da mão. Cada mão usa o próximo sal do stream Deck.</summary>
 	private void DrawHand()
 	{
 		var pool = deck.ToList();
-		Shuffle(pool);
+		RunRandom.ForStream(Seed, RngStream.Deck, handDraws++).Shuffle(pool);
 		offers.Clear();
 		foreach (string speciesId in pool.Take(Rules.HandLimit))
 		{
@@ -258,7 +258,7 @@ public sealed class ExpeditionRun
 		string message = "The survivors reached the next floor.";
 		if (!extraMana && undiscovered.Count > 0)
 		{
-			int index = random.RandiRange(0, undiscovered.Count - 1);
+			int index = RunRandom.ForStream(Seed, RngStream.Chest, Floor).NextInt(undiscovered.Count);
 			string speciesId = undiscovered[index];
 			undiscovered.RemoveAt(index);
 			deck.Add(speciesId);
@@ -266,6 +266,7 @@ public sealed class ExpeditionRun
 		}
 		Mana = Math.Min(Rules.MaximumMana, Mana + Rules.ManaPerFloor + (extraMana ? Rules.BonusMana : 0));
 		Floor++;
+		cooldownRandom = RunRandom.ForStream(Seed, RngStream.Cooldown, Floor);
 		PrepareFloor();
 		return message;
 	}

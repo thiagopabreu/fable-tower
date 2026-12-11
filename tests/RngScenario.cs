@@ -54,14 +54,6 @@ internal static class RngScenario
 				Require(seeds.Add(RunSeed.Derive(1711, stream, salt)), $"Stream {stream} salt {salt} collided with another seed.");
 		Require(RunSeed.Derive(1711, RngStream.Deck) != RunSeed.Derive(1712, RngStream.Deck),
 			"Different run seeds derived the same stream seed.");
-
-		// Consumir um stream não desloca os demais.
-		var untouched = RunRandom.ForStream(1711, RngStream.Encounter).NextUInt64();
-		var deck = RunRandom.ForStream(1711, RngStream.Deck);
-		for (int i = 0; i < 1000; i++)
-			deck.NextUInt64();
-		var encounter = RunRandom.ForStream(1711, RngStream.Encounter);
-		Require(encounter.NextUInt64() == untouched, "Consuming one stream changed another.");
 	}
 
 	private static void CheckReproducibility()

@@ -8,6 +8,7 @@ public partial class ExpeditionController : Control
 	[Export] public GameRules Rules { get; set; }
 	[Export] public CreatureRoster Allies { get; set; }
 	[Export] public EnemyRoster Enemies { get; set; }
+	/// <summary>Seed da run, inteiro não negativo. -1 sorteia uma seed nova a cada run; outros negativos são rejeitados.</summary>
 	[ExportGroup("Reproducibility")]
 	[Export] public long ExpeditionSeed { get; set; } = -1;
 	public ExpeditionRun Run { get; private set; }
@@ -29,7 +30,7 @@ public partial class ExpeditionController : Control
 	/// <summary>Cria a expedição com os Resources do Inspetor e posiciona o primeiro aliado no marcador da arena.</summary>
 	private void BeginRun()
 	{
-		long? seed = ExpeditionSeed < 0 ? null : ExpeditionSeed;
+		long? seed = ExpeditionSeed == -1 ? null : ExpeditionSeed;
 		Run = new ExpeditionRun(Rules, Allies, Enemies, seed, Board.CellAt(Board.StartingCell.Position));
 		Board.ValidateAssets(Run);
 		Board.Run = Run;
