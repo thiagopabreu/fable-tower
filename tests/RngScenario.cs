@@ -8,6 +8,7 @@ internal static class RngScenario
 		CheckReferenceValues();
 		CheckStreamsAndSalts();
 		CheckReproducibility();
+		CheckRejection();
 		CheckDistribution();
 		CheckNoPlatformHashing();
 		GD.Print("PASS: RNG scenario, SplitMix64 reference values, derived streams, reproducibility, NextInt distribution and hash-free sources.");
@@ -92,6 +93,20 @@ internal static class RngScenario
 		new RunRandom(99).Shuffle(sorted);
 		Require(sorted.Order().SequenceEqual(Enumerable.Range(0, 20)), "Shuffle lost or duplicated items.");
 		new RunRandom(1).Shuffle(new List<int>());
+	}
+
+	/// <summary>
+	/// Para max 1.000.000.007 o limiar de rejeição é 2^64 mod max = 582.344.008. A seed abaixo, obtida invertendo o SplitMix64,
+	/// produz primeiro 582.344.007 (rejeitado, por ficar abaixo do limiar) e depois 0x76FCBC42A9707D26 (aceito).
+	/// </summary>
+	private static void CheckRejection()
+	{
+		const ulong seed = 0x271C25FE4E4D7276UL;
+		const int max = 1_000_000_007;
+		Require(new RunRandom(seed).NextUInt64() == 582344007UL, "The rejection fixture seed no longer yields the low first output.");
+		var random = new RunRandom(seed);
+		Require(random.NextInt(max) == 85623683, "NextInt did not discard the output below the rejection threshold.");
+		Require(random.NextUInt64() == 0xE7F1510D05069AC0UL, "NextInt consumed a number of outputs other than two.");
 	}
 
 	private static void CheckDistribution()

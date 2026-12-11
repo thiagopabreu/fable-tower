@@ -2,7 +2,6 @@
 
 [ext_resource type="Texture2D" uid="uid://b2n77y4ydunqf" path="res://art/prototype/creature-atlas.png" id="1_1acig"]
 [ext_resource type="Script" uid="uid://c4auuooffqn7u" path="res://scenes/CardEtching.cs" id="art"]
-[ext_resource type="Shader" uid="uid://bm2q8plf37rpa" path="res://scenes/CardGlow.gdshader" id="brilho"]
 [ext_resource type="Script" uid="uid://b6j0l3dxxjnnq" path="res://scenes/SummonCard.cs" id="card"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7n1sw"]
@@ -97,11 +96,6 @@ corner_radius_top_left = 14
 corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
-
-[sub_resource type="ShaderMaterial" id="material_brilho"]
-resource_local_to_scene = true
-shader = ExtResource("brilho")
-shader_parameter/progress = 0.0
 
 [node name="Card" type="Control" unique_id=1841570036]
 editor_description = "Template for summon cards. Edit child positions and sizes here. Creature data fills in the text and portrait during play."
@@ -206,18 +200,6 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_0fk2x")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_7ochi")
 theme_override_styles/hover = SubResource("StyleBoxFlat_7trrb")
 text = "Summon"
-
-[node name="Glow" type="ColorRect" parent="." unique_id=115599537]
-visible = false
-material = SubResource("material_brilho")
-layout_mode = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 3.0
-offset_top = 3.0
-offset_right = -3.0
-offset_bottom = -3.0
-mouse_filter = 2
 
 [connection signal="pressed" from="Frame" to="." method="RequestInspection"]
 [connection signal="pressed" from="Summon" to="." method="RequestSummon"]

@@ -20,8 +20,6 @@ public sealed class ExpeditionRun
 	public IReadOnlyList<string> Deck { get; }
 	public int UndiscoveredCount => undiscovered.Count;
 	public bool HasFormationSpace => formation.HasSpace;
-	public IReadOnlyList<string> MarkNames { get; } = Array.AsReadOnly(new[] { "", "Vital", "Astral", "Swift" });
-	public IReadOnlyList<string> MarkDescriptions { get; }
 	public int Floor { get; private set; } = 1;
 	public int Mana { get; private set; }
 	public int CombatTicks { get; private set; }
@@ -30,13 +28,13 @@ public sealed class ExpeditionRun
 
 	internal const double CombatStep = 1.0 / 60;
 	internal const int MaximumCombatTicks = 3600;
-		private readonly CombatSimulation combat;
+	private readonly CombatSimulation combat;
 	private readonly RandomNumberGenerator random = new();
 	private readonly Dictionary<string, CreatureDefinition> catalog;
 	private readonly HashSet<string> allyIds;
 	private readonly CreatureDefinition[] enemySpecies;
 	private readonly Formation formation;
-	private List<CreatureState> army => formation.Units;
+	private readonly List<CreatureState> army;
 	private readonly List<CreatureState> foes = [];
 	private readonly List<CreatureState> offers = [];
 	private readonly List<AttackTrace> traces = [];
@@ -52,6 +50,7 @@ public sealed class ExpeditionRun
 		Enemies = enemies;
 		Layout = new BoardLayout(rules);
 		formation = new Formation(Layout);
+		army = formation.Units;
 		double movementSpeed = rules.MovementSpeed;
 		RunValidator.ValidateMovementSpeed(movementSpeed, Layout);
 		Seed = seed ?? Random.Shared.NextInt64();
@@ -83,9 +82,6 @@ public sealed class ExpeditionRun
 		Offers = offers.AsReadOnly();
 		Traces = traces.AsReadOnly();
 		Deck = deck.AsReadOnly();
-		MarkDescriptions = Array.AsReadOnly(new[] { "No special mark.", $"+{Rules.VitalHealthBonus} maximum health.",
-			$"+{Rules.AstralDamageBonus} base attack.",
-			FormattableString.Invariant($"Attack interval × {Rules.SwiftIntervalMultiplier:F2}.") });
 
 		combat = new CombatSimulation(Rules, Layout, movementSpeed);
 		Mana = Rules.StartingMana;
@@ -95,20 +91,18 @@ public sealed class ExpeditionRun
 	}
 
 	/// <summary>Cria uma criatura com estado próprio e aplica os atributos da marca e do andar.</summary>
-	internal CreatureState CreateUnit(string speciesId, Vector2 cell, bool hostile, int mark = 0)
+	internal CreatureState CreateUnit(string speciesId, Vector2 cell, bool hostile)
 	{
 		var definition = catalog[speciesId];
-		int health = definition.BaseHealth + (hostile ? (Floor - 1) * Enemies.HealthPerFloor : 0)
-			+ (mark == 1 ? Rules.VitalHealthBonus : 0);
+		int health = definition.BaseHealth + (hostile ? (Floor - 1) * Enemies.HealthPerFloor : 0);
 		return new CreatureState
 		{
-			Definition = definition, IsEnemy = hostile, Mark = mark,
+			Definition = definition, IsEnemy = hostile,
 			Home = cell, Position = cell, StepOrigin = cell,
 			MaxHealth = health, Health = health,
 			Power = definition.BasePower,
-			Damage = definition.BaseDamage + (mark == 2 ? Rules.AstralDamageBonus : 0)
-				+ (hostile ? Floor * Enemies.DamagePerFloor : 0),
-			AttackInterval = definition.AttackInterval * (mark == 3 ? Rules.SwiftIntervalMultiplier : 1),
+			Damage = definition.BaseDamage + (hostile ? Floor * Enemies.DamagePerFloor : 0),
+			AttackInterval = definition.AttackInterval,
 			Cooldown = random.RandfRange(0.2f, 0.8f)
 		};
 	}
@@ -158,7 +152,7 @@ public sealed class ExpeditionRun
 		}
 	}
 
-	/// <summary>Embaralha uma cópia do baralho e sorteia a marca de cada oferta.</summary>
+	/// <summary>Embaralha uma cópia do baralho e forma as ofertas da mão.</summary>
 	private void DrawHand()
 	{
 		var pool = deck.ToList();
@@ -166,19 +160,8 @@ public sealed class ExpeditionRun
 		offers.Clear();
 		foreach (string speciesId in pool.Take(Rules.HandLimit))
 		{
-			int mark = random.Randf() < Rules.MarkChance ? random.RandiRange(1, 3) : 0;
-			offers.Add(CreateUnit(speciesId, Vector2.Zero, false, mark));
+			offers.Add(CreateUnit(speciesId, Vector2.Zero, false));
 		}
-	}
-
-	/// <summary>Cobra a renovação e substitui a mão quando há mana suficiente e cartas no baralho.</summary>
-	public bool Reroll()
-	{
-		if (Mana < Rules.RerollCost || deck.Count == 0)
-			return false;
-		Mana -= Rules.RerollCost;
-		DrawHand();
-		return true;
 	}
 
 	public CreatureState AtCell(Vector2 cell) => formation.AtCell(cell);

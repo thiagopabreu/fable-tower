@@ -51,7 +51,6 @@ grow_vertical = 2
 [connection signal="PlacementRequested" from="Composition/Arena/Interaction" to="." method="PlaceUnit"]
 [connection signal="InspectionClosed" from="Composition/Arena/Interaction" to="." method="CloseInspection"]
 [connection signal="StartRequested" from="Composition/HUD" to="." method="StartBattle"]
-[connection signal="RerollRequested" from="Composition/HUD" to="." method="Reroll"]
 [connection signal="PurchaseRequested" from="Composition/HUD" to="." method="Buy"]
 [connection signal="InspectRequested" from="Composition/HUD" to="." method="Inspect"]
 [connection signal="RewardChosen" from="Composition/HUD/PhasePanel" to="." method="ChooseReward"]

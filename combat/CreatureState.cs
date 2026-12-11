@@ -3,7 +3,6 @@ using Godot;
 public partial class CreatureState : RefCounted
 {
 	public CreatureDefinition Definition { get; internal set; }
-	public int Mark { get; internal set; }
 	public bool IsEnemy { get; internal set; }
 	/// <summary>Ataque: base do ataque básico e das habilidades físicas.</summary>
 	public double Damage { get; internal set; }

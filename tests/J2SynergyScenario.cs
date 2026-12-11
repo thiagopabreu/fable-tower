@@ -7,8 +7,8 @@ public partial class J2SynergyScenario : Control
 {
 	private const int Threshold = 2;
 	private const int HumanHealthBonus = 30;
-	private const int VitalHealthBonus = 12;
-	private const int VitalMark = 1;
+	/// <summary>Vida extra de uma unidade do cenário, para verificar a vida proporcional com máximos diferentes.</summary>
+	private const int ExtraHealth = 12;
 	private const double WarriorDamageMultiplier = 1.15;
 
 	public override void _Ready()
@@ -39,7 +39,7 @@ public partial class J2SynergyScenario : Control
 	private static void CheckCasualtyPath(List<string> lines, bool loseWarrior)
 	{
 		var speciesA = MakeSpecies("A", "Human", "Warrior");
-		var a1 = MakeUnit(speciesA, new Vector2(0, 2), vital: true);
+		var a1 = MakeUnit(speciesA, new Vector2(0, 2), extraHealth: ExtraHealth);
 		var a2 = MakeUnit(speciesA, new Vector2(0, 3));
 		a2.Health = 25;
 		var b = MakeUnit(MakeSpecies("B", "Other", "Warrior"), new Vector2(3, 2));
@@ -112,19 +112,16 @@ public partial class J2SynergyScenario : Control
 		SpeciesId = id, Race = race, ClassName = className, BaseHealth = 100, BaseDamage = 20
 	};
 
-	private static CreatureState MakeUnit(CreatureDefinition species, Vector2 position, bool vital = false)
+	private static CreatureState MakeUnit(CreatureDefinition species, Vector2 position, int extraHealth = 0)
 	{
 		var unit = new CreatureState
 		{
-			Definition = species, Position = position, Damage = species.BaseDamage, Mark = vital ? VitalMark : 0
+			Definition = species, Position = position, Damage = species.BaseDamage
 		};
-		unit.MaxHealth = MaxHealthBeforeSynergy(unit);
+		unit.MaxHealth = species.BaseHealth + extraHealth;
 		unit.Health = unit.MaxHealth / 2.0;
 		return unit;
 	}
-
-	private static int MaxHealthBeforeSynergy(CreatureState unit) =>
-		unit.Definition.BaseHealth + (unit.Mark == VitalMark ? VitalHealthBonus : 0);
 
 	private static void CheckSignals(Scenario scenario, List<string> lines, string step, int warriors,
 		int humans, string warriorStatus, string humanStatus)
@@ -155,6 +152,8 @@ public partial class J2SynergyScenario : Control
 		private enum Phase { Preparation, Combat, Victory }
 
 		private readonly List<CreatureState> allies = [];
+		/// <summary>Vida máxima de cada aliado ao entrar, antes do bônus da sinergia.</summary>
+		private readonly Dictionary<CreatureState, int> baseMaximum = [];
 		private Phase phase;
 		private bool warriorActive;
 		private bool humanActive;
@@ -167,6 +166,7 @@ public partial class J2SynergyScenario : Control
 		{
 			Require(phase == Phase.Preparation, "Recruitment requires preparation.");
 			allies.Add(unit);
+			baseMaximum[unit] = unit.MaxHealth;
 			UpdateEffects();
 		}
 
@@ -221,7 +221,7 @@ public partial class J2SynergyScenario : Control
 			humanActive = CountLivingSpecies(IsHuman) >= Threshold;
 			foreach (var unit in allies.Where(unit => unit.IsAlive && IsHuman(unit)))
 			{
-				int newMaximum = MaxHealthBeforeSynergy(unit) + (humanActive ? HumanHealthBonus : 0);
+				int newMaximum = baseMaximum[unit] + (humanActive ? HumanHealthBonus : 0);
 				if (newMaximum == unit.MaxHealth)
 					continue;
 

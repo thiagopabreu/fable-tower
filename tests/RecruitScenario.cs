@@ -290,7 +290,6 @@ internal static class RecruitScenario
 		copy.StartingDeck = deck;
 		copy.StartingMana = 20;
 		copy.HandLimit = deck.Length;
-		copy.MarkChance = 0;
 		return copy;
 	}
 

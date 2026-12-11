@@ -81,16 +81,6 @@ public partial class ExpeditionController : Control
 		Refresh();
 	}
 
-	/// <summary>Renova a mão durante a preparação e retorna à primeira página após o sorteio.</summary>
-	private void Reroll()
-	{
-		if (Phase != ExpeditionPhase.Preparation || !Run.Reroll()) return;
-		Hud.ResetPage();
-		Inspected = null;
-		note = "New cards drawn from your deck.";
-		Refresh();
-	}
-
 	/// <summary>Avança o combate ou o elevador conforme a fase. Resolve as baixas ao terminar a luta.</summary>
 	public override void _Process(double delta)
 	{

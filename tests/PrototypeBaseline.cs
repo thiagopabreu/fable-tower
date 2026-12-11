@@ -17,8 +17,7 @@ public partial class PrototypeBaseline : Node
 			game = GD.Load<PackedScene>("res://main.tscn").Instantiate<ExpeditionController>();
 			game.Rules = CombatManaScenario.ReferenceRules(game.Rules);
 			game.Allies = CombatManaScenario.ReferenceAllies(game.Allies, game.Rules);
-			game.ExpeditionSeed = Enumerable.Range(1711, 64).First(seed =>
-				NewRun(seed).Offers.Any(offer => offer.Mark > 0));
+			game.ExpeditionSeed = 1711;
 			hud = game.GetNode<Control>("Composition/HUD");
 			var header = hud.GetNode<Control>("Header");
 			header.Position += new Vector2(14, 6);
@@ -27,7 +26,7 @@ public partial class PrototypeBaseline : Node
 			game.SetProcess(false);
 
 			CheckShopAndSynergies();
-			CheckFormationAndReroll();
+			CheckFormation();
 			CheckFloorProgression();
 			Require(header.Position.IsEqualApprox(editorPosition), "The HUD moved the authored header.");
 			CheckDefeatAndRestart();
@@ -62,9 +61,8 @@ public partial class PrototypeBaseline : Node
 			Army.Select(unit => unit.Definition.SpeciesId).SequenceEqual(Run.Rules.StartingAllyIds) &&
 			Army.Select(unit => unit.Home).Distinct().Count() == 2,
 			"Unexpected opening hand or formation: both starting allies must stand on their own cells.");
-		int slot = Enumerable.Range(0, offers.Count).First(i => offers[i].Mark > 0);
+		const int slot = 0;
 		var card = hud.GetNode("Base/Hand").GetChild<Control>(slot);
-		Require(card.GetNode<Control>("Glow").Visible, "The marked card has no glow.");
 		card.GetNode<Button>("Frame").EmitSignal(BaseButton.SignalName.Pressed);
 		Require(hud.GetNode<Control>("CreatureSheet").Visible &&
 			hud.GetNode("CreatureSheet/Tags").GetChildCount() == 2, "Missing inspection or badges.");
@@ -116,7 +114,7 @@ public partial class PrototypeBaseline : Node
 		game.Restart();
 	}
 
-	private void CheckFormationAndReroll()
+	private void CheckFormation()
 	{
 		game.Buy(0);
 		var first = Army[0];
@@ -130,14 +128,6 @@ public partial class PrototypeBaseline : Node
 			"An ally was placed on an enemy cell.");
 		Require(!Run.IsFrontline(Run.CreateUnit(Run.Rules.StartingAllyIds[0], new Vector2(0, 2), false)),
 			"An unplaced card received a frontline bonus.");
-		game.Restart();
-		var reroll = hud.GetNode<Button>("Base/Controls/Reroll");
-		var previousCard = Run.Offers[0];
-		int openingMana = Run.Mana;
-		reroll.EmitSignal(BaseButton.SignalName.Pressed);
-		Require(Run.Mana == openingMana - Run.Rules.RerollCost && Run.Offers[0] != previousCard &&
-			hud.GetNode<Label>("Base/Controls/Reserve/Mana").Text == Run.Mana.ToString(),
-			"Reroll must draw a new hand and charge mana exactly once.");
 		game.Restart();
 	}
 
@@ -215,7 +205,7 @@ public partial class PrototypeBaseline : Node
 		var opening = Run;
 		int startingMana = opening.Mana;
 		var startingDeck = opening.Deck.ToArray();
-		var startingHand = opening.Offers.Select(card => (card.Definition.SpeciesId, card.Mark)).ToArray();
+		var startingHand = opening.Offers.Select(card => card.Definition.SpeciesId).ToArray();
 		var startingAllies = Army.Select(unit => (unit.Definition, unit.Home, unit.Health)).ToArray();
 
 		game.Buy(0);
@@ -253,7 +243,7 @@ public partial class PrototypeBaseline : Node
 		Require(Run != opening && Phase == ExpeditionPhase.Preparation && Run.Floor == 1 &&
 			game.Board.FloorNumber == 1 && Run.CombatTicks == 0 && !Run.CombatStalemate &&
 			Run.Mana == startingMana && Run.Deck.SequenceEqual(startingDeck) &&
-			Run.Offers.Select(card => (card.Definition.SpeciesId, card.Mark)).SequenceEqual(startingHand) &&
+			Run.Offers.Select(card => card.Definition.SpeciesId).SequenceEqual(startingHand) &&
 			Army.Select(unit => (unit.Definition, unit.Home, unit.Health)).SequenceEqual(startingAllies),
 			"Restart after stalemate did not restore the opening expedition.");
 	}
@@ -331,15 +321,12 @@ public partial class PrototypeBaseline : Node
 		{
 			var definition = definitions[index];
 			bool hostile = game.Enemies.Species.Contains(definition);
-			for (int mark = 0; mark <= 3; mark++)
-			{
-				var unit = battle.CreateUnit(definition.SpeciesId, Vector2.Zero, hostile, mark);
-				Require(unit.Definition == definition && unit.MaxHealth == definition.BaseHealth + (mark == 1 ? battle.Rules.VitalHealthBonus : 0) &&
-					Mathf.IsEqualApprox(unit.Damage, definition.BaseDamage + (mark == 2 ? battle.Rules.AstralDamageBonus : 0) + (hostile ? battle.Enemies.DamagePerFloor : 0)) &&
-					Mathf.IsEqualApprox(unit.Power, definition.BasePower) && unit.Mana == 0 &&
-					Mathf.IsEqualApprox(unit.AttackInterval, definition.AttackInterval * (mark == 3 ? battle.Rules.SwiftIntervalMultiplier : 1)),
-					$"Creature attributes differ for {definition.SpeciesId}, mark {mark}.");
-			}
+			var unit = battle.CreateUnit(definition.SpeciesId, Vector2.Zero, hostile);
+			Require(unit.Definition == definition && unit.MaxHealth == definition.BaseHealth &&
+				Mathf.IsEqualApprox(unit.Damage, definition.BaseDamage + (hostile ? battle.Enemies.DamagePerFloor : 0)) &&
+				Mathf.IsEqualApprox(unit.Power, definition.BasePower) && unit.Mana == 0 &&
+				Mathf.IsEqualApprox(unit.AttackInterval, definition.AttackInterval),
+				$"Creature attributes differ for {definition.SpeciesId}.");
 		}
 
 		var first = battle.CreateUnit(battle.Rules.StartingAllyIds[0], Vector2.Zero, false);
@@ -357,8 +344,8 @@ public partial class PrototypeBaseline : Node
 		var first = NewRun(1711);
 		GD.Randi();
 		var second = NewRun(first.Seed);
-		Require(first.Offers.Select(card => (card.Definition.SpeciesId, card.Mark))
-			.SequenceEqual(second.Offers.Select(card => (card.Definition.SpeciesId, card.Mark))),
+		Require(first.Offers.Select(card => card.Definition.SpeciesId)
+			.SequenceEqual(second.Offers.Select(card => card.Definition.SpeciesId)),
 			"The opening hand depends on random calls outside the run.");
 		first.Buy(0);
 		second.Buy(0);
@@ -478,7 +465,11 @@ public partial class PrototypeBaseline : Node
 			!run.TryPlaceAlly(run.Army[0], new Vector2(0.5f, 1)),
 			"The formation accepted an invalid cell.");
 
-        Require(run.Reroll(), "Could not spend mana for the unaffordable offer check.");
+        rules.StartingAllyIds = startingAllies;
+        rules.StartingMana = 0;
+        run = new ExpeditionRun(rules, game.Allies, game.Enemies, 1711, new Vector2(8, 8));
+        Require(!run.HasFormationSpace && run.Offers[1].Definition.ManaCost > run.Mana,
+            "The unaffordable offer check needs a full formation and an offer above the mana reserve.");
         game.Hud.Present(run, game.Board, ExpeditionPhase.Preparation, null, "", 0);
         Require(summon.IsVisibleInTree() && summon.Disabled && summon.Text == "Summon",
             "An unaffordable offer must not report a full formation.");

@@ -90,27 +90,6 @@ text = "Health    88 / 88       Cost    2 mana\nAttack    9.0\nInterval    1.45 
 theme_override_font_sizes/font_size = 15
 vertical_alignment = 1
 
-[node name="Trait" type="Label" parent="."]
-offset_left = 22
-offset_top = 246
-offset_right = 346
-offset_bottom = 272
-mouse_filter = 2
-text = "Common trait"
-theme_override_font_sizes/font_size = 17
-theme_override_fonts/font = SubResource("serif")
-vertical_alignment = 1
-
-[node name="Description" type="Label" parent="."]
-offset_left = 22
-offset_top = 272
-offset_right = 357
-offset_bottom = 299
-mouse_filter = 2
-text = "No special mark."
-theme_override_font_sizes/font_size = 14
-vertical_alignment = 1
-
 [node name="Effect" type="Label" parent="."]
 offset_left = 22
 offset_top = 312
