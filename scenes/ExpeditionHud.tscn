@@ -117,14 +117,11 @@ mouse_filter = 2
 
 [node name="Title" type="Label" parent="TeamComposition"]
 theme_override_colors/font_color = Color(0.86, 0.75, 0.56, 1)
-text = "Team composition"
+text = "Team synergies"
 
 [node name="Counts" type="Label" parent="TeamComposition"]
-theme_override_font_sizes/font_size = 15
-
-[node name="Effects" type="Label" parent="TeamComposition"]
 theme_override_font_sizes/font_size = 14
-text = "Threshold: 2 distinct species."
+autowrap_mode = 3
 
 [node name="Message" type="Label" parent="."]
 offset_left = 28
@@ -154,6 +151,7 @@ theme_override_constants/separation = 10
 alignment = 1
 
 [node name="Controls" type="VBoxContainer" parent="Base"]
+custom_minimum_size = Vector2(172, 0)
 alignment = 1
 theme_override_constants/separation = 8
 mouse_filter = 2

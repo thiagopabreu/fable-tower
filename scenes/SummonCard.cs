@@ -41,6 +41,7 @@ public partial class SummonCard : Control
         frameStyle.BorderColor = edge;
         frame.TooltipText = $"Inspect {species.DisplayName}";
         etching.Tint = species.CardTint;
+        etching.SetRune(null);
         portrait.Texture = texture;
         border.Color = edge;
         nameLabel.Text = species.DisplayName;
@@ -59,6 +60,7 @@ public partial class SummonCard : Control
         frameStyle.BorderColor = aiming ? tint.Lightened(0.5f) : edge;
         frame.TooltipText = $"Inspect {rune.DisplayName}";
         etching.Tint = tint;
+        etching.SetRune(rune);
         portrait.Texture = null;
         border.Color = edge;
         nameLabel.Text = rune.DisplayName;

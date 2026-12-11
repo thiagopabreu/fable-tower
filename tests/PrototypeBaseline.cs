@@ -51,6 +51,7 @@ public partial class PrototypeBaseline : Node
 			CheckMovementSpeed();
 			await CheckPointerInput();
 			CheckRuneAiming();
+			await CheckPlaytestHandLayout();
 			GD.Print("PASS: shop, synergies, HUD, progression, reward nodes, merchant, loot, stalemate and restart, casualty keeps the deck, combat grid, catalog, replay, run streams and seed, movement speed, pointer input and rune aiming.");
 			GetTree().Quit();
 		}
@@ -83,22 +84,22 @@ public partial class PrototypeBaseline : Node
 		var recruit = Army[0];
 		var partner = Army[2];
 		var counts = hud.GetNode<Label>("TeamComposition/Counts");
-		Require(hud.GetNode<Label>("TeamComposition/Effects").Text == "Threshold: 2 distinct species.",
-			"The composition panel must show the threshold without the obsolete trait message.");
-		Require(hud.GetNode<Label>("TeamComposition/Title").Text == "Team composition" &&
-			counts.Text.Contains("Human  2/2") && counts.Text.Contains("Warrior  1/2") &&
-			counts.Text.Contains("Mage  1/2"), "A copy must count as the same species.");
+		Require(hud.GetNode<Label>("TeamComposition/Title").Text == "Team synergies" &&
+			counts.Text.Contains("Human   2/2 species\nReady for battle · +30 max health") &&
+			counts.Text.Contains("Warrior   1/2 species\nNeed 1 more · Attack") &&
+			counts.Text.Contains("Mage   1/2 species\nNeed 1 more · Power"),
+			"The composition panel must show each rule's distinct species, status and effect.");
 
 		var distantCell = Run.Layout.AlliedCells.Where(cell => Run.AtCell(cell) == null || Run.AtCell(cell) == partner)
 			.MaxBy(cell => cell.DistanceSquaredTo(recruit.Home));
 		Require(Run.TryPlaceAlly(partner, distantCell), "Could not place the distant partner.");
 		game.Refresh();
-		Require(counts.Text.Contains("Human  2/2") && counts.Text.Contains("Mage  1/2"),
+		Require(counts.Text.Contains("Human   2/2") && counts.Text.Contains("Mage   1/2"),
 			"Distant allies must keep counting by species.");
 
 		Require(Run.TryPlaceAlly(partner, recruit.Home + Vector2.Right), "Could not place the adjacent partner.");
 		game.Refresh();
-		Require(counts.Text.Contains("Human  2/2") && counts.Text.Contains("Mage  1/2"),
+		Require(counts.Text.Contains("Human   2/2") && counts.Text.Contains("Mage   1/2"),
 			"Moving the partner must not change composition.");
 
 		var target = Run.Foes[0];
@@ -117,7 +118,7 @@ public partial class PrototypeBaseline : Node
 		foreach (var unit in Army.Where(unit => unit.Definition.ClassName == "Mage"))
 			unit.Health = 0;
 		((ExpeditionHud)hud).UpdateCombat(null);
-		Require(counts.Text.Contains("Human  1/2") && !counts.Text.Contains("Mage"),
+		Require(counts.Text.Contains("Human   1/2 species\nNeed 1 more") && !counts.Text.Contains("Mage"),
 			"A defeated species must stop counting.");
 		game.Restart();
 	}
@@ -184,10 +185,15 @@ public partial class PrototypeBaseline : Node
 				{
 					Run.Inventory.AddCoins(Run.Inventory.MaximumCoins);
 					game.Refresh();
-					var bandages = (Button)game.Hud.Panel.GetNode("Merchant/Stock").GetChild(1);
+					var stock = game.Hud.Panel.GetNode<VBoxContainer>("Merchant/Stock");
+					var row = stock.GetChild<VBoxContainer>(1);
+					var bandages = row.GetNode<Button>("Buy");
+					var effect = row.GetNode<Label>("Effect");
+					Require(effect.IsVisibleInTree() && effect.Text.Contains("base max health"),
+						"Merchant item effects must be readable without a tooltip.");
 					Require(bandages.IsVisibleInTree() && !bandages.Disabled, "The stocked merchant slot must be available.");
 					bandages.EmitSignal(BaseButton.SignalName.Pressed);
-					Require(!bandages.Visible && Run.Inventory.ConsumableCount("bandages") == 1 &&
+					Require(!row.Visible && Run.Inventory.ConsumableCount("bandages") == 1 &&
 						hud.GetNode<Label>("Header/Coins").Text == $"Coins {Run.Coins}/{Run.Inventory.MaximumCoins}",
 						"A purchased slot must disappear and update the coin balance.");
 					checkedMerchant = true;
@@ -786,6 +792,48 @@ public partial class PrototypeBaseline : Node
 
 		game.Rules = originalRules;
 		game.Restart();
+	}
+
+	private async Task CheckPlaytestHandLayout()
+	{
+		game.Rules = GD.Load<GameRules>("res://balance/GameRules.tres");
+		game.Allies = GD.Load<CreatureRoster>("res://balance/AlliedCreatures.tres");
+		game.ExpeditionSeed = 5106936937416782786L;
+		game.Restart();
+		var counts = hud.GetNode<Label>("TeamComposition/Counts");
+		Require(counts.Text.Contains("Hunter   1/1 species\nReady for battle · Hunter shot charges in 2 s"),
+			"The synergy panel must display the Hunter shot's configured charge time.");
+		game.PlayCard(Run.Hand.ToList().FindIndex(card => card.Id == "tower_recruit"));
+		game.StartBattle();
+		foreach (var enemy in Run.Foes)
+			enemy.Health = 0;
+		game._Process(0.05);
+		game.OpenNode();
+		game.LeaveMerchant();
+		game.Ascend();
+		game._Process(3.0);
+
+		int shield = Run.Hand.ToList().FindIndex(card => card.Id == "rune_egide");
+		game.PlayCard(shield);
+		game.PickTarget(Army[0]);
+		await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+		Require(Run.Floor == 2 && Run.ExhaustedCount == 1 && Run.Hand.Count == 7 && Run.Hand[6].Id == "fire_mage",
+			"The graphical playtest fixture must refill the seventh slot with the Fire Mage in preparation.");
+		var controls = hud.GetNode<Control>("Base/Controls");
+		var last = game.Hud.CardAt(6);
+		Require(last.IsVisibleInTree() && last.GetGlobalRect().End.X <= controls.GetGlobalRect().Position.X,
+			"The seventh card must fit before the controls.");
+		for (int slot = 0; slot < Run.Hand.Count; slot++)
+		{
+			var card = game.Hud.CardAt(slot);
+			var title = card.GetNode<Label>("Name");
+			var trait = card.GetNode<Label>("Trait");
+			Require(title.GetVisibleLineCount() == title.GetLineCount() &&
+				title.GetRect().End.X < card.Size.X && title.GetRect().End.Y <= trait.Position.Y,
+				$"The title on card {slot + 1} must fit before the trait.");
+		}
 	}
 
 	private static void Require(bool condition, string message)

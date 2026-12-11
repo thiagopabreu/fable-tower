@@ -142,7 +142,7 @@ public partial class ExpeditionHud : Control
         var heldArtifacts = run.Rules.Items.Where(item => run.Inventory.HasArtifact(item.Id)).ToArray();
         artifacts.Visible = heldArtifacts.Length > 0;
         artifacts.Text = string.Join(", ", heldArtifacts.Select(item => item.DisplayName));
-        artifacts.TooltipText = string.Join("\n", heldArtifacts.Select(MerchantPanel.Describe));
+        artifacts.TooltipText = string.Join("\n", heldArtifacts.Select(item => MerchantPanel.Describe(item)));
 
         consumables.Visible = canUseConsumables && run.Inventory.TotalConsumables > 0;
         if (!consumables.Visible) return;
@@ -206,26 +206,25 @@ public partial class ExpeditionHud : Control
     {
         displayedLivingAllies = livingAllies;
         var (races, classes) = run.CountComposition();
-        var rows = races.OrderBy(pair => pair.Key, StringComparer.Ordinal)
-            .Select(pair => CompositionLine(TraitCategory.Race, pair))
-            .Concat(classes.OrderBy(pair => pair.Key, StringComparer.Ordinal)
-                .Select(pair => CompositionLine(TraitCategory.Class, pair)));
-        compositionCounts.Text = races.Count + classes.Count == 0
-            ? "No composition traits present."
-            : string.Join("\n", rows);
+        var rows = new List<string>();
+        foreach (var synergy in run.Rules.Synergies.OrderBy(rule => rule.Category).ThenBy(rule => rule.Trait, StringComparer.Ordinal))
+        {
+            var traits = synergy.Category == TraitCategory.Race ? races : classes;
+            int count = traits.GetValueOrDefault(synergy.Trait);
+            bool active = run.Synergies.IsActive(synergy.Id);
+            if (count == 0 && !active) continue;
+            int missing = Math.Max(0, synergy.Threshold - count);
+            string status = active ? "Active this battle" : missing == 0 ? "Ready for battle" : $"Need {missing} more";
+            rows.Add($"{synergy.Trait}   {count}/{synergy.Threshold} species\n{status} · {DescribeCompositionEffect(synergy)}");
+        }
+        compositionCounts.Text = rows.Count == 0 ? "No synergy traits in formation." : string.Join("\n\n", rows);
     }
 
-    /// <summary>Traços sem sinergia mostram o menor limite do catálogo e nenhum estado.</summary>
-    private string CompositionLine(TraitCategory category, KeyValuePair<string, int> trait)
+    private static string DescribeCompositionEffect(SynergyDefinition synergy) => FormattableString.Invariant(synergy.Effect switch
     {
-        var synergy = run.Rules.Synergies.FirstOrDefault(s => s.Category == category && s.Trait == trait.Key);
-        int threshold = synergy?.Threshold ?? DisplayThreshold;
-        string row = $"{category}: {trait.Key}  {trait.Value}/{threshold}";
-        if (synergy == null)
-            return row;
-        return run.Synergies.IsActive(synergy.Id) ? $"{row} (active)" : trait.Value >= threshold ? $"{row} (ready)" : row;
-    }
-
-    /// <summary>Menor limite do catálogo de sinergias. Sem sinergias, usa o limite padrão da definição.</summary>
-    private int DisplayThreshold => run.Rules.Synergies.Select(s => s.Threshold).DefaultIfEmpty(2).Min();
+        SynergyEffect.MaxHealthFlat => $"+{synergy.Value:0} max health",
+        SynergyEffect.AttackMultiplier => $"Attack ×{synergy.Value:0.##}",
+        SynergyEffect.PowerMultiplier => $"Power ×{synergy.Value:0.##}",
+        _ => $"Hunter shot charges in {synergy.Interval:0.##} s"
+    });
 }

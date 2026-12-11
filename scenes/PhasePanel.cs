@@ -9,6 +9,7 @@ public partial class PhasePanel : Control
     private Label eyebrow, heading, summary, detail, liftSummary, ending;
     private Button open, claim, ascend, restart;
     private MerchantPanel merchant;
+    private ColorRect backdrop;
     private ProgressBar progress;
 
     public override void _Ready()
@@ -24,6 +25,8 @@ public partial class PhasePanel : Control
         ascend = GetNode<Button>("Ascend");
         restart = GetNode<Button>("Restart");
         merchant = GetNode<MerchantPanel>("Merchant");
+        backdrop = GetNode<ColorRect>("Backdrop");
+        merchant.Resized += FitBackdrop;
         progress = GetNode<ProgressBar>("Progress");
     }
 
@@ -72,7 +75,7 @@ public partial class PhasePanel : Control
                     $"{run.Species.First(species => species.SpeciesId == node.ChestSpeciesId).DisplayName} to discard  +  {node.ChestCoins} coins",
                 NodeKind.Chest => $"+{node.ChestMana} mana  +  {node.ChestCoins} coins",
                 NodeKind.BonusMana => $"Gain +{run.Rules.BonusMana} mana.",
-                _ => $"Available coins: {run.Coins}"
+                _ => DescribeMerchantBalance(node, run.Coins)
             },
             _ => ""
         };
@@ -92,6 +95,23 @@ public partial class PhasePanel : Control
         ascend.Visible = node?.State == NodeState.Resolved;
         ascend.Text = $"Ascend  ·  +{run.Rules.ManaPerFloor} mana";
         merchant.Present(node, run.Inventory);
+        FitBackdrop();
         restart.Visible = !reward && !lift;
+    }
+
+    private void FitBackdrop()
+    {
+        backdrop.OffsetBottom = merchant.Visible
+            ? Math.Max(Size.Y, merchant.Position.Y + merchant.Size.Y + 24)
+            : Size.Y;
+    }
+
+    private static string DescribeMerchantBalance(RewardNode node, int coins)
+    {
+        var available = node.Stock.Where(slot => !slot.Sold).ToArray();
+        string balance = $"Available coins: {coins}";
+        return available.Length > 0 && available.All(slot => slot.Item.Price > coins)
+            ? $"{balance} · No affordable items"
+            : balance;
     }
 }

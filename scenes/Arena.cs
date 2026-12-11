@@ -333,19 +333,27 @@ public partial class Arena : Node2D
         foreach (var a in visibleUnits)
         {
             if (!a.IsAlive) continue;
+            bool hasShield = a.ShieldAmount > 0;
             var bar = new Rect2((PiecePosition(a) + new Vector2(-24, -Mathf.Round(a.Definition.SpriteSize * 0.9f + 10))).Round(), new Vector2(48, 8));
-            while (usedBars.Any(r => r.Intersects(bar.Grow(1)))) bar.Position += Vector2.Up * 10;
-            usedBars.Add(bar);
+            var bounds = new Rect2(bar.Position, bar.Size + new Vector2(0, hasShield ? 7 : 0));
+            while (usedBars.Any(r => r.Intersects(bounds.Grow(1)))) bounds.Position += Vector2.Up * 10;
+            bar.Position = bounds.Position;
+            usedBars.Add(bounds);
             c.DrawRect(bar, new Color("0d1020"));
             var fill = bar.Grow(-2);
             c.DrawRect(fill, new Color(a.IsEnemy ? "502b39" : "273e44"));
             fill.Size = new(Math.Max(1, Mathf.Round((float)(fill.Size.X * a.Health / a.MaxHealth))), fill.Size.Y);
             c.DrawRect(fill, new Color(a.IsEnemy ? "ff655e" : "7bd6b2"));
             bool shieldCap = a.ShieldAtCap || Interaction?.ShieldCapForAim(a) == true;
-            if (a.ShieldAmount > 0)
+            if (hasShield)
             {
-                float width = (float)(bar.Size.X * a.ShieldAmount / CombatCaps.MaxShieldTotal);
-                c.DrawLine(bar.End, bar.End - new Vector2(width, 0), new Color("78dcff"), 2);
+                var shield = new Rect2(bar.Position + new Vector2(0, 9), new Vector2(bar.Size.X, 6));
+                c.DrawRect(shield, new Color("0d1020"));
+                var shieldFill = shield.Grow(-1);
+                c.DrawRect(shieldFill, new Color("234052"));
+                float fraction = Mathf.Clamp((float)(a.ShieldAmount / CombatCaps.MaxShieldTotal), 0, 1);
+                shieldFill.Size = new(Math.Max(1, Mathf.Round(shieldFill.Size.X * fraction)), shieldFill.Size.Y);
+                c.DrawRect(shieldFill, new Color("78dcff"));
             }
             if (shieldCap || a.SlowAtCap)
             {
