@@ -1,0 +1,12 @@
+Frame cost of one shot window (-450 ms before the release to +650 ms after), fixed 60 fps stepping, renderer: gl_compatibility
+adapter: NVIDIA GeForce RTX 3060 Ti
+hunter near (d=1) with FX   : frames=67 avg=3.76 ms p95=4.09 ms max=4.51 ms | draw calls avg=400 max=410
+hunter near (d=1) FX hidden: frames=67 avg=3.92 ms p95=4.61 ms max=4.77 ms | draw calls avg=394 max=395
+hunter far (d=5) with FX   : frames=67 avg=3.70 ms p95=4.07 ms max=4.18 ms | draw calls avg=401 max=410
+hunter far (d=5) FX hidden: frames=67 avg=3.61 ms p95=3.87 ms max=4.25 ms | draw calls avg=394 max=395
+precise near (d=1) with FX   : frames=57 avg=3.71 ms p95=4.14 ms max=4.35 ms | draw calls avg=397 max=403
+precise near (d=1) FX hidden: frames=57 avg=3.69 ms p95=4.27 ms max=4.41 ms | draw calls avg=392 max=392
+precise far (d=3) with FX   : frames=57 avg=4.04 ms p95=4.84 ms max=5.18 ms | draw calls avg=398 max=404
+precise far (d=3) FX hidden: frames=57 avg=3.81 ms p95=4.79 ms max=4.89 ms | draw calls avg=392 max=392
+multi (no image saving: real cost): 4 shots released in the capture window, 0 in flight at the end; frame stats: frames=59 avg=4.50 ms p95=5.25 ms max=10.32 ms | draw calls avg=430 max=461
+multi (with PNG saving: harness artifact): 4 shots released in the capture window, 0 in flight at the end; frame stats: frames=37 avg=8.45 ms p95=73.51 ms max=73.68 ms | draw calls avg=439 max=461

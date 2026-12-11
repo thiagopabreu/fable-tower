@@ -60,6 +60,7 @@ public sealed class ExpeditionRun
 		Synergies = new CombatSynergies(rules.Synergies);
 		var definitions = allies.Species.Concat(enemies.Species).ToArray();
 		catalog = ValidateCatalog(definitions);
+		ValidateHunterShots(rules.Synergies, allies.Species);
 		Species = Array.AsReadOnly(definitions);
 		allyIds = allies.Species.Select(species => species.SpeciesId).ToHashSet(StringComparer.Ordinal);
 		if (rules.StartingAllyIds.Length == 0 || rules.StartingAllyIds.Any(id => !allyIds.Contains(id)) ||
@@ -127,9 +128,24 @@ public sealed class ExpeditionRun
 				!Enum.IsDefined(synergy.Category) || !Enum.IsDefined(synergy.Effect) ||
 				string.IsNullOrWhiteSpace(synergy.Trait) || !traits.Add((synergy.Category, synergy.Trait)) ||
 				synergy.Threshold < 1 || !double.IsFinite(synergy.Value) || synergy.Value <= 0 ||
-				synergy.Effect == SynergyEffect.MaxHealthFlat && synergy.Value != Math.Truncate(synergy.Value))
+				synergy.Effect == SynergyEffect.MaxHealthFlat && synergy.Value != Math.Truncate(synergy.Value) ||
+				synergy.Effect == SynergyEffect.HunterShot && !(double.IsFinite(synergy.Interval) && synergy.Interval > 0 &&
+					double.IsFinite(synergy.RangeBonus) && synergy.RangeBonus >= 0 &&
+					double.IsFinite(synergy.AimTime) && synergy.AimTime > 0))
 				throw new ArgumentException($"Invalid synergy '{synergy?.Id}'.");
 		}
+	}
+
+	/// <summary>Exige que o clipe do disparo de Caçador cubra a mira em todas as espécies do traço da sinergia.</summary>
+	private static void ValidateHunterShots(IReadOnlyList<SynergyDefinition> synergies, IEnumerable<CreatureDefinition> definitions)
+	{
+		foreach (var synergy in synergies.Where(synergy => synergy.Effect == SynergyEffect.HunterShot))
+			foreach (var definition in definitions)
+			{
+				string trait = synergy.Category == TraitCategory.Race ? definition.Race : definition.ClassName;
+				if (trait == synergy.Trait && !(definition.HunterShotDuration >= synergy.AimTime))
+					throw new ArgumentException($"'{definition.SpeciesId}' needs a hunter shot duration of at least {synergy.AimTime} s.");
+			}
 	}
 
 	/// <summary>Valida referências únicas e atributos necessários para criar e simular as criaturas.</summary>
@@ -146,7 +162,7 @@ public sealed class ExpeditionRun
 				throw new ArgumentException($"Atlas column must be non-negative and unique for '{definition.SpeciesId}'.");
 			if (!float.IsFinite(definition.SpriteSize) || definition.SpriteSize <= 0 ||
 				definition.BaseHealth <= 0 || definition.BaseDamage < 0 || definition.BasePower < 0 ||
-				definition.ManaCost < 0 ||
+				definition.ManaCost < 0 || !double.IsFinite(definition.HunterShotDuration) || definition.HunterShotDuration < 0 ||
 				!double.IsFinite(definition.AttackInterval) || definition.AttackInterval <= 0 ||
 				!double.IsFinite(definition.AttackRange) || definition.AttackRange <= 0 ||
 				definition.FirstEncounterFloor < 1 || definition.BellStrikeInterval < 0 || definition.BellStrikeDamage < 0 ||

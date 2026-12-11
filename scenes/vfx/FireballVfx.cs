@@ -55,6 +55,9 @@ internal sealed class FireballVfx
 	/// <summary>Deslocamento de tremor da camada cinematografica, ja zerado em ReducedMotion.</summary>
 	internal Vector2 Shake => fx?.Shake ?? Vector2.Zero;
 
+	/// <summary>Distorcao global da Bola de Fogo visivel neste quadro (tem prioridade sobre a dos disparos).</summary>
+	internal bool DistortionActive => fx?.Distortion.Visible ?? false;
+
 	/// <summary>Segundos em que o tint do HitFlash do alvo se estende alem da simulacao (hitstop emulado).</summary>
 	internal double FlashHoldSeconds(CreatureState unit) => fx?.FlashHoldSeconds(unit, clock, ReducedMotion) ?? 0;
 
@@ -141,7 +144,7 @@ internal sealed class FireballVfx
 		lastSim = simNow = sim;
 		this.clock = clock;
 		foreach (var e in run.ProjectileEvents)
-			if (seen.Add((long)e.Id * 4 + (int)e.Kind))
+			if (e.Origin == ProjectileOrigin.Ability && seen.Add((long)e.Id * 4 + (int)e.Kind))
 				Apply(e, clock - (sim - e.SimTime));
 
 		var gone = flights.Values.Where(f => !run.Projectiles.Any(x => x.Id == f.Id)).Select(f => f.Id).ToList();

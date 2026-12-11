@@ -109,6 +109,7 @@ Aprovada pelo Game Director em 2026-12-09, em caráter experimental, para o VFX 
 - ReducedMotion: teto global **0,45**; flash a 0,5x; luzes sem pulso.
 - Luz sobre criaturas: no máximo **50%** da energia da luz do chão, em cor âmbar pouco saturada (~#FFC890); desvio de matiz do alvo visado em até 15 graus.
 - Branco puro só em 1 quadro e nunca sobre o rosto ou capuz do alvo. Barras de vida e silhuetas das criaturas permanecem legíveis e sem luz.
+- **Extensão (2026-12-10):** o Game Director aprovou os mesmos tetos (0,60; flash 0,75 em 1 quadro; ReducedMotion 0,45) para as camadas de render moderno de **disparos físicos** (Disparo Preciso e Disparo do Caçador, [conceito](vfx/archer-shots-concept-v1.md)). O alvo artístico desses disparos continua mais baixo: até 0,50, e flash até 0,60.
 
 ## Propostas para aprovação
 

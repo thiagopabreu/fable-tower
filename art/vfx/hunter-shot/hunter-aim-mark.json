@@ -1,0 +1,901 @@
+{
+  "name": "hunter_aim_mark",
+  "effect": "hunter-shot",
+  "display_name": "Disparo do Caçador: mira (Marca de Garra)",
+  "version": 1,
+  "kind": "mark",
+  "sheet": {
+    "file": "hunter-aim-mark.png",
+    "size": [
+      1077,
+      69
+    ],
+    "layout": "explicit_regions",
+    "gutter": 1
+  },
+  "texture_filter": "nearest",
+  "mipmaps": false,
+  "blend": "normal",
+  "native_to_local": 1.25,
+  "palette": {
+    "gash": "#2E2430",
+    "grit": "#5C4B4D",
+    "lip": "#E8DCC4",
+    "hot": "#F4D8AB",
+    "raw": "#A0643C",
+    "dust": "#94795D",
+    "chip_b": "#C1A480"
+  },
+  "part_alpha": {
+    "gash": 0.65,
+    "others": 1.0
+  },
+  "classes": {
+    "S": {
+      "box": [
+        32,
+        16
+      ],
+      "pivot": [
+        16,
+        8
+      ],
+      "silhouette_width_native": [
+        0,
+        27
+      ],
+      "lengths_dx": {
+        "central": 20,
+        "outer": 16,
+        "x": 10
+      },
+      "outer_rest_offset": [
+        7,
+        4
+      ],
+      "outer_offset_table": {
+        "1.25": [
+          7,
+          4
+        ],
+        "1.12": [
+          7,
+          4
+        ],
+        "1.05": [
+          7,
+          4
+        ],
+        "1.00": [
+          7,
+          4
+        ],
+        "0.90": [
+          6,
+          3
+        ],
+        "0.80": [
+          6,
+          3
+        ],
+        "0.75": [
+          5,
+          3
+        ],
+        "0.70": [
+          5,
+          3
+        ],
+        "0.65": [
+          5,
+          3
+        ],
+        "0.58": [
+          4,
+          2
+        ],
+        "0.52": [
+          4,
+          2
+        ]
+      },
+      "regions": {
+        "outer": [
+          0,
+          0,
+          32,
+          16
+        ],
+        "central": [
+          33,
+          0,
+          32,
+          16
+        ],
+        "central_over": [
+          66,
+          0,
+          32,
+          16
+        ],
+        "central_hot": [
+          99,
+          0,
+          32,
+          16
+        ],
+        "central_rip": [
+          132,
+          0,
+          32,
+          16
+        ],
+        "x": [
+          165,
+          0,
+          32,
+          16
+        ],
+        "outer_desat": [
+          198,
+          0,
+          32,
+          16
+        ],
+        "central_desat": [
+          231,
+          0,
+          32,
+          16
+        ],
+        "rip_desat": [
+          264,
+          0,
+          32,
+          16
+        ],
+        "x_desat": [
+          297,
+          0,
+          32,
+          16
+        ],
+        "outer_desat_d1": [
+          330,
+          0,
+          32,
+          16
+        ],
+        "outer_desat_d2": [
+          363,
+          0,
+          32,
+          16
+        ],
+        "outer_desat_d3": [
+          396,
+          0,
+          32,
+          16
+        ],
+        "central_desat_d1": [
+          429,
+          0,
+          32,
+          16
+        ],
+        "central_desat_d2": [
+          462,
+          0,
+          32,
+          16
+        ],
+        "central_desat_d3": [
+          495,
+          0,
+          32,
+          16
+        ],
+        "rip_desat_d1": [
+          528,
+          0,
+          32,
+          16
+        ],
+        "rip_desat_d2": [
+          561,
+          0,
+          32,
+          16
+        ],
+        "rip_desat_d3": [
+          594,
+          0,
+          32,
+          16
+        ],
+        "x_desat_d1": [
+          627,
+          0,
+          32,
+          16
+        ],
+        "x_desat_d2": [
+          660,
+          0,
+          32,
+          16
+        ],
+        "x_desat_d3": [
+          693,
+          0,
+          32,
+          16
+        ]
+      }
+    },
+    "M": {
+      "box": [
+        40,
+        20
+      ],
+      "pivot": [
+        20,
+        10
+      ],
+      "silhouette_width_native": [
+        28,
+        44
+      ],
+      "lengths_dx": {
+        "central": 26,
+        "outer": 20,
+        "x": 12
+      },
+      "outer_rest_offset": [
+        10,
+        5
+      ],
+      "outer_offset_table": {
+        "1.25": [
+          10,
+          5
+        ],
+        "1.12": [
+          10,
+          5
+        ],
+        "1.05": [
+          10,
+          5
+        ],
+        "1.00": [
+          10,
+          5
+        ],
+        "0.90": [
+          9,
+          5
+        ],
+        "0.80": [
+          8,
+          4
+        ],
+        "0.75": [
+          8,
+          4
+        ],
+        "0.70": [
+          7,
+          4
+        ],
+        "0.65": [
+          7,
+          4
+        ],
+        "0.58": [
+          6,
+          3
+        ],
+        "0.52": [
+          5,
+          3
+        ]
+      },
+      "regions": {
+        "outer": [
+          0,
+          17,
+          40,
+          20
+        ],
+        "central": [
+          41,
+          17,
+          40,
+          20
+        ],
+        "central_over": [
+          82,
+          17,
+          40,
+          20
+        ],
+        "central_hot": [
+          123,
+          17,
+          40,
+          20
+        ],
+        "central_rip": [
+          164,
+          17,
+          40,
+          20
+        ],
+        "x": [
+          205,
+          17,
+          40,
+          20
+        ],
+        "outer_desat": [
+          246,
+          17,
+          40,
+          20
+        ],
+        "central_desat": [
+          287,
+          17,
+          40,
+          20
+        ],
+        "rip_desat": [
+          328,
+          17,
+          40,
+          20
+        ],
+        "x_desat": [
+          369,
+          17,
+          40,
+          20
+        ],
+        "outer_desat_d1": [
+          410,
+          17,
+          40,
+          20
+        ],
+        "outer_desat_d2": [
+          451,
+          17,
+          40,
+          20
+        ],
+        "outer_desat_d3": [
+          492,
+          17,
+          40,
+          20
+        ],
+        "central_desat_d1": [
+          533,
+          17,
+          40,
+          20
+        ],
+        "central_desat_d2": [
+          574,
+          17,
+          40,
+          20
+        ],
+        "central_desat_d3": [
+          615,
+          17,
+          40,
+          20
+        ],
+        "rip_desat_d1": [
+          656,
+          17,
+          40,
+          20
+        ],
+        "rip_desat_d2": [
+          697,
+          17,
+          40,
+          20
+        ],
+        "rip_desat_d3": [
+          738,
+          17,
+          40,
+          20
+        ],
+        "x_desat_d1": [
+          779,
+          17,
+          40,
+          20
+        ],
+        "x_desat_d2": [
+          820,
+          17,
+          40,
+          20
+        ],
+        "x_desat_d3": [
+          861,
+          17,
+          40,
+          20
+        ]
+      }
+    },
+    "L": {
+      "box": [
+        48,
+        24
+      ],
+      "pivot": [
+        24,
+        12
+      ],
+      "silhouette_width_native": [
+        45,
+        64
+      ],
+      "lengths_dx": {
+        "central": 30,
+        "outer": 24,
+        "x": 14
+      },
+      "outer_rest_offset": [
+        12,
+        6
+      ],
+      "outer_offset_table": {
+        "1.25": [
+          12,
+          6
+        ],
+        "1.12": [
+          12,
+          6
+        ],
+        "1.05": [
+          12,
+          6
+        ],
+        "1.00": [
+          12,
+          6
+        ],
+        "0.90": [
+          11,
+          6
+        ],
+        "0.80": [
+          10,
+          5
+        ],
+        "0.75": [
+          9,
+          5
+        ],
+        "0.70": [
+          8,
+          4
+        ],
+        "0.65": [
+          8,
+          4
+        ],
+        "0.58": [
+          7,
+          4
+        ],
+        "0.52": [
+          6,
+          3
+        ]
+      },
+      "regions": {
+        "outer": [
+          0,
+          38,
+          48,
+          24
+        ],
+        "central": [
+          49,
+          38,
+          48,
+          24
+        ],
+        "central_over": [
+          98,
+          38,
+          48,
+          24
+        ],
+        "central_hot": [
+          147,
+          38,
+          48,
+          24
+        ],
+        "central_rip": [
+          196,
+          38,
+          48,
+          24
+        ],
+        "x": [
+          245,
+          38,
+          48,
+          24
+        ],
+        "outer_desat": [
+          294,
+          38,
+          48,
+          24
+        ],
+        "central_desat": [
+          343,
+          38,
+          48,
+          24
+        ],
+        "rip_desat": [
+          392,
+          38,
+          48,
+          24
+        ],
+        "x_desat": [
+          441,
+          38,
+          48,
+          24
+        ],
+        "outer_desat_d1": [
+          490,
+          38,
+          48,
+          24
+        ],
+        "outer_desat_d2": [
+          539,
+          38,
+          48,
+          24
+        ],
+        "outer_desat_d3": [
+          588,
+          38,
+          48,
+          24
+        ],
+        "central_desat_d1": [
+          637,
+          38,
+          48,
+          24
+        ],
+        "central_desat_d2": [
+          686,
+          38,
+          48,
+          24
+        ],
+        "central_desat_d3": [
+          735,
+          38,
+          48,
+          24
+        ],
+        "rip_desat_d1": [
+          784,
+          38,
+          48,
+          24
+        ],
+        "rip_desat_d2": [
+          833,
+          38,
+          48,
+          24
+        ],
+        "rip_desat_d3": [
+          882,
+          38,
+          48,
+          24
+        ],
+        "x_desat_d1": [
+          931,
+          38,
+          48,
+          24
+        ],
+        "x_desat_d2": [
+          980,
+          38,
+          48,
+          24
+        ],
+        "x_desat_d3": [
+          1029,
+          38,
+          48,
+          24
+        ]
+      }
+    }
+  },
+  "body_v": {
+    "region": [
+      0,
+      63,
+      6,
+      6
+    ],
+    "pivot": [
+      4,
+      3
+    ],
+    "plane": "body",
+    "lift": 0.3,
+    "drawn_for": "caster_left",
+    "flip_h_when": "caster_right",
+    "rule": "apice no contorno da silhueta do lado do atirador; nunca no terco superior do sprite"
+  },
+  "geometry": {
+    "plane": "ground",
+    "draw_order": "acima do piso e da sombra eliptica, abaixo de todos os sprites; body_v acima do alvo e abaixo das barras",
+    "pivot_rule": "o pivo de cada regiao (centro da caixa) vai no centro da marca. Centro da marca = ponto de chao do alvo + 2 px nativos em x na direcao do atirador, preso a grade de 1,25 px locais",
+    "axis_A": "como desenhado: rasgos sobem para a direita (2:1)",
+    "axis_B": "flip_h de todas as regioes; inverte o sinal de dx dos deslocamentos",
+    "axis_choice": "o eixo cuja direcao de tela (2,-1) ou (2,1) tem menor |cos| com v; o eixo nao muda depois do primeiro travamento",
+    "outer_layout": "a mesma regiao 'outer' e desenhada duas vezes: near em -(dx,dy) e far em +(dx,dy) no eixo A (lado de cima-esquerda = -). 'near' e o lado voltado ao atirador",
+    "offset_formula": "dx = floor(rest_dx * min(s, 1.0) + 0.5); dy = (dx + 1) // 2. s vem da curva do Animator; o central e o X ficam sempre em (0,0)",
+    "follow": "a marca segue o ponto de chao do alvo com 1 quadro de atraso; sem rotacao"
+  },
+  "phases": {
+    "lock": {
+      "window_ms": [
+        0,
+        33
+      ],
+      "frames": [
+        {
+          "at_ms": 0,
+          "parts": [
+            "outer@near",
+            "central_over"
+          ],
+          "s": 1.0,
+          "alpha": 1.0
+        },
+        {
+          "at_ms": 17,
+          "parts": [
+            "outer@near",
+            "outer@far",
+            "central"
+          ],
+          "s": 0.9,
+          "alpha": 1.0
+        },
+        {
+          "at_ms": 33,
+          "parts": [
+            "outer@near",
+            "outer@far",
+            "central"
+          ],
+          "s": 1.0,
+          "alpha": 1.0
+        }
+      ],
+      "note": "overshoot = central_over (mais longo e quente) no Q0; undershoot do Animator = s 0,9 no Q1"
+    },
+    "tracking": {
+      "window_ms": [
+        "33",
+        "T-50"
+      ],
+      "parts": [
+        "outer@near",
+        "outer@far",
+        "central"
+      ],
+      "s": "1 - 0.35 * p_hat; p_hat = (p(u) - p(0.11)) / (1 - p(0.11)); p(u) = u + 1.2*u*(1-u)^2",
+      "alpha": 1.0,
+      "note": "omitido se T < 150 ms"
+    },
+    "latch": {
+      "window_ms": [
+        "T-50",
+        "T"
+      ],
+      "s": "0.65 -> 0.52 ease_in_quad",
+      "alpha": 1.0,
+      "frames": [
+        {
+          "at_ms": "T-50",
+          "parts": [
+            "outer@near",
+            "outer@far",
+            "central"
+          ]
+        },
+        {
+          "at_ms": "T-33",
+          "parts": [
+            "outer@near",
+            "outer@far",
+            "central_hot"
+          ],
+          "note": "degrau: lip quente + 1 px de traco (variante hot)"
+        }
+      ],
+      "condition": "so se o alvo estiver vivo em T-50"
+    },
+    "impact": {
+      "frames": [
+        {
+          "at_ms": "T",
+          "parts": [
+            "outer@near",
+            "outer@far",
+            "central_rip"
+          ],
+          "s": 0.7,
+          "alpha": 1.0
+        },
+        {
+          "at_ms": "T+17",
+          "parts": [
+            "outer@near",
+            "outer@far",
+            "central_rip"
+          ],
+          "s": 0.8,
+          "alpha": 0.8
+        }
+      ],
+      "hitstop": "congela a pose de T+17 durante o hitstop global (T+20 -> T+53), se houver",
+      "note": "sem branco: o 'nucleo branco' do Animator vira o lip hot do central_rip"
+    },
+    "dissipation": {
+      "window_ms": [
+        "T+53",
+        "T+153"
+      ],
+      "s": "0.80 -> 1.05 ease_out_quad",
+      "steps": [
+        {
+          "at": 0.0,
+          "parts": [
+            "outer_desat",
+            "rip_desat"
+          ],
+          "alpha": 0.8
+        },
+        {
+          "at": 0.25,
+          "parts": [
+            "outer_desat_d1",
+            "rip_desat_d1"
+          ],
+          "alpha": 0.8
+        },
+        {
+          "at": 0.5,
+          "parts": [
+            "outer_desat_d2",
+            "rip_desat_d2"
+          ],
+          "alpha": 0.7
+        },
+        {
+          "at": 0.75,
+          "parts": [
+            "outer_desat_d3",
+            "rip_desat_d3"
+          ],
+          "alpha": 0.6
+        },
+        {
+          "at": 1.0,
+          "parts": []
+        }
+      ],
+      "target_died": "mesma sequencia comprimida em 66 ms",
+      "without_hitstop": "comeca em T+33"
+    },
+    "prey_lost": {
+      "freeze_ms": 17,
+      "window_ms": 117,
+      "s": "s_atual -> s_atual + 0.25 ease_out_quad em 100 ms",
+      "position": "ultimo ponto de chao conhecido; sem flash, rip, hitstop ou tremor",
+      "steps_ms": [
+        {
+          "at": 17,
+          "outer": "outer_desat",
+          "central": "central_desat"
+        },
+        {
+          "at": 33,
+          "outer": "outer_desat_d1",
+          "central": "central_desat"
+        },
+        {
+          "at": 50,
+          "outer": "outer_desat_d2",
+          "central": "central_desat_d1"
+        },
+        {
+          "at": 67,
+          "outer": "outer_desat_d3",
+          "central": "central_desat_d2"
+        },
+        {
+          "at": 83,
+          "outer": null,
+          "central": "central_desat_d3"
+        },
+        {
+          "at": 117,
+          "outer": null,
+          "central": null
+        }
+      ],
+      "known_only_at_T": "mantem s 0,65 sem latch e abre em T"
+    },
+    "same_target": {
+      "x": "regiao 'x' em (0,0) sobre o central enquanto houver 2+ disparos pendentes; dissolve com x_desat_d*",
+      "relock": "2 quadros: central_over + s * 1.12; um X no maximo",
+      "timing": "segue o disparo com menor tempo restante",
+      "non_last_impact": "mini-pop s 0.52 -> 0.65 -> 0.52 em 50 ms, sem rip",
+      "merged_impacts_lt_33ms": "um unico impact"
+    },
+    "many_targets": {
+      "full_lock_max_per_50ms": 3,
+      "beyond": "comeca no estado de 33 ms (sem overshoot)",
+      "latch_step_only_nearest_impact": true,
+      "others_alpha": 0.8,
+      "draw_on_top": "a marca com impacto mais proximo"
+    },
+    "reduced_motion": {
+      "s": 0.75,
+      "alpha": 0.7,
+      "parts": [
+        "outer@near",
+        "outer@far",
+        "central"
+      ],
+      "latch": "em T-33: central_hot com alpha 0.9",
+      "end": "impacto e perda: *_desat e d1..d3 em 100 ms, sem rip nem deslocamento",
+      "alpha_max": 0.9,
+      "body_v": "estatico 100 ms"
+    },
+    "body_v": {
+      "window_ms": [
+        0,
+        100
+      ],
+      "alpha": 1.0
+    }
+  },
+  "notes": "Gerado por art-dev/vfx/hunter-aim/source/hunter_aim_mark.py. Sem aditivo, sem glow, sem luz, sem branco. Classe por largura opaca da silhueta do alvo (nativos). Status: aguardando validacao no jogo (GD)."
+}

@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://balance/CreatureDefinition.cs" id="1_definition"]
+[ext_resource type="Resource" path="res://balance/TowerArcherVisuals.tres" id="2_visuals"]
+[ext_resource type="Script" path="res://balance/AbilityDefinition.cs" id="3_ability"]
+
+[sub_resource type="Resource" id="Ability_tower_archer"]
+script = ExtResource("3_ability")
+Name = "Disparo Preciso"
+Scaling = 0
+FixedDamage = 0
+Ratio = 1.2
+Contact = 0.21
+Duration = 0.32
+AnimationClip = "precise_attack"
+ResolvesAfterDeath = true
+ShowsReadyIndicator = true
+ConsumeOnInvalidContact = true
+BasicHitsRequired = 2
+
+[resource]
+script = ExtResource("1_definition")
+SpeciesId = "tower_archer"
+DisplayName = "Arqueiro da Torre"
+Race = "Bestial"
+ClassName = "Hunter"
+Level = 1
+BaseHealth = 50
+BaseDamage = 7
+BasePower = 0
+AttackInterval = 1
+AttackRange = 3.0
+ManaCost = 2
+CardTint = Color(0.6588235, 0.7529412, 0.3921569, 1)
+BasicContact = 0.2
+BasicDuration = 0.48
+Ability = SubResource("Ability_tower_archer")
+HunterShotDuration = 0.56
+Visuals = ExtResource("2_visuals")

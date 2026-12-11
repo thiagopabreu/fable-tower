@@ -4,7 +4,8 @@
 [ext_resource type="Script" path="res://balance/CreatureDefinition.cs" id="2_definition"]
 [ext_resource type="Resource" path="res://balance/creatures/tower-recruit.tres" id="3_tower_recruit"]
 [ext_resource type="Resource" path="res://balance/creatures/fire-mage.tres" id="4_fire_mage"]
+[ext_resource type="Resource" path="res://balance/creatures/tower-archer.tres" id="5_tower_archer"]
 
 [resource]
 script = ExtResource("1_roster")
-Species = Array[ExtResource("2_definition")]([ExtResource("3_tower_recruit"), ExtResource("4_fire_mage")])
+Species = Array[ExtResource("2_definition")]([ExtResource("3_tower_recruit"), ExtResource("4_fire_mage"), ExtResource("5_tower_archer")])

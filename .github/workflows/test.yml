@@ -54,3 +54,5 @@ jobs:
         run: godot --headless --path . res://tests/FireballVfxScenario.tscn
       - name: Run cinematic FX scenario
         run: godot --headless --path . res://tests/FxScenario.tscn
+      - name: Run archer shot VFX scenario
+        run: godot --headless --path . res://tests/ShotVfxScenario.tscn

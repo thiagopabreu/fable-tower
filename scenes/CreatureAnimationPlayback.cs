@@ -30,7 +30,10 @@ internal sealed class CreatureAnimationPlayback(CreatureVisuals visuals, double 
 			visuals.Pivot.X >= CreatureDefinition.AtlasCellSize || visuals.Pivot.Y >= CreatureDefinition.AtlasCellSize)
 			throw new InvalidOperationException($"Invalid visual profile for '{definition.SpeciesId}'.");
 
-		foreach (var clip in Clips)
+		var required = Clips.AsEnumerable();
+		if (definition.Ability is { } declared)
+			required = required.Append(new StringName(declared.AnimationClip));
+		foreach (var clip in required)
 		{
 			var loopMode = clip == Idle || clip == Run ? SpriteFrames.LoopMode.Linear : SpriteFrames.LoopMode.None;
 			if (!frames.HasAnimation(clip) || frames.GetFrameCount(clip) == 0 ||
@@ -44,8 +47,10 @@ internal sealed class CreatureAnimationPlayback(CreatureVisuals visuals, double 
 
 		if (definition.Ability is { } ability &&
 			(!MatchesAttackTiming(frames, BasicAttack, definition.BasicContact, definition.BasicDuration) ||
-			!MatchesAttackTiming(frames, SpecialAttack, ability.Contact, ability.Duration)))
+			!MatchesAttackTiming(frames, new StringName(ability.AnimationClip), ability.Contact, ability.Duration)))
 			throw new InvalidOperationException($"Attack timing does not match animations for '{definition.SpeciesId}'.");
+		if (definition.HunterShotDuration > 0 && Math.Abs(ClipDuration(frames, SpecialAttack) - definition.HunterShotDuration) > 1e-6)
+			throw new InvalidOperationException($"The hunter shot duration does not match the special_attack clip of '{definition.SpeciesId}'.");
 	}
 
 	private static bool MatchesAttackTiming(SpriteFrames frames, StringName clip, double contact, double duration)
@@ -91,7 +96,7 @@ internal sealed class CreatureAnimationPlayback(CreatureVisuals visuals, double 
 		if (!unit.IsAlive)
 			return FrameAt(Death, clock - deathSince);
 		if (IsPlayingAttack(unit, afterBattle, out double elapsed))
-			return FrameAt(unit.Attack.IsSpecial ? SpecialAttack : BasicAttack, elapsed);
+			return FrameAt(unit.Attack.Clip, elapsed);
 		if (clock - hitSince < hitDuration)
 			return FrameAt(Hit, clock - hitSince);
 		return moving ? FrameAt(Run, (clock - movingSince) % runDuration) :
@@ -104,7 +109,7 @@ internal sealed class CreatureAnimationPlayback(CreatureVisuals visuals, double 
 		if (unit.Attack is not { } attack)
 			return false;
 		elapsed = attack.Elapsed + afterBattle;
-		return elapsed < (attack.IsSpecial ? unit.Definition.Ability.Duration : unit.Definition.BasicDuration);
+		return elapsed < attack.Duration;
 	}
 
 	private Texture2D FrameAt(StringName clip, double elapsed)

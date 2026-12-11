@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SynergyDefinition" format=3]
+
+[ext_resource type="Script" path="res://balance/SynergyDefinition.cs" id="1_synergy"]
+
+[resource]
+script = ExtResource("1_synergy")
+Id = "hunter"
+Category = 1
+Trait = "Hunter"
+Threshold = 1
+Effect = 3
+Value = 1.75
+Interval = 2
+RangeBonus = 2.0
+AimTime = 0.3

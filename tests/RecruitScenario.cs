@@ -11,7 +11,7 @@ internal static class RecruitScenario
 	internal static void Check()
 	{
 		var rules = CombatManaScenario.ReferenceRules(GD.Load<GameRules>("res://balance/GameRules.tres"));
-		var allies = GD.Load<CreatureRoster>("res://balance/AlliedCreatures.tres");
+		var allies = CombatManaScenario.ReferenceAllies(GD.Load<CreatureRoster>("res://balance/AlliedCreatures.tres"), rules);
 		var enemies = GD.Load<EnemyRoster>("res://balance/EnemyCreatures.tres");
 		Require(rules != null && allies != null && enemies != null, "Recruit scenario could not load the game Resources.");
 		Require(Near(rules.MovementSpeed, 0.65), "Recruit must use the global board movement speed.");

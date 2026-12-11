@@ -1,0 +1,58 @@
+{
+  "name": "basic_attack",
+  "master_sha256": "777e5ac07557bbe5bd9ffeaea40164d441314b0923a36363c23e3607395ed871",
+  "frame_size": [
+    64,
+    64
+  ],
+  "pivot": [
+    35,
+    56
+  ],
+  "loop": false,
+  "hold_final_pose": false,
+  "frame_files": [
+    "frames/00.png",
+    "frames/01.png",
+    "frames/02.png",
+    "frames/03.png",
+    "frames/04.png"
+  ],
+  "durations_ms": [
+    80,
+    120,
+    50,
+    100,
+    130
+  ],
+  "duration_ms": 480,
+  "gif_delays_ms": [
+    80,
+    120,
+    50,
+    100,
+    130
+  ],
+  "sheet": {
+    "file": "sheet.png",
+    "columns": 5,
+    "rows": 1,
+    "spacing": 0,
+    "margin": 0,
+    "order": "row_major"
+  },
+  "events": [
+    {
+      "name": "visual_release",
+      "frame_index": 0,
+      "time_ms": 0
+    },
+    {
+      "name": "contact_if_validated",
+      "frame_index": 2,
+      "time_ms": 200
+    }
+  ],
+  "texture_filter": "nearest",
+  "mipmaps": false
+}

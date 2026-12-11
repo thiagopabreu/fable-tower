@@ -16,6 +16,7 @@ public partial class PrototypeBaseline : Node
 		{
 			game = GD.Load<PackedScene>("res://main.tscn").Instantiate<ExpeditionController>();
 			game.Rules = CombatManaScenario.ReferenceRules(game.Rules);
+			game.Allies = CombatManaScenario.ReferenceAllies(game.Allies, game.Rules);
 			game.ExpeditionSeed = Enumerable.Range(1711, 64).First(seed =>
 				NewRun(seed).Offers.Any(offer => offer.Mark > 0));
 			hud = game.GetNode<Control>("Composition/HUD");
@@ -36,6 +37,7 @@ public partial class PrototypeBaseline : Node
 			CheckSharedDefinitions();
 			RecruitScenario.Check();
 			CombatManaScenario.Check();
+			ArcherScenario.Check();
 			CheckDeterministicCombat();
 			CheckReorderedCatalog();
 			CheckBoardConfiguration();
