@@ -38,7 +38,7 @@ Ver [sistema de criaturas](../creature-system.md) e [Caçador (classe): regra ap
 
 ## Leitura visual (requisitos para o Artist)
 
-- Identificável pelo arco, legível em sprite de 64 × 64 px, no retrato da oferta e em formação densa.
+- Identificável pelo arco, legível em sprite na escala de jogo (frame e resolução definidos no piloto do Arqueiro, AD-002), no retrato da oferta e em formação densa.
 - Distinto das silhuetas de Recruta da Torre e Mago de Fogo.
 - Perspectiva elevada em ¾ de [ART_DIRECTION](../../art/ART_DIRECTION.md).
 - Comunicar a forma Bestial humanoide descrita acima.
@@ -175,7 +175,7 @@ Verificados em build fixa, com seed e formação conhecidas.
 
 ## Assets necessários (requisitos funcionais, sem direção artística)
 
-- **Sprite e retrato:** sprite de 64 × 64 px em repouso; retrato para oferta e carta.
+- **Sprite e retrato:** sprite em repouso na escala de jogo, com resolução, frames e direções definidos no piloto do Arqueiro da Torre (AD-002); retrato para oferta e carta.
 - **Animações (Animator valida timing):** repouso em loop; ataque básico com contato em 200 ms e clipe de até 520 ms; disparo com marco em t0 e impacto em 300 ms, distinto do básico; reação a dano; morte.
 - **VFX:** flecha do básico (apenas visual); flecha do disparo (300 ms); mira de 300 ms com encolhimento; impacto do disparo; dissipação por alvo perdido ou fim de combate; indicador de disparo pendente.
 - **Ícones:** emblema da classe Caçador (inexistente no repositório; a cor de Bestial existe em [VISUAL_STANDARDS](../../art/VISUAL_STANDARDS.md)); ícone de disparo pendente.
@@ -228,7 +228,7 @@ Ver [sistema de criaturas](../creature-system.md) e [Caçador (classe): regra ap
 
 ## Leitura visual (para o Artist)
 
-Silhueta de arco, com a arma em destaque. Sprite de 64 × 64 px, distinto das silhuetas existentes (ver [ART_DIRECTION](../../art/ART_DIRECTION.md)).
+Silhueta de arco, com a arma em destaque. Sprite na escala de jogo, com técnica e frame definidos no piloto (AD-002), distinto das silhuetas existentes (ver [ART_BIBLE](../../art/ART_BIBLE.md)).
 
 ## Dados para cálculo
 

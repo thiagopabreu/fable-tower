@@ -14,7 +14,7 @@ description: >
 
 model: sonnet
 
-tools: Read, Write, Edit, Glob, Grep, Bash
+tools: Read, Write, Edit, Glob, Grep, Bash, Agent
 
 color: purple
 

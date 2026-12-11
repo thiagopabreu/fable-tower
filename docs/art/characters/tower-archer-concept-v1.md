@@ -1,5 +1,7 @@
 # Arqueiro da Torre — Art Concept v1
 
+> **Status (2026-12-11):** concept de identidade preservado; os assets produzidos a partir dele são legado pixel art ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)).
+
 **APPROVED · Gate 1 artístico (A1).** O Game Director aprovou esta prancha e autorizou sua tradução para o [Master Sprite v1](tower-archer-master-v1.md).
 
 ![Arqueiro bestial com arco de madeira e aljava de quadril. Ao lado da figura inteira, o retrato amplia as marcas naturais do caracal e a costura no colete.](../../../art-dev/characters/tower-archer/concept/tower-archer-concept-v1.png)
@@ -18,7 +20,7 @@ Na vista principal em ¾ elevado, a coroa da cabeça, a boca da aljava e os topo
 
 ## Origem
 
-Prancha original de desenvolvimento gerada com ImageGen integrado em 2026-12-10. PNG RGB de 1536 × 1024 px. A ferramenta recebeu a [prancha aprovada do Mago](../../../art-dev/characters/fire-mage/concept/fire-mage-concept-v2.png) para o acabamento e a composição, e o [estudo de preparação](../references/preparation-hud-study.png) para a luz e a perspectiva. A [prancha do Recruta](../../../art-dev/characters/tower-recruit/concept/tower-recruit-concept-v1.png) orientou a comparação de silhuetas. A licença específica do arquivo permanece sem registro.
+Prancha original de desenvolvimento gerada com ImageGen integrado em 2026-12-10. PNG RGB de 1536 × 1024 px. A ferramenta recebeu a [prancha aprovada do Mago](../../../art-dev/characters/fire-mage/concept/fire-mage-concept-v2.png) para o acabamento e a composição, e o [estudo de preparação](../references/preparation-hud-study.png) (estudo conceitual; não fixa layout, Art Bible cap. 13) para a luz e a perspectiva. A [prancha do Recruta](../../../art-dev/characters/tower-recruit/concept/tower-recruit-concept-v1.png) orientou a comparação de silhuetas. A licença específica do arquivo permanece sem registro.
 
 <details>
 <summary>Prompt utilizado na geração</summary>

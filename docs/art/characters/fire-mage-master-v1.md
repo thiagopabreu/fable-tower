@@ -1,5 +1,7 @@
 # Mago de Fogo — Master Sprite v1
 
+> **Status (2026-12-11):** legado pixel art — referência de identidade preservada ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)).
+
 **APPROVED · Gate 2.** O Game Director aprovou o [Master Sprite v1](../../../art-dev/characters/fire-mage/master/fire-mage-master-v1.png) após o [Art Concept v2](fire-mage-concept-v2.md). O PNG v1 é a referência canônica de todos os quadros do Mago de Fogo. Uma alteração da referência exige autorização explícita do Game Director.
 
 ![Comparação na escala nativa, ampliada e sobre o piso da arena.](../../../art-dev/characters/fire-mage/previews/fire-mage-master-v1-board.png)

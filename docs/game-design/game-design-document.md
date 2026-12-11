@@ -55,7 +55,7 @@ O jogador lidera um grupo de aliados pela subida de uma torre misteriosa, fazend
 
 ### Motivação, agência e aprendizado
 
-O jogador é motivado a aprimorar a formação e o deck, descobrir peças complementares, adaptar-se às ameaças e levar sobreviventes adiante. A agência atualmente vem do recrutamento, posicionamento, novas rolagens, escolha de recompensas e, como direção de design aprovada ainda não verificada como jogável, do momento de uso e da seleção de alvos das magias.
+O jogador é motivado a aprimorar a formação e o deck, descobrir peças complementares, adaptar-se às ameaças e levar sobreviventes adiante. A agência atualmente vem do recrutamento, posicionamento, gestão da mão e do deck, escolha de nós e compras no Mercador e, como direção de design aprovada ainda não verificada como jogável, do momento de uso e da seleção de alvos das magias.
 
 O protótipo apresenta uma etapa de preparação antes do combate, mas ainda não foram definidos um tutorial formal, uma sequência de integração, a dificuldade de aprendizado, o público-alvo ou as necessidades de acessibilidade. A complexidade deve surgir da interação entre sistemas compreensíveis; nenhuma curva de aprendizado específica foi aprovada.
 
@@ -68,16 +68,16 @@ Avaliar o próximo encontro, os sobreviventes, as ofertas e os recursos → recr
 ### Ciclos secundário e meta
 
 - **Durante um andar:** analisar as ofertas e a situação dos inimigos, tomar decisões de formação e recursos, observar o combate e aprender com o resultado.
-- **Durante uma expedição:** sobreviventes mantêm a vida e as marcas; baixas aliadas podem reduzir cópias no deck de invocação; recompensas e descobertas alteram opções posteriores. Essas regras do protótipo são descritas nos capítulos 6, 9 e 10.
+- **Durante uma expedição:** sobreviventes mantêm a vida (as marcas foram removidas, decisão 067); a baixa de um aliado não remove cartas do deck (decisão 071); recompensas e descobertas alteram opções posteriores. Essas regras do protótipo são descritas nos capítulos 6, 9 e 10.
 - **Entre expedições:** nenhum sistema de progressão permanente foi aprovado. Registros persistentes ou desbloqueios continuam sendo decisões de produto.
 
 ### Fluxo de fases do protótipo
 
 | Fase | Comportamento atual do protótipo |
 |---|---|
-| Preparação | Inspecionar criaturas e ofertas, invocar, fazer nova rolagem e organizar aliados. Iniciar a batalha confirma a formação. |
+| Preparação | Inspecionar criaturas e ofertas, invocar cartas de criatura, usar Runas e organizar aliados (sem nova rolagem, decisão 066); a mão de 7 cartas é reposta após cada ação (decisão 064). Iniciar a batalha confirma a formação. |
 | Combate | As criaturas lutam automaticamente; o jogador pode inspecionar criaturas vivas. O protótipo atual não implementa o sistema de magias planejado. |
-| Recompensa | Após vencer os andares 1–9, escolher uma espécie ainda não descoberta ou mana bônus. Se as três descobertas já tiverem sido obtidas, será oferecida mana bônus. |
+| Recompensa | Comportamento histórico do protótipo: após vencer os andares 1–9, escolher uma espécie ainda não descoberta ou mana bônus. Direção aprovada (decisão 062): cada andar 1–9 tem um nó sorteado por seed entre Baú, Mercador e Mana bônus (seção 6.9). |
 | Subida | Uma sequência do elevador avança um andar. Ao chegar, recompensa e renda são aplicadas, sobreviventes retornam às células designadas e o próximo encontro e a mão são criados. |
 | Vitória | No protótipo de dez andares, derrotar o Bell Guardian no andar 10 enquanto ao menos um aliado sobrevive. |
 | Derrota | Perder todos os aliados encerra a partida; essa condição tem precedência se ambos os lados ficarem sem sobreviventes. |
@@ -89,7 +89,7 @@ A animação de subida do protótipo dura 2,2 segundos. Trate essa duração com
 
 ### Ações na preparação
 
-O jogador pode inspecionar ofertas e criaturas, invocar uma oferta acessível em uma célula aliada livre, pagar para fazer nova rolagem da mão inteira, arrastar aliados vivos entre células aliadas e iniciar a batalha. Soltar sobre uma célula aliada ocupada troca as unidades; uma soltura inválida não altera a formação. O protótipo documentado não especifica remoção voluntária de cartas do deck nem ações de melhoria.
+O jogador pode inspecionar ofertas e criaturas, invocar uma carta de criatura acessível em uma célula aliada livre, arrastar aliados vivos entre células aliadas e iniciar a batalha. Soltar sobre uma célula aliada ocupada troca as unidades; uma soltura inválida não altera a formação. O protótipo documentado não especifica remoção voluntária de cartas do deck nem ações de melhoria.
 
 ### Tabuleiro e posicionamento
 
@@ -103,7 +103,7 @@ A célula designada a um aliado (sua **célula de origem**) determina a proteç�
 
 ### Recursos e restrições de ação
 
-Invocar exige uma oferta disponível, mana suficiente e uma célula aliada vazia. Uma compra inválida não altera a mana, a mão nem a formação. Fazer nova rolagem custa mana e exige que o deck de invocação não esteja vazio; um deck vazio não gera ofertas e impede novas rolagens. Na alteração posterior registrada do protótipo, uma invocação acessível sem célula aliada livre tem o estado explícito **Formation full**. Os valores padrão detalhados estão no capítulo 10.
+Invocar exige uma oferta disponível, mana suficiente e uma célula aliada vazia. Uma compra inválida não altera a mana, a mão nem a formação. Não há nova rolagem nem troca de cartas (decisão 066, aprovada; ainda não aplicada no código). Na alteração posterior registrada do protótipo, uma invocação acessível sem célula aliada livre tem o estado explícito **Formation full**. Os valores padrão detalhados estão no capítulo 10.
 
 ## 6. Sistemas de jogo
 
@@ -111,7 +111,11 @@ Este capítulo centraliza as regras de design dos sistemas. Procedimentos detalh
 
 ### 6.1 Sistema de expedição
 
-Uma expedição consiste em encontros sucessivos por andar. No protótipo jogável, uma nova partida começa no andar 1 com 2 de mana, um Bastion já posicionado e um conjunto de invocação com duas cópias de Bastion, uma de Salamander e uma de Moon Wolf. A partida termina em vitória, derrota ou, conforme a alteração posterior registrada, empate, como especificado no capítulo 4. A configuração inicial e a duração total além deste protótipo continuam sujeitas à direção de produto.
+Uma expedição consiste em encontros sucessivos por andar. No protótipo jogável, uma nova partida começa no andar 1 com 2 de mana. A configuração histórica (Bastion posicionado e conjunto com Bastion, Salamander e Moon Wolf) foi substituída: a decisão 012 removeu esses aliados, e a decisão 013 previa o Recruta da Torre e o Mago de Fogo já posicionados, e foi substituída como regra final pela decisão 072. **Aprovado (decisão 072, 2026-12-11):** as criaturas iniciais ficam fora do deck e a criatura inicial é sorteada por RNG com a seed da run, em fluxo próprio e com seed estável. **Aprovado (decisão 079):** a abertura tem 1 criatura inicial sorteada pela seed (fluxo próprio) entre as 3 espécies atuais (Recruta, Arqueiro, Mago de Fogo), fora do deck. **Aprovado (decisão 081):** seeds antigas deixam de reproduzir, com RNG próprio por fluxos derivados; ver ADRs propostos em `docs/architecture/decisions`. **Valor de teste vigente (decisão 063):** a build de playtest começa só com o Arqueiro da Torre, até a implementação; consulte [Balanceamento](balacing.md). A partida termina em vitória, derrota ou, conforme a alteração posterior registrada, empate, como especificado no capítulo 4. A configuração inicial e a duração total além deste protótipo continuam sujeitas à direção de produto.
+
+**Aprovado (decisão 057, 2026-12-11):** os sorteios usam fluxos aleatórios separados por subsistema. O Game Director exige seeds estáveis: a mesma seed com as mesmas ações produz os mesmos resultados. A forma técnica cabe ao Architect.
+
+**Aprovado (decisão 062, 2026-12-11):** cada andar de 1 a 9 tem um nó sorteado por seed entre Baú, Mercador e Mana bônus. Somente o Baú (sem armadilha por ora) é fonte de descoberta de espécies; o Mercador não vende espécies (seção 6.9).
 
 ### 6.2 Sistema de construção de tabuleiro
 
@@ -119,7 +123,9 @@ O protótipo usa o tabuleiro 4 × 4 e as oito células aliadas descritas no cap�
 
 ### 6.3 Sistema de invocação de criaturas
 
-As ofertas de invocação vêm de um conjunto reutilizável de cópias de espécies. A mão de ofertas contém até três cartas retiradas de uma cópia embaralhada desse conjunto. As cópias podem fazer uma mesma espécie aparecer repetidamente na mão. Uma oferta invocada é consumida, mas a cópia correspondente do deck continua disponível para retiradas posteriores. Uma baixa remove do conjunto uma cópia correspondente da espécie, se ainda houver alguma; assim, recrutamento e sobrevivência podem se acumular durante a partida. As marcas pertencem a uma oferta e ao sobrevivente invocado; consulte o capítulo 10 para a definição canônica única.
+**Direção aprovada (decisões 064 a 067, 2026-12-11):** a mão tem sempre 7 cartas (criaturas e Runas) retiradas de uma pilha de compra, com uma pilha de descarte (seção 6.6); isso substitui a mão de 3 ofertas descrita a seguir. Não há marcas nem nova rolagem. O texto abaixo é o comportamento histórico do protótipo, ainda não alterado no código. **Aprovado (decisão 071):** a baixa não remove cópia do deck.
+
+As ofertas de invocação vêm de um conjunto reutilizável de cópias de espécies. A mão de ofertas contém até três cartas retiradas de uma cópia embaralhada desse conjunto. As cópias podem fazer uma mesma espécie aparecer repetidamente na mão. Uma oferta invocada é consumida, mas a cópia correspondente do deck continua disponível para retiradas posteriores. No histórico do protótipo, uma baixa removia do conjunto uma cópia da espécie; essa regra foi substituída (decisão 071, a baixa não remove cópia) e ainda não foi alterada no código. As marcas pertencem ao comportamento histórico e foram removidas (decisão 067).
 
 ### 6.4 Sistema de composição
 
@@ -134,7 +140,6 @@ A composição é moldada pelas oito células aliadas, espécies disponíveis, f
 - **Guardião (Guardian, classe):** enquanto sua sinergia estiver ativa, um Guardian protege aliados próximos redirecionando parte dos ataques normais recebidos por eles. Alcance, parcela redirecionada, regras de destinatário, interação com a defesa da linha de frente e comportamento após a desativação continuam indefinidos.
 - **Curandeiro (Healer, classe):** Healers restauram a vida de aliados durante o combate. Gatilho, frequência, seleção de alvo, limite de vida e comportamento após a desativação continuam indefinidos.
 - **Caçador (classe; Hunter):** regra aprovada (decisões 024 a 044). A cada 6 s de combate, cada Caçador ativo substitui seu próximo ataque básico por um disparo de 175% do Ataque contra o inimigo vivo de menor vida máxima a até alcance básico + 2,0 células. A cadência não muda. Detalhes em [Sistema de sinergias](synergy-system.md#caçador-classe-regra-aprovada).
-- **Caçador (classe; Hunter):** regra aprovada (decisões 024 a 036). A cada 6 s de combate, cada Caçador ativo substitui seu próximo ataque básico por um disparo de 175% do Ataque contra o inimigo vivo de menor vida máxima a até 3,5 células (alcance básico + 2,0). A cadência não muda. Detalhes em [Sistema de sinergias](synergy-system.md#caçador-classe-regra-aprovada).
 - **Goblin (raça):** cada Goblin começa o combate com uma esquiva disponível enquanto a sinergia estiver ativa. Se não receber dano por `X` segundos, a esquiva permanece disponível sem acumular cargas. Esquivar de um ataque a consome até o fim da recarga. O comportamento contra ataques em área/especiais e da recarga após a perda da sinergia continua indefinido.
 - **Orc (raça):** quando um Orc morre durante uma rodada, uma fração `X%` de cada atributo é transferida ao Orc aliado vivo com os maiores atributos. A herança se limita à expedição atual. O escopo dos atributos, comparação de destinatários, tratamento da vida atual/máxima e encadeamento de herança continuam indefinidos.
 
@@ -144,9 +149,11 @@ Entre as decisões em aberto estão se os efeitos são atualizados imediatamente
 
 ### 6.6 Sistema de construção de deck
 
-Construir um deck durante a expedição é um pilar aprovado. O protótipo usa atualmente um conjunto reutilizável de cópias para invocação e adiciona uma espécie descobrível após uma recompensa de descoberta. As regras mais amplas do deck continuam em aberto: conjuntos iniciais, aquisição de cartas, remoção voluntária, melhorias, raridade, regras de compra/descarte e relação entre invocações e magias.
+**Aprovado (decisão 064, 2026-12-11):** o deck usa uma pilha de compra e uma pilha de descarte. Quando a pilha de compra acaba, o descarte é reembaralhado, somente na preparação e nunca no meio do combate. A mão tem sempre 7 cartas (criaturas e Runas), repostas após cada ação de preparação e ao fim do combate. A criatura invocada vai ao descarte e a carta é considerada usada; um baú acrescenta uma carta ao descarte. **Aprovado (decisão 071):** a baixa de uma criatura não altera o deck; a carta já está no descarte e volta no reembaralhamento normal. **Aprovado (decisão 072):** a criatura inicial no tabuleiro fica fora do deck. O deck inicial tem 15 cartas (hipótese; hipótese anterior de 10): as 6 Runas mais criaturas, com a composição de criaturas a definir. **Em aberto:** o que a mão contém quando compra e descarte somam menos de 7 cartas. Os números 7 e 15 são hipóteses a simular. As Runas são etéreas (decisão 065) e podem ser usadas em combate e na preparação (decisão 073).
 
-Os modelos candidatos de deck incluem um conjunto unificado, decks separados de invocação e magia ou uma coleção compartilhada com seleções específicas por fase. São alternativas, não decisões aprovadas. A exploração atual de magias propõe um deck separado de magias, mas isso não foi aprovado. A perda de cópias de invocação causada por baixas é a referência atual do protótipo; sua manutenção ou alteração continua em aberto. Para o custo das baixas, comparar manter a perda de cópias de espécies, substituí-la por uma penalidade recuperável ou concentrar o custo persistente na formação e/ou nos recursos; nenhuma alternativa foi selecionada.
+O texto a seguir descreve o histórico e as alternativas anteriores. O protótipo usa atualmente um conjunto reutilizável de cópias para invocação e adiciona uma espécie descobrível após uma recompensa de descoberta. Continuam em aberto: composição do conjunto inicial, remoção voluntária, melhorias e raridade.
+
+Os modelos candidatos de deck incluem um conjunto unificado, decks separados de invocação e magia ou uma coleção compartilhada com seleções específicas por fase. São alternativas, não decisões aprovadas. A exploração atual de magias propõe um deck separado de magias, mas isso não foi aprovado. A perda de cópias de invocação causada por baixas era a referência do protótipo e foi substituída (decisão 071): a baixa não remove cópia. O custo persistente de uma baixa fica concentrado na formação e na vida dos sobreviventes.
 
 As compensações entre eles continuam relevantes para a decisão: um conjunto unificado torna a proporção entre invocações e magias uma escolha explícita de deck, mas pode deixar uma fase sem cartas utilizáveis; conjuntos separados tornam o acesso previsível e isolam a base de invocação, mas acrescentam gerenciamento e exigem recompensas vinculadas; uma coleção compartilhada com seleções por fase protege o acesso, mas acrescenta regras de seleção/alocação e pode suavizar o custo da especialização. A estrutura do conjunto inicial, incluindo as cópias iniciais pretendidas e se a criatura posicionada no início está representada nesse conjunto, ainda exige uma decisão além da configuração conhecida do protótipo.
 
@@ -159,17 +166,25 @@ As compensações entre eles continuam relevantes para a decisão: um conjunto u
 - **Vinculada a personagem:** depende de um personagem específico e pode ter outro requisito de ativação.
 - **Invocação:** adiciona um personagem à formação.
 
-Os rótulos das categorias podem se sobrepor; área de efeito é uma propriedade separada. As regras para combinações de elegibilidade, seleção de alvos, custos, momento de uso, cancelamento, alvos inválidos, conjurações já confirmadas e reembolsos continuam em aberto. **Proposto (primeira exploração):** magias universais em um deck separado, escolha de uma mão após ver a formação e desaceleração do combate durante a mira. Magias condicionadas à composição e magias exclusivas estão adiadas para essa exploração. **Estado de implementação: Não implementado.** Consulte [Ideias para estudo](ideas-to-study.md) para hipóteses de experimentos.
+Os rótulos das categorias podem se sobrepor; área de efeito é uma propriedade separada. As regras para combinações de elegibilidade, seleção de alvos, custos, momento de uso, cancelamento, alvos inválidos, conjurações já confirmadas e reembolsos continuam em aberto. **Aprovado (Alternativa A, decisões 053 e 054, 2026-12-11):** o grimório tem 6 cartas de magia universais (proposta do designer aprovada para simulação, todos os valores são hipóteses: Centelha x2, 12 de dano direto, custo 1; Brasa x1, 24 de dano direto, custo 2; Égide x2, escudo de 15 por 6 s, custo 1; Maré x1, inimigo a 70% da velocidade de movimento e de ataque por 4 s, custo 2). Como a Runa usada é consumida, as 6 Runas do grimório inicial são o total finito. As cartas de magia vêm junto com as cartas de criatura nas ofertas e na mão da preparação (a mesma mão de cartas); não há draft separado. As cartas não exigem recurso novo. **Aprovado (decisão 065):** as Runas são etéreas: ao serem usadas, são removidas do deck pelo resto da expedição, sem voltar no reembaralhamento nem no combate seguinte; portanto são finitas e dependem de reposição, cuja fonte (baús, Mercador ou eventos) está **em aberto**. Cancelar a mira antes de confirmar não gasta nada. **Aprovado (decisão 076):** uma Runa conjurada sem nenhum alvo válido gasta a mana e a carta é perdida; **A CONFIRMAR:** a distinção entre "cancelar a mira" (sem custo) e "conjurar sem nenhum alvo válido existente" (gasta). **Aprovado (decisão 073):** as Runas podem ser usadas em combate e na preparação. **Aprovado (decisão 074):** os efeitos das Runas acumulam e não renovam (escudos e lentidões empilham); há risco de equilíbrio ao empilhar Égide e Maré, e um teto pode ser necessário, a simular, sem teto fixado. **Aprovado (decisão 075):** a lentidão (Maré) também afeta o ataque em andamento. A câmera lenta durante a mira é uma **pausa de decisão**: a simulação não avança enquanto o jogador mira, o que é apresentação e não regra de tempo. A desaceleração de inimigo como carta é uma regra separada e continua em aberto. **Aprovado (decisão 056):** o nome das cartas é "Runas", para não colidir com o tipo de criatura "Magia". **Aprovado (decisão 055):** a mão tem sempre 7 cartas (hipótese a simular, seção 6.6). Substitui a exploração anterior de magias em um deck separado, com escolha de uma mão após ver a formação. Magias condicionadas à composição e magias exclusivas continuam adiadas. **Estado de implementação: Não implementado.** Consulte [Ideias para estudo](ideas-to-study.md) para hipóteses de experimentos.
 
 **Aprovado (conceito de requisitos):** uma magia ou habilidade pode depender de personagem, raça, classe, facção, sinergia ativa, quantidade de unidades, posição, estado do personagem, recurso disponível ou condição do encontro; vários requisitos podem ser combinados. Os exemplos são ilustrativos, não compromissos de conteúdo. Entre as decisões em aberto estão como os requisitos se combinam, quando a elegibilidade é atualizada e o que ocorre quando movimento, baixa ou mudança de recurso invalida a elegibilidade. **Proposto:** exibir mudanças de elegibilidade imediatamente e bloquear a confirmação sem gasto se um requisito ou alvo falhar antes da confirmação. Após confirmar, comparar resolver usando o estado confirmado, verificar novamente no impacto ou encerrar um efeito contínuo quando seu pré-requisito falhar; definir regras de reembolso e requalificação. **Proposto:** habilidades futuras podem ser passivas, acionadas automaticamente, condicionais ou ativadas pelo jogador, inclusive por uma carta vinculada a personagem. Cada habilidade futura deve especificar gatilho, alvo, efeito, limite de repetição e indicação ao jogador; nenhuma forma é considerada implementada.
 
 ### 6.8 Sistema de mana
 
-A mana do protótipo é um recurso de loja usado para invocações e novas rolagens. Não há mana de combate por criatura implementada ou aprovada. Um recurso separado de combate é uma possibilidade caso as magias precisem dele; sua disponibilidade, custos, recuperação e relação com a mana da loja continuam indefinidos. Atualização de 2026-12-09: a decisão 008 aprova mana de combate por criatura, com o Mago de Fogo como primeiro caso (máximo de 60, +15 por ataque básico que alcança o contato). Consulte o [conceito do Mago de Fogo](creature-concepts/mago-de-fogo.md).
+A mana do protótipo é um recurso de loja usado para invocações e novas rolagens. A mana de combate por criatura está aprovada pela decisão 008 (2026-12-09), com o Mago de Fogo como primeiro caso (máximo aprovado de 60, +15 por ataque básico que alcança o contato); o estado de implementação consta na ficha da criatura. As magias não usam um recurso novo (decisão 054, 2026-12-11). Consulte o [conceito do Mago de Fogo](creature-concepts/mago-de-fogo.md).
 
 ### 6.9 Sistema de recompensas
 
-Após uma vitória que não seja a final no protótipo, o jogador escolhe o tipo de recompensa: descoberta ou mana bônus. Se escolher descoberta, o jogo sorteia uma espécie ainda não descoberta e adiciona uma cópia de Oracle, Watcher ou Fenrir ao conjunto de invocação, cada uma no máximo uma vez por expedição. A descoberta permanece registrada mesmo que sua única cópia seja perdida posteriormente. Quando as três espécies tiverem sido descobertas, a opção disponível será mana bônus. Cada subida também concede a renda básica, independentemente da recompensa.
+**Aprovado (decisão 062, 2026-12-11):** cada andar de 1 a 9 tem um nó sorteado por seed entre Baú, Mercador e Mana bônus. A descoberta de espécies vem somente de baús (sem armadilha por ora); o Mercador não vende espécies. A descoberta também serve para acrescentar peças mais fortes ao baralho. **Aprovado (decisão 079):** o baú nunca entrega espécie já possuída ou inicial; a descoberta é só de espécies que o jogador não tem. O pool descobrível tem 3 espécies fora do deck (Rastreador, Guerreiro 2 e Mago 2), com uma cópia por espécie por expedição. A descoberta permanece registrada mesmo que sua única cópia seja perdida posteriormente. Guerreiro 2 e Mago 2 ainda não têm conceito de criatura. **Aprovado (decisão 077):** os nós são abertos por clique; o jogador abre e escolhe o nó, sem abertura automática. **Em aberto:** pesos dos nós, repetição seguida e baú com pool esgotado. Cada subida também concede a renda básica, independentemente do nó. Isso substitui a escolha entre descoberta e mana bônus do protótipo, e as referências a Oracle, Watcher e Fenrir estão obsoletas (decisão 012).
+
+**Mercador (decisões 058 e 062, 2026-12-11):** vende artefatos (só a Ferradura de Vigia por ora) e consumíveis de cura, com 3 slots fixos (Ferradura de Vigia, Ataduras e Elixir da Torre; decisão 080). Não vende espécies. As compras usam moedas (decisão 069). O Mercador reabastece a cada visita; a Ferradura de Vigia tem limite de 1 compra por run (decisão 080).
+
+**Artefatos (decisão 059):** o conjunto mínimo contém somente a **Ferradura de Vigia**: no início do combate, aliados na linha de frente (células de origem) recebem +10% de vida máxima durante o combate, sem cura. Efeito e preço são hipóteses; o preço agora é em moedas (hipótese anterior: 6 moedas), no lugar da hipótese anterior de 4 de mana. Ficam fora do conjunto: Colar de Sobrevivência, Bolsa de Cobre e Caderno do Mercador.
+
+**Consumíveis (decisão 060, aprovado 2026-12-11):** Ataduras (cura 30% da vida máxima base) e Elixir da Torre (cura total) fazem parte do conjunto mínimo; preços e valores continuam hipóteses a simular. Regras de uso na seção 9. **Aprovado (decisão 080):** um consumível de cura não pode ser usado em alvo com vida cheia; o uso é bloqueado e nada é gasto.
+
+**Moedas (decisão 069, 2026-12-11):** recurso separado da mana, usado somente no Mercador. Fontes: possível saque de inimigos mortos, baús e eventos (eventos ainda não definidos no GDD: a definir). Valores, chances, teto e preços são hipóteses a simular (propostas anteriores: Ataduras 2, Elixir da Torre 5, Ferradura de Vigia 6, teto 10).
 
 ### 6.10 Sistema de encontros
 
@@ -185,7 +200,7 @@ Nenhum sistema de eventos foi especificado ou implementado. Eventos são uma pro
 
 ### 6.13 Sistema de modificadores
 
-As marcas do protótipo são os únicos modificadores de oferta documentados. Modificadores adicionais de criatura, encontro, andar ou partida ainda não foram definidos. Se propostos, devem especificar alvos, acúmulo, duração, persistência e interações antes de se tornarem regras.
+As marcas do protótipo (Vital, Astral e Swift) foram removidas (decisão 067); não há modificadores de oferta aprovados. Modificadores adicionais de criatura, encontro, andar ou partida ainda não foram definidos. Se propostos, devem especificar alvos, acúmulo, duração, persistência e interações antes de se tornarem regras.
 
 ## 7. Sistema de combate
 
@@ -211,7 +226,7 @@ Uma habilidade de criatura com carga e projétil segue a cronologia em milissegu
 
 ### Intervenção do jogador
 
-A intervenção com magias em tempo real é uma direção de design aprovada, mas magias, seleção de alvos pelo jogador durante o combate e qualquer desaceleração do combate não fazem parte das regras verificadas do protótipo nas fontes. Quando o sistema de magias for desenvolvido, deverão ser especificados aviso antecipado, alvo válido, efeito, custo, comportamento de cancelamento e momento de resolução. Nenhuma nova regra de alvo ou habilidade está implícita aqui.
+A intervenção com magias em tempo real é uma direção de design aprovada, mas magias, seleção de alvos pelo jogador durante o combate e a pausa de decisão não fazem parte das regras verificadas do protótipo nas fontes. A Alternativa A (decisões 053 e 054, seção 6.7) define: cartas de uso único por combate, sem recurso novo; cancelar a mira antes de confirmar não gasta nada, e conjurar sem nenhum alvo válido gasta mana e carta (decisão 076, distinção A CONFIRMAR); a câmera lenta durante a mira é uma pausa de decisão, pois a simulação não avança enquanto o jogador mira. Quando o sistema de magias for desenvolvido, ainda deverão ser especificados aviso antecipado, alvo válido por carta, efeito, e momento de resolução. Nenhuma nova regra de alvo ou habilidade está implícita aqui.
 
 ## 8. Personagens e entidades
 
@@ -221,16 +236,15 @@ A intervenção com magias em tempo real é uma direção de design aprovada, ma
 
 <a id="allies"></a>
 
-Os atributos do protótipo são valores-base anteriores às marcas e à escala por andar. Eles descrevem o elenco jogável na referência registrada, não metas universais de balanceamento.
+Os atributos do protótipo são valores-base anteriores à escala por andar (as marcas foram removidas). Eles descrevem o elenco jogável na referência registrada, não metas universais de balanceamento.
 
 | Espécie | Disponibilidade | Raça | Classe | Vida (HP) | Ataque | Intervalo (s) | Alcance (células) | Mana |
 |---|---|---|---|---:|---:|---:|---:|---:|
 | Bastion | Começa posicionado; 2 cópias no conjunto | Automaton | Sentinel | 88 | 9 | 1.45 | 0.90 (efetivo 1.00) | 2 |
 | Salamander | 1 cópia no conjunto inicial | Elemental | Arcanist | 48 | 11 | 1.25 | 2.10 | 2 |
 | Moon Wolf | 1 cópia no conjunto inicial | Bestial | Duelist | 54 | 7 | 0.82 | 0.85 (efetivo 1.00) | 2 |
-| Oracle | Descoberta | Elemental | Arcanist | 56 | 14 | 1.55 | 2.60 | 3 |
-| Watcher | Descoberta | Automaton | Arcanist | 94 | 12 | 1.35 | 1.00 | 3 |
-| Fenrir | Descoberta | Bestial | Duelist | 67 | 10 | 0.78 | 0.95 (efetivo 1.00) | 3 |
+
+**Nota (decisões 012 e 062):** esta tabela é a referência histórica do protótipo. Bastion, Salamander e Moon Wolf foram removidos dos aliados (decisão 012); as linhas históricas de Oracle, Watcher e Fenrir foram retiradas por obsolescência. Os aliados atuais constam nas fichas de criatura; o pool de descoberta aprovado é Rastreador, Guerreiro 2 e Mago 2 (seção 6.9).
 
 ### Inimigos do protótipo
 
@@ -263,7 +277,7 @@ Duas ou três variantes visuais para criaturas recrutáveis estão **Proposto; E
 
 ### Durante uma expedição
 
-A subida dos andares aumenta a pressão e oferece oportunidades para o jogador adaptar o deck e a formação. Um sobrevivente mantém exatamente a vida restante e as marcas, e retorna à sua célula de origem no andar seguinte. Uma baixa aliada pode remover uma cópia de sua espécie do conjunto. Uma espécie descoberta amplia o acesso futuro, sujeito à sua oferta, ao custo de mana e à disponibilidade de uma célula. Essas consequências do protótipo tornam a condição da formação parte da progressão.
+A subida dos andares aumenta a pressão e oferece oportunidades para o jogador adaptar o deck e a formação. Um sobrevivente mantém exatamente a vida restante, e retorna à sua célula de origem no andar seguinte. **Substituído (decisão 071):** uma baixa aliada não remove cópia do deck; a perda por baixa é só a criatura em campo e sua vida persistente. Isso reduz a pressão que antes vinha da perda de cópias, e o efeito sobre o risco entre andares deve ser observado no playtest. Uma espécie descoberta amplia o acesso futuro, sujeito à sua oferta, ao custo de mana e à disponibilidade de uma célula. **Emenda (decisão 061, 2026-12-11):** a cura fora de combate é aceita como exceção à regra de que o sobrevivente mantém exatamente a vida restante. Consumíveis de cura (seção 6.9) atuam somente fora de combate, apenas em sobreviventes vivos, até a vida máxima base, e não ressuscitam. Fora essa exceção, a vida restante continua sendo mantida. Essas consequências do protótipo tornam a condição da formação parte da progressão.
 
 ### Entre expedições
 
@@ -277,16 +291,18 @@ A progressão permanente não está definida. Há uma referência documentada pa
 |---|---:|
 | Reserva inicial | 2 |
 | Limite da reserva | 20 |
-| Renda-base por subida | 2 |
+| Renda-base por subida | 2 (mantida até a simulação, decisão 068) |
 | Recompensa de mana bônus | +1 nessa subida (total de 3 antes do limite) |
-| Nova rolagem | 1 |
-| Mão de ofertas | Até 3 cartas |
+| Nova rolagem | Removida (decisão 066) |
+| Mão | Sempre 7 cartas, hipótese (decisão 064) |
 | Invocação de espécie inicial | 2 |
-| Invocação de espécie descobrível | 3 |
+| Invocação de espécie descobrível | 3 (histórico; custo das novas espécies a definir) |
 
-A recompensa de mana é aplicada junto com a renda da subida, sujeita ao limite. Invocar consome o custo indicado na oferta; uma nova rolagem substitui a mão inteira. Não há economia de loja, venda, troca ou remoção voluntária documentada.
+A recompensa de mana é aplicada junto com a renda da subida, sujeita ao limite. Invocar consome o custo indicado na carta. Moedas, usadas só no Mercador, são um recurso separado (seção 6.9). Não há troca de cartas nem remoção voluntária documentada.
 
-### Marcas das ofertas
+### Marcas das ofertas (removidas)
+
+**Removidas (decisão 067, 2026-12-11):** as marcas deixam de existir no protótipo. A mudança afeta código e testes e ainda não foi aplicada no código. A tabela a seguir é só o histórico substituído.
 
 Cada oferta tem 25% de chance independente de receber uma marca; quando recebe, todas as marcas têm a mesma probabilidade.
 
@@ -296,15 +312,15 @@ Cada oferta tem 25% de chance independente de receber uma marca; quando recebe, 
 | Astral | +2 de ataque-base antes dos modificadores de combate. |
 | Swift | Intervalo de ataque multiplicado por 0.85. |
 
-Sobreviventes mantêm suas marcas entre os andares. A interação das marcas com melhorias futuras ou outros modificadores não está definida.
+
 
 ### Outras decisões de economia
 
-Ainda está em aberto se a intervenção com magias usa a mana da loja, um recurso de combate separado, usos limitados ou outro modelo econômico. Essa escolha deve ser feita junto com a disponibilidade das magias, seus custos, recuperação e efeitos sobre a economia da formação. Não há outra moeda além de mana documentada.
+As magias (Runas) não usam recurso novo (decisão 054) e são etéreas (decisão 065). A renda de mana de 2 por andar se mantém até a simulação (decisão 068). As moedas são um recurso separado, usado só no Mercador (decisão 069); valores e preços são hipóteses.
 
 ## 11. Conteúdo do jogo
 
-O conteúdo atual do protótipo consiste no elenco do capítulo 8, ofertas de invocação e marcas, três espécies aliadas descobríveis e os inimigos elegíveis por andar do capítulo 12. Não há catálogo completo de magias, itens, equipamentos, eventos ou facções definido.
+O conteúdo atual do protótipo consiste no elenco do capítulo 8, cartas de invocação, o pool de três espécies descobríveis aprovado (Rastreador, Guerreiro 2 e Mago 2, decisão 062) e os inimigos elegíveis por andar do capítulo 12. Não há catálogo completo de magias, itens, equipamentos, eventos ou facções definido.
 
 Conteúdos futuros devem acrescentar uma função de gameplay ou identidade distinta, indicar suas tags e disponibilidade, especificar gatilho/alvo/efeito/limite de repetição de qualquer habilidade e sua indicação ao jogador, além de identificar interações e valores não definidos. Use uma ficha de criatura em vez de transformar um conceito não aprovado em regra do elenco. As propostas detalhadas existentes para personagens e sinergias continuam explicitamente identificadas como propostas.
 
@@ -341,15 +357,15 @@ O universo mais amplo, sua história, elenco de personagens, raças e facções 
 
 ### Filosofia e evidências
 
-O balanceamento deve apoiar escolhas significativas de recrutamento e posicionamento, risco e recompensa, efeitos legíveis e mais de uma composição viável. Não há metas finais de balanceamento nem curvas de dificuldade validadas documentadas. Os valores do protótipo nos capítulos 8, 10 e 12 são uma referência para comparação, não metas finais. Valores propostos em conceitos ou documentos J2 são apenas exemplos experimentais.
+O balanceamento deve apoiar escolhas significativas de recrutamento e posicionamento, risco e recompensa, efeitos legíveis e mais de uma composição viável. Não há metas finais de balanceamento nem curvas de dificuldade validadas documentadas. Os valores do protótipo nos capítulos 8, 10 e 12 são uma referência para comparação, não metas finais. Os valores de teste intencionais vigentes (decisão 063) estão em [Balanceamento](balacing.md); eles não são bugs, e o alvo final continua sendo o valor aprovado. Valores propostos em conceitos ou documentos J2 são apenas exemplos experimentais.
 
 ### Parâmetros a avaliar
 
-Entre os parâmetros relevantes estão vida, ataque, intervalo, alcance e custo das criaturas; número e escala de inimigos por andar; renda de mana, limite, custos de nova rolagem e ofertas; probabilidade e efeitos das marcas; capacidade do tabuleiro; pressão causada por baixas/perda de cartas do deck; efeitos e limiares de sinergia; disponibilidade, custo, momento e efeito das magias; composição dos encontros; e duração da partida. Qualquer alteração de fórmula ou parâmetro precisa de uma hipótese declarada e evidências proporcionais ao impacto.
+Entre os parâmetros relevantes estão vida, ataque, intervalo, alcance e custo das criaturas; número e escala de inimigos por andar; renda de mana, limite, tamanho da mão e do deck inicial, moedas e preços; capacidade do tabuleiro; pressão causada por baixas/perda de cartas do deck; efeitos e limiares de sinergia; disponibilidade, custo, momento e efeito das magias; composição dos encontros; e duração da partida. Qualquer alteração de fórmula ou parâmetro precisa de uma hipótese declarada e evidências proporcionais ao impacto.
 
 ### Questões atuais de análise
 
-Avalie se a perda por baixas se acumula em excesso, se as composições continuam viáveis entre andares, como cura/defesa por magia afetaria a vida persistente, se a proteção da linha de frente se acumula com futuras sinergias defensivas e se alguma compra ou formação domina. Sempre que possível, use comparações com estado inicial fixo; informe fatores de confusão, como diferenças nos atributos, custos e marcas das criaturas, estados dos inimigos e seeds. Modelos numéricos J2 de dano e HP não são regras aprovadas.
+Avalie se a perda por baixas se acumula em excesso (sem perda de cópias, decisão 071, verifique se a pressão entre andares continua suficiente), se as composições continuam viáveis entre andares, como cura/defesa por magia afetaria a vida persistente, se a proteção da linha de frente se acumula com futuras sinergias defensivas e se alguma compra ou formação domina. Sempre que possível, use comparações com estado inicial fixo; informe fatores de confusão, como diferenças nos atributos, custos das criaturas, estados dos inimigos e seeds. Modelos numéricos J2 de dano e HP não são regras aprovadas.
 
 O modelo antigo e expandido de sinergia por proximidade em [Decisões de Design](design-decisions.md#piece-synergy-system) está adiado e não deve ser confundido com o limiar atual aprovado de espécies distintas. Propostas adicionais e métodos de comparação estão vinculados no capítulo 19.
 
@@ -359,14 +375,14 @@ O modelo antigo e expandido de sinergia por proximidade em [Decisões de Design]
 
 | Entrada | Resposta do protótipo |
 |---|---|
-| Clicar em uma oferta ou criatura viva | Abre uma ficha informativa com retrato, raça, classe, marca e atributos efetivos. |
+| Clicar em uma oferta ou criatura viva | Abre uma ficha informativa com retrato, raça, classe e atributos efetivos. |
 | Clicar em **Summon** | Posiciona uma oferta acessível na primeira célula aliada livre; a oferta exibe **Summoned**. |
-| Clicar em **Reroll** | Substitui a mão de ofertas e atualiza a mana. |
+| Clicar em **Reroll** | Histórico: removido pela decisão 066; ainda não aplicado no código. |
 | Arrastar e soltar um aliado durante a preparação | Destaca as células relevantes da formação e move ou troca o aliado quando a soltura é válida. |
 | Passar o cursor sobre um indicador de sinergia ativa | Na revisão histórica `908937a`, o indicador exibia a regra de ativação e a contagem vinculada. Não trate essa dica como comportamento atual verificado da interface. |
 | Pressionar **Esc** ou usar o botão de fechar da ficha | Fecha a inspeção; Esc também cancela um arraste pendente. |
 
-O HUD de preparação mostra andar, total de andares, mana, ofertas, ações disponíveis e o painel **Team composition**. O combate mostra barras de vida, rastros de ataque, flashes de dano, contagens de sinergia e atributos atuais durante a inspeção. Os painéis de recompensa e resultado mostram sobreviventes e baixas; a subida mostra o progresso até o próximo andar. Textos e sinais visuais do protótipo não constituem uma especificação final de interface.
+O HUD de preparação mostra andar, total de andares, mana, mão, ações disponíveis e o painel **Team composition**. O combate mostra barras de vida, rastros de ataque, flashes de dano, contagens de sinergia e atributos atuais durante a inspeção. Os painéis de recompensa e resultado mostram sobreviventes e baixas; a subida mostra o progresso até o próximo andar. Textos e sinais visuais do protótipo não constituem uma especificação final de interface.
 
 ### Decisões de UX em aberto
 
@@ -376,13 +392,13 @@ A navegação final, o suporte a controle/teclado, a resolução mínima, as op�
 
 <a id="art-direction"></a>
 
-**Aprovado — direção conceitual:** uma torre misteriosa à noite, com contraste estável na área jogável e variação visual concentrada nos fundos e nas bordas das plataformas. O jogador deve ver o tabuleiro inteiro de um ângulo elevado e oblíquo, com limites de célula distintos e separação clara entre criaturas e HUD. A paleta conceitual usa pedra cinza-ardósia, ferro cor de grafite, fundo azul-noturno discreto e bronze reservado a detalhes cerimoniais; a variação de iluminação pode se concentrar nos fundos e nas bordas das plataformas, preservando o contraste da área jogável. O protótipo usa um tabuleiro 2D fixo com células em forma de losango, horizonte escuro, luar e correntes do elevador. A direção das criaturas usa pixel art detalhada em uma tela nativa de 64 × 64; criaturas mais fracas têm proporções mais simples e naturais, com estilização crescente conforme a força/progressão. Exageros seletivos e contornos ajudam a leitura da silhueta e da função. Esses conceitos não substituem a documentação especializada de [Direção de Arte](../art/ART_DIRECTION.md), [Padrões Visuais](../art/VISUAL_STANDARDS.md) ou o catálogo de assets.
+**Aprovado — direção conceitual:** uma torre misteriosa à noite, com contraste estável na área jogável e variação visual concentrada nos fundos e nas bordas das plataformas. O jogador deve ver o tabuleiro inteiro de um ângulo elevado e oblíquo, com limites de célula distintos e separação clara entre criaturas e HUD. A paleta conceitual usa pedra cinza-ardósia, ferro cor de grafite, fundo azul-noturno discreto e bronze reservado a detalhes cerimoniais; a variação de iluminação pode se concentrar nos fundos e nas bordas das plataformas, preservando o contraste da área jogável. O protótipo usa um tabuleiro 2D fixo com células em forma de losango, horizonte escuro, luar e correntes do elevador. A técnica das criaturas é 2D estilizado e ilustrativo, conforme [AD-002](../art/ART_DECISIONS.md) e a [Art Bible](../art/ART_BIBLE.md); os assets pixel art em frame nativo de 64 × 64 são legado preservado, em uso no runtime até substituição aprovada. Resolução, frames, direções e orçamento técnico serão definidos no piloto do Arqueiro da Torre. Criaturas mais fracas têm proporções mais simples e naturais, com estilização crescente conforme a força/progressão. Exageros seletivos e contornos ajudam a leitura da silhueta e da função. Esses conceitos não substituem a documentação especializada de [Direção de Arte](../art/ART_DIRECTION.md), [Padrões Visuais](../art/VISUAL_STANDARDS.md) ou o catálogo de assets.
 
-A direção da preparação usa cartas de oferta verticais distintas, cada uma mostrando retrato da criatura, nome e custo de mana visível. O estudo revisado posiciona a mão no canto inferior esquerdo, mana e nova rolagem acima dela e a ação principal no canto inferior direito; posições e medidas exatas são exemplos. Molduras das cartas, tipografia, ornamentos, ícones, proporções das células, escala dos sprites, resolução mínima, tratamento dos andares e representação do sino do Bell Guardian continuam em produção ou em revisão de design. Consulte os [Padrões Visuais](../art/VISUAL_STANDARDS.md) para detalhes de produção.
+A direção da preparação usa cartas de oferta verticais distintas, cada uma mostrando retrato da criatura, nome e custo de mana visível. O estudo revisado posiciona a mão no canto inferior esquerdo, a mana acima dela (a nova rolagem foi removida, decisão 066) e a ação principal no canto inferior direito; posições e medidas exatas são exemplos. Molduras das cartas, tipografia, ornamentos, ícones, proporções das células, escala dos sprites, resolução mínima, tratamento dos andares e representação do sino do Bell Guardian continuam em produção ou em revisão de design. Consulte os [Padrões Visuais](../art/VISUAL_STANDARDS.md) para detalhes de produção.
 
 ## 17. Direção sonora
 
-Não há identidade sonora, trilha, ambiência ou design detalhado de efeitos sonoros aprovado e documentado. O áudio deve comunicar claramente golpes normais, invocações com marca, chegada do elevador e o terceiro ataque do Bell Guardian; a seleção desses sinais, seu estilo e implementação continuam em aberto. Não infira uma trilha ou recurso de áudio apenas pela ambientação.
+Não há identidade sonora, trilha, ambiência ou design detalhado de efeitos sonoros aprovado e documentado. O áudio deve comunicar claramente golpes normais, invocações, chegada do elevador e o terceiro ataque do Bell Guardian; a seleção desses sinais, seu estilo e implementação continuam em aberto. Não infira uma trilha ou recurso de áudio apenas pela ambientação.
 
 ## 18. Acessibilidade e configurações
 
@@ -392,13 +408,13 @@ Os requisitos de acessibilidade e as opções de configuração disponíveis ao 
 
 ### Abordagem de playtest
 
-Use uma build fixa e uma seed de expedição não negativa ao comparar partidas repetidas; repita as mesmas compras, novas rolagens, posições e recompensas. Registre ambiente/build, seed e andar, ofertas e marcas, escolhas de formação e seus motivos, duração e resultado do combate, baixas, vida dos sobreviventes, recompensas selecionadas e a interpretação dos sinais pelo jogador antes de explicá-los. Identifique comparações como não controladas quando as condições iniciais diferirem. O procedimento completo do protótipo está no [Protocolo de Playtest](playtest-protocol.md).
+Use uma build fixa e uma seed de expedição não negativa ao comparar partidas repetidas; repita as mesmas compras, posições e recompensas. Cada run usa uma seed diferente por padrão, exibida e registrada, e pode ser fixada manualmente (decisão 070); a seed é um inteiro não negativo (decisão 078). Em aberto: onde fica o registro e se vale no Restart. Registre ambiente/build, seed e andar, a mão, escolhas de formação e seus motivos, duração e resultado do combate, baixas, vida dos sobreviventes, recompensas selecionadas e a interpretação dos sinais pelo jogador antes de explicá-los. Identifique comparações como não controladas quando as condições iniciais diferirem. O procedimento completo do protótipo está no [Protocolo de Playtest](playtest-protocol.md).
 
 ### Questões e critérios observáveis
 
 - Os jogadores conseguem entender ofertas, custos, posicionamento, proteção da linha de frente, contagem de sinergia e resultados de batalha pelos sinais disponíveis?
 - As escolhas de recrutamento e posicionamento mudam quando o jogador vê uma espécie distinta compatível, uma duplicata ou uma composição sem característica compartilhada?
-- Sobreviventes e perdas causadas por baixas tornam a próxima preparação significativamente diferente sem impossibilitar a recuperação?
+- Sobreviventes e baixas (que agora custam só a criatura em campo, decisão 071) tornam a próxima preparação significativamente diferente sem impossibilitar a recuperação?
 - A intervenção planejada com magias oferece uma decisão útil, deixando tempo para ler o combate e mantendo a formação como elemento central?
 - Duração do combate, primeira baixa, vida retida, compreensão do jogador e escolhas reais de recrutamento/posicionamento revelam estratégias dominantes ou riscos não intencionais?
 
@@ -414,9 +430,14 @@ Os arquivos J2 de composição, ativação, sinais de sinergia, dano de Warrior 
 
 ### Decisões de Game Design em aberto
 
-- **Deck e conjunto inicial:** escolher a relação entre decks de invocação e magia, cópias iniciais, aquisição/remoção/melhorias e recuperação de baixas.
+- **Deck e conjunto inicial:** escolher a relação entre decks de invocação e magia, composição do deck inicial, aquisição/remoção/melhorias e a pressão entre andares após a decisão 071 (a observar no playtest).
 - **Efeitos de sinergia:** definir beneficiários, valores, momento de atualização após baixas, tratamento de cópias, acúmulo, comportamento de HP de Human e limiares além de duas espécies.
-- **Magias e habilidades:** definir resolução da elegibilidade, custos/recursos, seleção de alvos, momento, invalidação/cancelamento, efeitos após confirmação e reembolsos.
+- **Magias e habilidades:** a Alternativa A está aprovada (seção 6.7). Em aberto: composição final das 6 Runas do grimório, regra da desaceleração de inimigo como carta, fonte de novas Runas (etéreas, finitas), resolução da elegibilidade, seleção de alvos por carta e efeitos após confirmação.
+- **Mercador e artefatos:** valores, chances de saque, teto e preços das moedas (hipóteses) e fontes de moedas por eventos (a definir). Resolvidos pela decisão 080: slots fixos, limite de 1 Ferradura por run e bloqueio de cura em alvo cheio.
+- **Runas e nós:** teto para efeitos acumulados (a simular); fonte de novas Runas; distinção entre cancelar a mira e conjurar sem alvo (A CONFIRMAR); pesos dos nós, repetição seguida e baú com pool esgotado.
+- **Seed e interface:** onde fica o registro da seed e se vale no Restart; interface de 7 cartas, moedas e consumíveis. As aprovações técnicas (ruptura das seeds antigas, RNG próprio, extração prévia de ExpeditionRun, redação dos 2 ADRs; decisão 081) estão dadas como direção; os ADRs estão `PROPOSED` e a implementação não existe.
+- **Deck e mão:** o que a mão contém com menos de 7 cartas disponíveis.
+- **Valores de teste:** consolidação valor a valor pelo Game Director após o playtest; veja [Balanceamento](balacing.md).
 - **Elenco/progressão de criaturas:** estabelecer relação entre nível e poder, regras de cópias iniciais, semântica das variantes, futuras espécies e detalhes de habilidades.
 - **Escopo da partida:** decidir progressão permanente, total de andares, chefe final, variedade de encontros e sistema de eventos.
 - **Suporte ao jogador:** definir público, integração inicial, suporte a controles, acessibilidade e opções de configuração.
@@ -430,15 +451,17 @@ Os arquivos J2 de composição, ativação, sinais de sinergia, dano de Warrior 
 | **Andar** | Uma etapa de encontro durante a subida da torre. |
 | **Formação** | Criaturas aliadas do jogador e as células aliadas a elas designadas. |
 | **Célula de origem** | Célula de formação designada a um aliado; no protótipo, determina a proteção da linha de frente e o posicionamento no andar seguinte. |
-| **Espécie** | Identidade contada uma vez para uma sinergia de raça/classe, independentemente de cópias ou marcas visuais. |
+| **Espécie** | Identidade contada uma vez para uma sinergia de raça/classe, independentemente de cópias ou variações visuais. |
 | **Raça** | Tag que descreve a origem ou natureza de uma criatura. |
 | **Classe** | Tag que descreve a especialização ou função de combate de uma criatura. |
 | **Facção** | Vínculo de uma criatura com um grupo ou entidade; mecânicas de facção estão adiadas. |
 | **Sinergia** | Efeito coletivo ativado quando uma composição satisfaz a condição de característica. O limiar aprovado de espécies distintas está definido no capítulo 6; os efeitos continuam pendentes. |
 | **Conjunto/deck de invocação** | Conjunto reutilizável de cópias de espécies do qual são retiradas as ofertas de invocação do protótipo. |
-| **Oferta / mão** | Cartas de invocação atualmente disponíveis ao jogador durante a preparação. |
-| **Marca** | Modificador atribuído a uma oferta e mantido por um sobrevivente invocado: Vital, Astral ou Swift no protótipo. |
-| **Descoberta** | Recompensa do protótipo que adiciona ao conjunto de invocação uma cópia de espécie antes indisponível. |
+| **Oferta / mão** | Mão de 7 cartas (criaturas e Runas) disponível na preparação (decisão 064). A mão de 3 ofertas é histórica. |
+| **Marca** | Histórico: Vital, Astral e Swift, removidas pela decisão 067. |
+| **Runas** | Cartas de magia universais, etéreas: consumidas ao serem usadas, pelo resto da expedição (decisões 056 e 065). |
+| **Moedas** | Recurso separado da mana, usado só no Mercador (decisão 069). |
+| **Descoberta** | Obtenção, por baú, de uma cópia de espécie fora do deck, adicionada ao conjunto de invocação (uma por espécie por expedição; decisão 062). |
 | **Linha de frente** | Linha aliada 2 do tabuleiro do protótipo; ser designado a ela concede a redução documentada de dano de ataques normais. |
 | **Mana de combate** | Recurso por criatura, acumulado com ataques básicos que alcançam o contato e gasto por habilidades que o declaram (decisão 008). |
 | **Bola de Fogo** | Habilidade do Mago de Fogo: carga, soltura, voo e impacto de um projétil de alvo único, usada quando a mana de combate está cheia. |
@@ -454,4 +477,4 @@ Os arquivos J2 de composição, ativação, sinais de sinergia, dano de Warrior 
 - [Conceito de criatura: Recruta da Torre](creature-concepts/recruta-da-torre.md) — conceito de identidade aprovado e valores ainda não definidos.
 - [Ideias para estudo](ideas-to-study.md) — exploração de magias não aprovada.
 - [Protocolo de Playtest](playtest-protocol.md) e arquivos J2 — procedimentos de validação, cenários em papel e hipóteses.
-- [Documento de balanceamento](balacing.md), [documento de progressão](progression.md) e [lista de bugs](bug-to-report.md) estão atualmente vazios; isso não significa que as áreas correspondentes do jogo não tenham regras ou problemas.
+- O [documento de balanceamento](balacing.md) registra apenas os valores de teste vigentes; o [documento de progressão](progression.md) e a [lista de bugs](bug-to-report.md) estão atualmente vazios; isso não significa que as áreas correspondentes do jogo não tenham regras ou problemas.

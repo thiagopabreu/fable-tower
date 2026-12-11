@@ -1,5 +1,7 @@
 # Disparo Preciso e Disparo do Caçador: timing e sincronização v1
 
+> **Status (2026-12-11):** regime experimental; linguagem a revalidar no piloto 2D ilustrativo ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)). Limites de AD-001 seguem vigentes.
+
 Autor: Animator (especificação), registrada pelo Orchestrator. Complementa o conceito do Artist em [archer-shots-concept-v1.md](archer-shots-concept-v1.md). Nada aqui altera sprites, coreografias ou o instante do dano.
 
 Limites de quadro: Preciso 0–55 | 55–120 | 120–210 | 210–320 (dano em 210, início do quadro 3). Caçador 0–90 | 90–200 | 200–300 | 300–360 | 360–450 | 450–560 (impacto em 300, início do quadro 3, o curto de 60 ms).

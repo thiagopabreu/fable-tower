@@ -1,5 +1,7 @@
 # Mago de Fogo — Art Concept v1
 
+> **Status (2026-12-11):** concept de identidade preservado; os assets produzidos a partir dele são legado pixel art ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)).
+
 **PROPOSED · Gate 1 · Aguarda aprovação do Game Director.**
 
 ![Mago humano em vista elevada, com chama sobre a mão, cajado de aros e caderno de couro.](../../../art-dev/characters/fire-mage/archive/fire-mage-concept-v1.png)
@@ -8,7 +10,7 @@ O mago observa a chama com a mão aberta e um leve sorriso. O caderno com marcad
 
 A silhueta combina o cajado vertical, a dobra diagonal do manto de lã cor de tijolo e a manga aberta da túnica índigo. A luz da chama se concentra na palma. As têmporas grisalhas, o forro marfim e o corte claro das páginas marcam pontos distintos na figura.
 
-**Origem** — Ilustração original produzida pelo Artist com a ferramenta integrada ImageGen. As referências de acabamento e ambiente foram o [conceito do Recruta da Torre](../../../art-dev/characters/tower-recruit/concept/tower-recruit-concept-v1.png) e o [estudo da preparação](../references/preparation-hud-study.png), consultados visualmente. A segunda geração usou a primeira pintura como referência para corrigir a câmera elevada. Licença específica do arquivo não registrada.
+**Origem** — Ilustração original produzida pelo Artist com a ferramenta integrada ImageGen. As referências de acabamento e ambiente foram o [conceito do Recruta da Torre](../../../art-dev/characters/tower-recruit/concept/tower-recruit-concept-v1.png) e o [estudo da preparação](../references/preparation-hud-study.png) (estudo conceitual; não fixa layout, Art Bible cap. 13), consultados visualmente. A segunda geração usou a primeira pintura como referência para corrigir a câmera elevada. Licença específica do arquivo não registrada.
 
 **Continuidade** — A aprovação explícita deste PNG autoriza o início do Master Sprite.
 

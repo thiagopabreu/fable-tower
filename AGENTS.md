@@ -17,6 +17,7 @@ when selecting specialized agents.
 | game\_designer   | .codex/agents/game-designer.toml   | agents/[game-designer.md](http://game-designer.md)     |
 | artist           | .codex/agents/artist.toml          | agents/[artist.md](http://artist.md)                   |
 | animator         | .codex/agents/animator.toml        | agents/[animator.md](http://animator.md)               |
+| vfx\_artist      | .codex/agents/vfx-artist.toml      | [agents/vfx-artist.md](agents/vfx-artist.md)           |
 | architect        | .codex/agents/architect.toml       | agents/[architect.md](http://architect.md)             |
 | developer        | .codex/agents/developer.toml       | agents/[developer.md](http://developer.md)             |
 | reviewer         | .codex/agents/reviewer.toml        | agents/[reviewer.md](http://reviewer.md)               |

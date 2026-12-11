@@ -1,6 +1,8 @@
 # Arqueiro da Torre — plano de animações v1
 
-**APPROVED · Gate 3 original; superseded for corrective production.** O Game Director aprovou a proposta v1 e a emenda do Disparo Preciso, mas pediu correções no Gate 4: porte baixo do arco e maior diferença entre os três disparos. Nenhuma nova produção deve seguir esta pose-base. O Master v2 candidato aguarda Gate 2; o [plano corretivo v2](tower-archer-animations-plan-v2-draft.md) é um rascunho pendente dessa decisão. [Ficha de gameplay](../../game-design/creature-concepts/arqueiro-da-torre.md) · [Movimento, alcance e ataques](../../game-design/game-design-document.md#movimento-alcance-e-ataques)
+> **Status (2026-12-11):** legado pixel art — referência de identidade preservada ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)).
+
+**APPROVED · Gate 3 original; superseded for corrective production.** O Game Director aprovou a proposta v1 e a emenda do Disparo Preciso, mas pediu correções no Gate 4: porte baixo do arco e maior diferença entre os três disparos. Nenhuma nova produção deve seguir esta pose-base. O Master v2 candidato aguarda Gate 2; o [plano corretivo v2](../archive/tower-archer-animations-plan-v2-draft.md) é um rascunho pendente dessa decisão. [Ficha de gameplay](../../game-design/creature-concepts/arqueiro-da-torre.md) · [Movimento, alcance e ataques](../../game-design/game-design-document.md#movimento-alcance-e-ataques)
 
 ## Referência de produção
 

@@ -1,8 +1,10 @@
 # Arqueiro da Torre — Master Sprite v1
 
+> **Status (2026-12-11):** legado pixel art — referência de identidade preservada ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)).
+
 **HISTÓRICO · aprovação anterior do Gate 2.** O Game Director aprovou o [Master Sprite v1](../../../art-dev/characters/tower-archer/master/tower-archer-master-v1.png) após o [Art Concept v1](tower-archer-concept-v1.md). A [Master Sprite v2 e seu Identity Lock](tower-archer-master-v2.md) são a referência canônica vigente de aparência, postura e equipamentos. As medidas e decisões abaixo documentam a v1.
 
-**Histórico da revisão.** Master v1 e [candidata v3](tower-archer-master-v3-candidate.md) serviram como referências de identidade durante a reconstrução da postura. O Game Director escolheu a Guarda Escalonada entre os três estudos de Combat Ready Idle e aprovou sua consolidação como Master v2. O pacote de animações produzido com a v1 está documentado no [registro v1](tower-archer-animations-v1.md).
+**Histórico da revisão.** Master v1 e [candidata v3](../archive/tower-archer-master-v3-candidate.md) serviram como referências de identidade durante a reconstrução da postura. O Game Director escolheu a Guarda Escalonada entre os três estudos de Combat Ready Idle e aprovou sua consolidação como Master v2. O pacote de animações produzido com a v1 está documentado no [registro v1](tower-archer-animations-v1.md).
 
 ![Arqueiro ampliado cinco vezes, em tamanho nativo e sobre os tiles da arena entre o Recruta e o Mago.](../../../art-dev/characters/tower-archer/previews/tower-archer-master-v1-board.png)
 

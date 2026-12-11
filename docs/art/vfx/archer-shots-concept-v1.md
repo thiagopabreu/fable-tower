@@ -1,5 +1,7 @@
 # Disparo Preciso e Disparo do Caçador: conceito de VFX cinematográfico v1
 
+> **Status (2026-12-11):** regime experimental; linguagem a revalidar no piloto 2D ilustrativo ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)). Limites de AD-001 seguem vigentes.
+
 Estado: conceito do Artist para implementação pelo Developer. Pedido do Game Director (2026-12-10). Mesma abordagem híbrida da [Bola de Fogo cinematográfica](fireball-cinematic-v1.md): personagens em pixel art e efeitos em render moderno, com as camadas de `scenes/vfx/fx/` e um perfil `*.fx.json` por efeito (`art/vfx/precise-shot/precise-shot.fx.json` e `art/vfx/hunter-shot/hunter-shot.fx.json`). Nenhuma regra de dano, alvo ou tempo muda. Tudo é apresentação.
 
 Princípio comum: são **disparos físicos**. Comunicam ar deslocado, tensão, velocidade, perfuração e força. Não há vórtice, espiral de energia, brilho que emite luz própria por muito tempo, brasa subindo nem cor saturada. O que brilha é o **reflexo** de metal e o ar comprimido, nunca energia.

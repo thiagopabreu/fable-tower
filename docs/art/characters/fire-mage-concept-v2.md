@@ -1,5 +1,7 @@
 # Mago de Fogo — Art Concept v2
 
+> **Status (2026-12-11):** concept de identidade preservado; os assets produzidos a partir dele são legado pixel art ([AD-002](../ART_DECISIONS.md#ad-002--técnica-de-renderização-2d-estilizado-e-ilustrativo)).
+
 **APPROVED · Gate 1.** O Game Director aprovou a prancha e autorizou sua tradução para o [Master Sprite v1](fire-mage-master-v1.md).
 
 ![Estudo do mago em pixel art, acompanhado do detalhe do cajado com aros de medição de bronze e brasa.](../../../art-dev/characters/fire-mage/concept/fire-mage-concept-v2.png)

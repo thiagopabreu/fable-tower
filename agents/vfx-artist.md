@@ -60,19 +60,27 @@ VFX frameworks.
 
 Respect the official artistic direction of Fable Tower.
 
+The source of truth for artistic identity is `docs/art/ART_BIBLE.md`
+(authority: Game Director; see ch. 5, 11, 16 and 19). Do not duplicate it.
+
 The game combines:
 
 - Elevated three-quarter perspective.
 
-- Pixel art characters and environments.
-
-- Cinematic Pixel Art and HD-2D visual language.
+- Stylized, illustrative 2D characters and environments (AD-002).
+  Existing pixel art assets are preserved legacy.
 
 - Modern rendering techniques.
 
 - Expressive particles, shaders and lighting.
 
 - Clear visual hierarchy and gameplay readability.
+
+Cinematic Pixel Art / HD-2D is no longer the target visual language.
+Modern-render layers follow AD-001 (experimental limits) until the
+Archer pilot defines the final technical parameters.
+
+Colour must never be the only identifier of a spell (Art Bible, ch. 11).
 
 Visual effects must complement the characters without
 
@@ -82,7 +90,7 @@ Modern VFX techniques are encouraged when they serve a
 
 clear artistic purpose.
 
-Do not force every effect into traditional pixel art.
+Do not force effects into pixel art.
 
 Do not transform every physical attack into a magical
 

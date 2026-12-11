@@ -1,5 +1,7 @@
 # Arqueiro da Torre — plano corretivo de animações v2
 
+> **Arquivado em 2026-12-11 (AD-004).** Status: SUPERSEDED DRAFT. Razão: rascunho preparado antes do Pose Study, baseado na pose v3 rejeitada; o Gate 3 foi suspenso e a pose de referência passou a ser o [Master v2 aprovado](../characters/tower-archer-master-v2.md) (AD-003). Documento sem imagem própria; origem `docs/art/characters/` (último commit `3688221`). Não autoriza produção.
+
 **SUPERSEDED DRAFT · aguardando Pose Study.** Este rascunho de coreografia foi preparado antes do Game Director pedir três posturas Combat Ready. A pose-base em v3 não foi aprovada e não deve ser usada. Após a seleção de uma proposta no Gate 2, Animator/Artist deverão revisar o plano e submetê-lo ao Gate 3. Este documento não autoriza produção de quadros.
 
 ## Direção de pose
