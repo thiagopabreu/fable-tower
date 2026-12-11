@@ -46,3 +46,15 @@ Por fireball: 2 `PointLight2D` (chão e criaturas, esta com no máximo 50% da en
 - Limitação: com mais de 3 fireballs simultâneos o excedente perde a camada cinematográfica.
 - A luz iluminará também os sprites de pixel art desenhados na Arena (cabeça, brilho), por serem desenhados no mesmo item de canvas da Arena.
 - Pendências: revisão independente e generalização para outros elementos.
+
+## Emenda: disparos físicos (2026-12-11)
+
+- Schema irmão `fable-tower/shot-vfx@1` (blocos `anchors_ms`, `motion`, `origin`, `timing`); o `element-vfx@1` da Bola de Fogo não muda. `FxProfile` valida os dois.
+- Âncoras `ready` e `charge` (janela antes da soltura, dirigida pelo tempo restante do ataque); tipos `bolt` e `wisp` só no schema de disparos. Luz opcional, trajetória com flecha obrigatória.
+- Geometria genérica em `ShotGeometry` (boca e contato como fração do sprite); nada depende da espécie. Caçador ligado à origem `HunterShot`; Preciso por `art/vfx/shots.bindings.json` (nome da habilidade, só `ProjectileFlight == 0`).
+- Orçamento por habilidade: `FxBudget.ShotPlan`, 3 instâncias modernas, o excedente só com a flecha primitiva.
+- Distorção segue global e única (`FxDistortion.Begin(blocked)`): hospedeiros já impactados desenham primeiro e a Bola de Fogo bloqueia. Tremor e hitstop combinam pelo máximo com a Bola de Fogo.
+- Teto aditivo 0,60 (emenda A11) vale para disparos; os perfis usam o alvo artístico 0,50.
+- Simulação intocada: o VFX só observa (`ShotSim`), verificado por traço idêntico com e sem VFX em `tests/ShotVfxScenario`.
+- Orçamento recalculado na soltura (só disparos já soltos contam); ligações validadas no `Load` (`ProjectileFlight` > 0 falha).
+- Consequência: acerto do Preciso é inferido por `DamageVersion`; cast visto depois do contato mostra só a cauda neutra (ver doc de VFX).

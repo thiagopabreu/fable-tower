@@ -25,6 +25,8 @@ public partial class CreatureDefinition : Resource
 	[Export] public double BasicDuration { get; set; }
 	/// <summary>Habilidade da criatura. Quando existe, os ataques são cronometrados.</summary>
 	[Export] public AbilityDefinition Ability { get; set; }
+	/// <summary>Duração do clipe <c>special_attack</c> usado pelo disparo de Caçador. Zero quando a espécie não o usa.</summary>
+	[Export] public double HunterShotDuration { get; set; }
 
 	[ExportGroup("Visuals")]
 	[Export] public int AtlasColumn { get; set; } = -1;

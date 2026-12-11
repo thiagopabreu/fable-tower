@@ -26,6 +26,8 @@ public partial class CreatureSheet : Control
         var definition = unit.Definition;
         portrait.Texture = board.Portrait(definition);
         caption.Text = definition.Level > 0 ? $"CREATURE SHEET  ·  LEVEL {definition.Level}" : "CREATURE SHEET";
+        if (definition.Visuals is { Placeholder: true })
+            caption.Text += " · PLACEHOLDER ART";
         nameLabel.Text = definition.DisplayName;
         foreach (Node child in origin.GetChildren())
         {
@@ -77,6 +79,8 @@ public partial class CreatureSheet : Control
                 FormattableString.Invariant($"{prefix}+{synergy.Value - 1:P0} Attack (and physical skill damage) for {synergy.Trait} allies during combat."),
             SynergyEffect.PowerMultiplier =>
                 FormattableString.Invariant($"{prefix}+{synergy.Value - 1:P0} Power for {synergy.Trait} allies during combat."),
+            SynergyEffect.HunterShot =>
+                FormattableString.Invariant($"{prefix}every {synergy.Interval:0.##} s, the next attack becomes a {synergy.Value:P0} Attack shot at the enemy with the lowest maximum health within {synergy.RangeBonus:0.##} extra cells, aimed for {synergy.AimTime * 1000:0} ms."),
             _ => ""
         };
     }

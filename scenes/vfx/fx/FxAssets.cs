@@ -57,5 +57,5 @@ internal static class FxUniform
 	public static readonly StringName Intensity = "intensity", Time = "time", Seed = "seed", Cap = "cap", Progress = "progress",
 		CoreColor = "core_color", EdgeColor = "edge_color", CoreSize = "core_size", Falloff = "falloff", Flicker = "flicker",
 		Spin = "spin", Arms = "arms", Twist = "twist", Thickness = "thickness", Dissolve = "dissolve", Strength = "strength",
-		Amount = "amount", RimColor = "rim_color", SmokeColor = "smoke_color";
+		Amount = "amount", RimColor = "rim_color", SmokeColor = "smoke_color", ArcHalf = "arc_half", ArcDir = "arc_dir", Crisp = "crisp", CoreFrac = "core_frac";
 }

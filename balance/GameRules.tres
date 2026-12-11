@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://balance/synergies/race/human.tres" id="3_human"]
 [ext_resource type="Resource" path="res://balance/synergies/class/warrior.tres" id="4_warrior"]
 [ext_resource type="Resource" path="res://balance/synergies/class/mage.tres" id="5_mage"]
+[ext_resource type="Resource" path="res://balance/synergies/class/hunter.tres" id="6_hunter"]
 
 [resource]
 script = ExtResource("1_rules")
@@ -13,8 +14,8 @@ MaximumMana = 20
 ManaPerFloor = 2
 BonusMana = 1
 RerollCost = 1
-StartingAllyIds = PackedStringArray("fire_mage")
-StartingDeck = PackedStringArray("tower_recruit", "tower_recruit", "fire_mage", "fire_mage")
+StartingAllyIds = PackedStringArray("tower_archer")
+StartingDeck = PackedStringArray("tower_recruit", "tower_recruit", "fire_mage", "fire_mage", "tower_archer", "tower_archer")
 HandLimit = 3
 MarkChance = 0.25
 VitalHealthBonus = 12
@@ -26,4 +27,4 @@ FrontDamageReduction = 0.15
 BoardSize = Vector2i(4, 4)
 AlliedRows = 2
 EnemySpawnCells = PackedVector2Array(1, 0, 3, 1, 0, 1, 2, 0)
-Synergies = Array[ExtResource("2_synergy")]([ExtResource("3_human"), ExtResource("4_warrior"), ExtResource("5_mage")])
+Synergies = Array[ExtResource("2_synergy")]([ExtResource("3_human"), ExtResource("4_warrior"), ExtResource("5_mage"), ExtResource("6_hunter")])

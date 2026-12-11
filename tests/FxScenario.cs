@@ -364,7 +364,7 @@ public partial class FxScenario : Node
 			vfx.AttachFx(fx);
 		}
 		vfx.ReducedMotion = reduced;
-		var run = new ExpeditionRun(game.Rules, game.Allies, game.Enemies, 1711);
+		var run = new ExpeditionRun(CombatManaScenario.ReferenceRules(game.Rules), game.Allies, game.Enemies, 1711);
 		var mage = run.Army.Single(unit => FireballVfx.Casts(unit.Definition));
 		mage.Mana = mage.Definition.Ability.MaxMana;
 		run.BeginCombat();
@@ -443,7 +443,7 @@ public partial class FxScenario : Node
 		var vfx = FireballVfx.Load(unit => unit.Position * 10);
 		var fx = FireballFx.Load(layer);
 		vfx.AttachFx(fx);
-		var run = new ExpeditionRun(game.Rules, game.Allies, game.Enemies, 1711);
+		var run = new ExpeditionRun(CombatManaScenario.ReferenceRules(game.Rules), game.Allies, game.Enemies, 1711);
 		var mage = run.Army.Single(unit => FireballVfx.Casts(unit.Definition));
 		mage.Mana = mage.Definition.Ability.MaxMana;
 		run.BeginCombat();
@@ -480,7 +480,7 @@ public partial class FxScenario : Node
 			var vfx = FireballVfx.Load(unit => unit.Position * 10);
 			var fx = FireballFx.Load(layer, prewarm: true);
 			vfx.AttachFx(fx);
-			var run = new ExpeditionRun(game.Rules, game.Allies, game.Enemies, 1711);
+			var run = new ExpeditionRun(CombatManaScenario.ReferenceRules(game.Rules), game.Allies, game.Enemies, 1711);
 			bool lit = false;
 			for (int i = 0; i < 6; i++)
 			{
@@ -508,7 +508,7 @@ public partial class FxScenario : Node
 			var layer = new Node2D();
 			AddChild(layer);
 			var fx = FireballFx.Load(layer);
-			var run = new ExpeditionRun(game.Rules, game.Allies, game.Enemies, 1711);
+			var run = new ExpeditionRun(CombatManaScenario.ReferenceRules(game.Rules), game.Allies, game.Enemies, 1711);
 			var mage = run.Army.Single(unit => FireballVfx.Casts(unit.Definition));
 			var units = Enumerable.Range(0, 4).Select(_ => new CreatureState { Definition = mage.Definition }).ToArray();
 			foreach (var unit in units)

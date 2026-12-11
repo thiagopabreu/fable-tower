@@ -13,7 +13,9 @@ public enum SynergyEffect
 	/// <summary>Multiplica o Ataque efetivo por <see cref="SynergyDefinition.Value"/>.</summary>
 	AttackMultiplier,
 	/// <summary>Multiplica o Poder efetivo por <see cref="SynergyDefinition.Value"/>.</summary>
-	PowerMultiplier
+	PowerMultiplier,
+	/// <summary>Concede um disparo periódico de longo alcance. <see cref="SynergyDefinition.Value"/> é o coeficiente do Ataque efetivo.</summary>
+	HunterShot
 }
 
 /// <summary>Sinergia de composição: quando a contagem de espécies com o traço atinge o limite, os aliados com o traço recebem o efeito durante o combate.</summary>
@@ -28,4 +30,12 @@ public partial class SynergyDefinition : Resource
 	[Export] public int Threshold { get; set; } = 2;
 	[Export] public SynergyEffect Effect { get; set; }
 	[Export] public double Value { get; set; }
+
+	[ExportGroup("Hunter shot")]
+	/// <summary>Segundos entre disparos, contados desde o início do combate. Só vale para <see cref="SynergyEffect.HunterShot"/>.</summary>
+	[Export] public double Interval { get; set; }
+	/// <summary>Células somadas ao alcance básico para escolher o alvo do disparo.</summary>
+	[Export] public double RangeBonus { get; set; }
+	/// <summary>Segundos entre a escolha do alvo (t0) e o impacto, com a mira visível.</summary>
+	[Export] public double AimTime { get; set; }
 }

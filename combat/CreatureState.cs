@@ -25,6 +25,8 @@ public partial class CreatureState : RefCounted
 
 	internal int BasicHitsSinceSpecial { get; set; }
 	internal TimedAttack Attack { get; set; }
+	/// <summary>Disparo de Caçador do combate atual. Nulo fora da sinergia ou do combate.</summary>
+	internal HunterShotState Hunter { get; set; }
 	internal int DamageVersion { get; set; }
 	internal double AttackMultiplier { get; set; } = 1;
 	internal double PowerMultiplier { get; set; } = 1;

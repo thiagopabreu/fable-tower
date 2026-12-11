@@ -1,0 +1,11 @@
+{
+  "schema": "fable-tower/shot-bindings@1",
+  "notes": "Presentation bindings. The Hunter shot belongs to the synergy ability (origin HunterShot) and applies to any creature that receives it. Other abilities are bound by ability name (AbilityDefinition.Name) and must be direct hits (ProjectileFlight 0).",
+  "hunter_shot": "res://art/vfx/hunter-shot/hunter-shot.fx.json",
+  "abilities": [
+    {
+      "ability": "Disparo Preciso",
+      "profile": "res://art/vfx/precise-shot/precise-shot.fx.json"
+    }
+  ]
+}

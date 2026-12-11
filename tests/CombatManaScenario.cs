@@ -13,13 +13,14 @@ internal static class CombatManaScenario
 	{
 		var liveRules = GD.Load<GameRules>("res://balance/GameRules.tres");
 		var rules = ReferenceRules(liveRules);
-		var allies = GD.Load<CreatureRoster>("res://balance/AlliedCreatures.tres");
+		var liveAllies = GD.Load<CreatureRoster>("res://balance/AlliedCreatures.tres");
 		var enemies = GD.Load<EnemyRoster>("res://balance/EnemyCreatures.tres");
-		Require(rules != null && allies != null && enemies != null, "Mana scenario could not load the game Resources.");
+		Require(rules != null && liveAllies != null && enemies != null, "Mana scenario could not load the game Resources.");
+		var allies = ReferenceAllies(liveAllies, rules);
 		var recruit = allies.Species.Single(species => species.SpeciesId == RecruitId);
 		var liveMage = allies.Species.Single(species => species.SpeciesId == MageId);
 
-		CheckMageDefinition(liveRules, allies, liveMage);
+		CheckMageDefinition(liveRules, liveAllies, liveMage);
 		// As regras de combate usam um mago de referência, para que o ajuste fino do balanceamento não quebre os testes.
 		var mage = ReferenceMage(liveMage);
 		var fixtureAllies = new CreatureRoster { Species = new(allies.Species.Select(species => species == liveMage ? mage : species)) };
@@ -44,6 +45,13 @@ internal static class CombatManaScenario
 		reference.StartingDeck = [RecruitId, RecruitId, MageId, MageId];
 		return reference;
 	}
+
+	/// <summary>Catálogo vivo restrito às espécies do baralho e da formação de referência, para espécies novas não entrarem nas descobertas dos cenários antigos.</summary>
+	internal static CreatureRoster ReferenceAllies(CreatureRoster live, GameRules reference) => new()
+	{
+		Species = new(live.Species.Where(species => reference.StartingDeck.Contains(species.SpeciesId) ||
+			reference.StartingAllyIds.Contains(species.SpeciesId)))
+	};
 
 	/// <summary>Confere a identidade do Mago vivo e que o GameRules real só referencia aliados do catálogo real, sem fixar a formação.</summary>
 	private static void CheckMageDefinition(GameRules liveRules, CreatureRoster allies, CreatureDefinition mage)

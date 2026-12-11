@@ -28,7 +28,7 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 	{
 		foreach (var projectile in projectiles)
 			projectileEvents.Add(new ProjectileEvent(ProjectileEventKind.Dissipated, projectile.Id, projectile.Caster,
-				projectile.Target, projectile.Caster.Position, projectile.Target.Position, SimTime));
+				projectile.Target, projectile.Caster.Position, projectile.Target.Position, SimTime, projectile.Origin));
 		projectiles.Clear();
 	}
 
@@ -87,10 +87,16 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 	private void UpdateUnit(CreatureState unit, List<CreatureState> targets, List<AttackTrace> traces, double dt)
 	{
 		unit.Flash = Math.Max(0, unit.Flash - dt);
-		if (!unit.IsAlive)
-			return;
-		unit.Cooldown -= dt;
 		double range = Math.Max(1, unit.Definition.AttackRange);
+		if (!unit.IsAlive)
+		{
+			// Só o ataque que resolve após a morte do atacante continua a ser processado.
+			if (unit.Attack is { SurvivesDeath: true } survivor)
+				UpdateAttack(unit, survivor, targets, traces, range, dt);
+			return;
+		}
+		unit.Cooldown -= dt;
+		unit.Hunter?.Advance(dt);
 		if (unit.Attack is { } attack)
 		{
 			UpdateAttack(unit, attack, targets, traces, range, dt);
@@ -100,7 +106,9 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 		if (nearest == null)
 			return;
 
-		if (!unit.IsMoving && unit.Position.DistanceTo(nearest.Position) > range)
+		// O disparo de Caçador pendente fixa o alvo agora e dispensa o movimento (decisão 039).
+		var shot = unit.Hunter is { Pending: true } && !unit.IsMoving ? PickHunterTarget(unit, targets, range) : null;
+		if (shot == null && !unit.IsMoving && unit.Position.DistanceTo(nearest.Position) > range)
 		{
 			if (CanAttackFrom(unit.Position, targets, range))
 				return;
@@ -127,6 +135,12 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 		if (unit.Cooldown > (ability == null ? 0 : 1e-9))
 			return;
 		unit.Cooldown = unit.AttackInterval;
+		if (shot != null)
+		{
+			// Decisão 048: o disparo de Caçador tem prioridade sobre a habilidade individual.
+			StartHunterShot(unit, shot, range);
+			return;
+		}
 		if (ability != null)
 		{
 			unit.Attack = new TimedAttack(nearest, unit.IsSpecialReady(ability), unit.Definition);
@@ -158,11 +172,59 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 		return nearest;
 	}
 
+	/// <summary>
+	/// Alvo do disparo de Caçador: vivo até alcance + bônus, de menor vida máxima, depois menor vida atual.
+	/// PROVISIONAL (P1): o empate residual vai para a menor distância e, depois, para a ordem da lista.
+	/// </summary>
+	private static CreatureState PickHunterTarget(CreatureState unit, List<CreatureState> targets, double range)
+	{
+		double reach = range + unit.Hunter.Rule.RangeBonus + RangeTolerance;
+		CreatureState best = null;
+		float bestDistance = 0;
+		foreach (var target in targets)
+		{
+			if (!target.IsAlive)
+				continue;
+			float distance = unit.Position.DistanceSquaredTo(target.Position);
+			if (distance > reach * reach)
+				continue;
+			if (best == null || target.MaxHealth < best.MaxHealth ||
+				target.MaxHealth == best.MaxHealth && (target.Health < best.Health ||
+				target.Health == best.Health && distance < bestDistance))
+			{
+				best = target;
+				bestDistance = distance;
+			}
+		}
+		return best;
+	}
+
+	/// <summary>Consome o disparo em t0, conta para a habilidade individual e solta o projétil com o dano congelado.</summary>
+	private void StartHunterShot(CreatureState unit, CreatureState target, double range)
+	{
+		var rule = unit.Hunter.Rule;
+		unit.Hunter.Consume();
+		unit.Attack = new TimedAttack(target, unit.Definition, rule.AimTime);
+		// PROVISIONAL (P5): o disparo de Caçador conta para a habilidade individual já em t0.
+		if (unit.Definition.Ability is { MaxMana: 0 } ability)
+			unit.BasicHitsSinceSpecial = Math.Min(unit.BasicHitsSinceSpecial + 1, ability.BasicHitsRequired);
+		unit.Hits++;
+		Release(unit, target, rule.Value * unit.EffectiveAttack, rule.AimTime, range + rule.RangeBonus, ProjectileOrigin.HunterShot);
+	}
+
 	private void UpdateAttack(CreatureState unit, TimedAttack attack, List<CreatureState> targets, List<AttackTrace> traces,
 		double range, double dt)
 	{
 		var target = attack.Target;
 		var ability = unit.Definition.Ability;
+		if (attack.Kind == AttackKind.HunterShot)
+		{
+			// O dano é resolvido pelo projétil; o ataque apenas conduz a animação.
+			attack.Advance(dt, targetValid: true);
+			if (attack.Finished)
+				unit.Attack = null;
+			return;
+		}
 		if (attack.IsSpecial && ability.ProjectileFlight > 0)
 		{
 			// Só a morte do conjurador interrompe a carga. O alvo é escolhido na soltura.
@@ -178,14 +240,19 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 					unit.BasicHitsSinceSpecial = 0;
 					unit.Mana = 0;
 					unit.Hits++;
-					Release(unit, chosen, SpecialDamage(unit, ability), ability.ProjectileFlight);
+					Release(unit, chosen, SpecialDamage(unit, ability), ability.ProjectileFlight, ability.ProjectileRange,
+						ProjectileOrigin.Ability);
 				}
 			}
 			if (attack.Finished)
 				unit.Attack = null;
 			return;
 		}
-		if (attack.Advance(dt, target.IsAlive && unit.Position.DistanceTo(target.Position) <= range))
+		bool hit = attack.Advance(dt, target.IsAlive && unit.Position.DistanceTo(target.Position) <= range);
+		if (!hit && attack.ContactReached && attack.IsSpecial && ability.ConsumeOnInvalidContact)
+			// PROVISIONAL (P2): contato sem alvo válido consome a habilidade, sem dano e sem troca de alvo.
+			unit.BasicHitsSinceSpecial = 0;
+		if (hit)
 		{
 			double damage;
 			if (attack.IsSpecial)
@@ -209,16 +276,20 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 			unit.Attack = null;
 	}
 
-	private void Release(CreatureState caster, CreatureState target, double damage, double flight)
+	private void Release(CreatureState caster, CreatureState target, double damage, double flight, double range,
+		ProjectileOrigin origin)
 	{
 		var projectile = new PendingProjectile
-			{ Id = nextProjectileId++, Caster = caster, Target = target, Damage = damage, TimeLeft = flight };
+		{
+			Id = nextProjectileId++, Caster = caster, Target = target, Damage = damage, TimeLeft = flight,
+			Flight = flight, Range = range, Origin = origin, CasterCell = caster.Position
+		};
 		projectiles.Add(projectile);
 		projectileEvents.Add(new ProjectileEvent(ProjectileEventKind.Released, projectile.Id, caster, target,
-			caster.Position, target.Position, SimTime));
+			caster.Position, target.Position, SimTime, origin));
 	}
 
-	/// <summary>Avança os projéteis em ordem de criação; impacta se o alvo vive e está dentro do alcance da habilidade do mago.</summary>
+	/// <summary>Avança os projéteis em ordem de criação; impacta se o alvo vive e está dentro do alcance fixado na soltura.</summary>
 	private void UpdateProjectiles(double dt, List<AttackTrace> traces)
 	{
 		for (int i = 0; i < projectiles.Count; i++)
@@ -229,11 +300,12 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 				continue;
 			projectiles.RemoveAt(i--);
 			var (caster, target) = (projectile.Caster, projectile.Target);
-			bool hit = target.IsAlive && caster.Position.DistanceTo(target.Position) <= caster.Definition.Ability.ProjectileRange + RangeTolerance;
+			var from = projectile.Origin == ProjectileOrigin.HunterShot ? projectile.CasterCell : caster.Position;
+			bool hit = target.IsAlive && from.DistanceTo(target.Position) <= projectile.Range + RangeTolerance;
 			if (hit)
-				NormalStrike(caster, target, projectile.Damage, traces, trace: false);
+				NormalStrike(caster, target, projectile.Damage, traces, trace: projectile.Origin == ProjectileOrigin.HunterShot);
 			projectileEvents.Add(new ProjectileEvent(hit ? ProjectileEventKind.Impacted : ProjectileEventKind.Dissipated,
-				projectile.Id, caster, target, caster.Position, target.Position, SimTime));
+				projectile.Id, caster, target, caster.Position, target.Position, SimTime, projectile.Origin));
 		}
 	}
 
@@ -282,7 +354,7 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 		target.Flash = 0.22;
 		if (damage > 0)
 			target.DamageVersion++;
-		if (!target.IsAlive)
+		if (!target.IsAlive && target.Attack is not { SurvivesDeath: true })
 			target.Attack = null;
 		if (trace)
 			traces.Add(new AttackTrace { Origin = attacker.Position, Target = target.Position });

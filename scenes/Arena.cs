@@ -18,7 +18,9 @@ public partial class Arena : Node2D
     private readonly Dictionary<CreatureState, CreatureAnimationPlayback> animations = new();
     private readonly Dictionary<CreatureState, double> flashSeen = [];
     private FireballVfx fireball;
-    private Node2D additiveLayer, fxLayer, barsLayer;
+    private ShotVfx shots;
+    private Node2D additiveLayer, fxLayer, barsLayer, shotLayer;
+    private HunterAim aim;
     private Vector2 groundOrigin, origin, basePosition;
     private ExpeditionRun animatedRun;
     private int animatedFloor;
@@ -51,6 +53,10 @@ public partial class Arena : Node2D
         foreach (var definition in run.Species)
             if (FireballVfx.Casts(definition))
                 fireball.Validate(definition);
+        // Disparos fisicos (Cacador e Disparo Preciso): perfis ligados por dado, independentes da especie.
+        // A mira do Cacador (marca de garra) e leitura de gameplay: independe do VFX moderno e do orcamento.
+        aim ??= HunterAim.Load(PiecePosition);
+        shots ??= ShotVfx.Load(shotLayer, PiecePosition, prewarm: true, run.Species);
         var toGround = Ground.Transform.AffineInverse();
         for (int y = 0; y < run.Layout.Size.Y; y++)
             for (int x = 0; x < run.Layout.Size.X; x++)
@@ -86,6 +92,9 @@ public partial class Arena : Node2D
         origin = groundOrigin + Ground.MapToLocal(Vector2I.Zero);
         foreach (var c in Ground.GetUsedCells())
             if (Ground.GetCellSourceId(c) == 0) tiles[c] = Ground.GetCellAtlasCoords(c);
+        // Camadas dos disparos fisicos ficam ABAIXO dos halos aditivos e da camada de FX da Bola de Fogo (a ordem dessas tres e das barras nao muda).
+        shotLayer = new Node2D { Name = "ShotFxLayer", TextureFilter = TextureFilterEnum.Linear };
+        AddChild(shotLayer);
         additiveLayer = new Node2D { Name = "AdditiveLayer", Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
         AddChild(additiveLayer);
         additiveLayer.Draw += () => fireball?.DrawAdditive(additiveLayer);
@@ -128,7 +137,15 @@ public partial class Arena : Node2D
                 fireball.Observe(Run, Clock);
             }
         }
-        ApplyShake(fireball?.Shake ?? Vector2.Zero);
+        if (Run != null)
+            aim?.Update(ShotSim.Of(Run), Clock, ReducedMotion, Phase == ExpeditionPhase.Combat);
+        if (shots != null && Run != null)
+            shots.Observe(ShotSim.Of(Run), Clock, Phase == ExpeditionPhase.Combat, ReducedMotion, fireball?.DistortionActive ?? false);
+        var shake = fireball?.Shake ?? Vector2.Zero;
+        // O tremor dos disparos e o da Bola de Fogo nunca se somam: vale o maior.
+        if (shots != null && shots.Shake.LengthSquared() > shake.LengthSquared())
+            shake = shots.Shake;
+        ApplyShake(shake);
         additiveLayer.QueueRedraw();
         barsLayer.QueueRedraw();
         Sky.QueueRedraw();
@@ -156,6 +173,8 @@ public partial class Arena : Node2D
         battleEndedAt = Clock;
         // Consome os projéteis descartados no fim do combate antes de a liquidação limpar os eventos.
         fireball?.Observe(Run, Clock);
+        shots?.Observe(ShotSim.Of(Run), Clock, inCombat: false, ReducedMotion);
+        aim?.Update(ShotSim.Of(Run), Clock, ReducedMotion, inCombat: false);
     }
 
     private double AfterBattle => Math.Max(0, Clock - battleEndedAt);
@@ -167,6 +186,8 @@ public partial class Arena : Node2D
             animations.Clear();
             flashSeen.Clear();
             fireball?.Reset();
+            shots?.Reset();
+            aim?.Reset();
             animatedRun = Run;
             animatedFloor = Run.Floor;
             battleEndedAt = double.PositiveInfinity;
@@ -195,7 +216,9 @@ public partial class Arena : Node2D
             flashSeen[a] = Clock;
             return true;
         }
-        return fireball != null && flashSeen.TryGetValue(a, out var last) && Clock - last < fireball.FlashHoldSeconds(a);
+        // O hitstop da Bola de Fogo e o dos disparos nao se somam: vale a maior extensao.
+        double hold = Math.Max(fireball?.FlashHoldSeconds(a) ?? 0, shots?.FlashHoldSeconds(a, Clock, ReducedMotion) ?? 0);
+        return hold > 0 && flashSeen.TryGetValue(a, out var last) && Clock - last < hold;
     }
     /// <summary>Escolhe o quadro da animação e desenha a sombra, a criatura e sua marca.</summary>
     private void DrawPiece(CreatureState a)
@@ -208,17 +231,23 @@ public partial class Arena : Node2D
             DrawCircle(Vector2.Zero, 23, new Color("252736"));
             DrawSetTransform(Vector2.Zero);
         }
+        // Marca de garra: acima do piso e da sombra, abaixo do sprite.
+        aim?.DrawGround(this, a);
         float side = a.Definition.SpriteSize;
         if (a.Definition.Visuals is { } visuals)
         {
             var texture = animations.TryGetValue(a, out var playback) ? playback.TextureFor(a, Clock, AfterBattle) : visuals.Portrait;
-            var box = new Rect2(p - visuals.Pivot * (side / CreatureDefinition.AtlasCellSize) - new Vector2(0, lift), Vector2.One * side);
+            // A arena pode usar escala fracionaria via ResponsiveLayout. Alinhar o retângulo
+            // à grade de pixels locais evita amostragem instável dos sprites nearest.
+            var topLeft = (p - visuals.Pivot * (side / CreatureDefinition.AtlasCellSize) - new Vector2(0, lift)).Round();
+            var box = new Rect2(topLeft, Vector2.One * side);
             DrawTextureRect(texture, box, false, Flashing(a) ? HitFlash : Colors.White);
         }
         else
         {
             float bob = Math.Abs(Mathf.Sin(Clock * 2.1f + a.Definition.AtlasColumn)) * 2;
-            var box = new Rect2(p - new Vector2(side / 2, side - 5 + bob + lift), Vector2.One * side);
+            var topLeft = (p - new Vector2(side / 2, side - 5 + bob + lift)).Round();
+            var box = new Rect2(topLeft, Vector2.One * side);
             int frame = Phase == ExpeditionPhase.Combat && a.Hits > 0 && a.Cooldown > a.AttackInterval - 0.28f ? 1 : 0;
             DrawTextureRectRegion(atlas, box, SpriteRegion(a.Definition.AtlasColumn, frame), a.Flash > 0 ? HitFlash : Colors.White);
         }
@@ -265,6 +294,8 @@ public partial class Arena : Node2D
         }
         fireball?.BeginDraw();
         fireball?.DrawGround(this);
+        // Sombra da flecha do Cacador no chao, sob as criaturas.
+        aim?.DrawShadows(this);
         visibleUnits.Clear();
         CollectVisibleUnits(Run.Army);
         CollectVisibleUnits(Run.Foes);
@@ -278,8 +309,14 @@ public partial class Arena : Node2D
         }
         if (Dragged != null) DrawPiece(Dragged);
         fireball?.DrawAir(this);
-        foreach (var r in Run.Traces)
+        HunterShotOverlay.Draw(this, Run, shots, aim);
+        for (int i = 0; i < Run.Traces.Count; i++)
+        {
+            var r = Run.Traces[i];
+            // O rastro do disparo de Caçador cede ao VFX moderno; sem ele (orçamento, sem ligação) continua como fallback.
+            if (shots?.SuppressesTrace(r) == true) continue;
             DrawLine(Screen(r.Origin) + Vector2.Up * 24, Screen(r.Target) + Vector2.Up * 24, new Color(1, .85f, .68f, (float)(r.TimeLeft * 4)), 2, true);
+        }
     }
 
     /// <summary>Barras de vida e sombra de chegada, na camada mais alta, acima dos halos aditivos.</summary>

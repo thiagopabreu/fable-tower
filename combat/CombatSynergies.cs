@@ -60,6 +60,9 @@ internal sealed class CombatSynergies(IEnumerable<SynergyDefinition> definitions
 			case SynergyEffect.PowerMultiplier:
 				unit.PowerMultiplier *= synergy.Value;
 				break;
+			case SynergyEffect.HunterShot:
+				unit.Hunter = new HunterShotState(synergy);
+				break;
 		}
 	}
 
@@ -76,6 +79,9 @@ internal sealed class CombatSynergies(IEnumerable<SynergyDefinition> definitions
 				break;
 			case SynergyEffect.PowerMultiplier:
 				unit.PowerMultiplier = 1;
+				break;
+			case SynergyEffect.HunterShot:
+				unit.Hunter = null;
 				break;
 		}
 	}
