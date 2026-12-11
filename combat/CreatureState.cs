@@ -27,6 +27,12 @@ public partial class CreatureState : RefCounted
 	/// <summary>Disparo de Caçador do combate atual. Nulo fora da sinergia ou do combate.</summary>
 	internal HunterShotState Hunter { get; set; }
 	internal int DamageVersion { get; set; }
+	/// <summary>Escudos e lentidões temporários. Limpos ao reiniciar a simulação; não são estado persistente.</summary>
+	internal CombatEffects Effects { get; } = new();
+	/// <summary>Quantidade total de escudo ativa (leitura para a interface).</summary>
+	public double ShieldAmount => Effects.ShieldAmount;
+	/// <summary>Fator de velocidade de movimento e ataque (1 sem lentidão; menor que 1 com lentidão).</summary>
+	public double SlowFactor => Effects.SlowFactor;
 	internal double AttackMultiplier { get; set; } = 1;
 	internal double PowerMultiplier { get; set; } = 1;
 	internal double EffectiveAttack => Damage * AttackMultiplier;

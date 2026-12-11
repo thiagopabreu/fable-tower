@@ -36,8 +36,10 @@ public partial class PrototypeBaseline : Node
 			CheckSharedDefinitions();
 			RecruitScenario.Check();
 			RngScenario.Check();
+			DeckScenario.Check();
 			CombatManaScenario.Check();
 			ArcherScenario.Check();
+			RuneCombatScenario.Check();
 			CheckDeterministicCombat();
 			CheckReorderedCatalog();
 			CheckBoardConfiguration();

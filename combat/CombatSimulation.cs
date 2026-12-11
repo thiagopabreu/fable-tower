@@ -13,6 +13,7 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 	private const double TickTolerance = 1e-9;
 	/// <summary>Folga de ponto flutuante na distância, para o alcance do projétil valer de forma inclusiva. Não há epsilon de distância no projeto.</summary>
 	private const double RangeTolerance = 1e-6;
+	private readonly List<CreatureState> affected = [];
 	private int nextProjectileId = 1;
 
 	/// <summary>Segundos simulados desde o último <see cref="Reset"/>.</summary>
@@ -39,6 +40,50 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 		projectileEvents.Clear();
 		SimTime = 0;
 		nextProjectileId = 1;
+		// Escudos e lentidões não persistem entre combates; a vida e o demais estado dos sobreviventes não são tocados.
+		foreach (var unit in affected)
+			unit.Effects.Clear();
+		affected.Clear();
+	}
+
+	/// <summary>
+	/// Dano direto de efeito (Runa): sem atacante, projétil, alcance nem redução de linha de frente. Passa pelo escudo e pelo
+	/// mesmo ponto de dano dos golpes. Devolve falso, sem alterar o estado, se o alvo for nulo ou morto ou o valor não for positivo e finito.
+	/// </summary>
+	public bool ApplyDirectDamage(CreatureState target, float amount)
+	{
+		if (target is not { IsAlive: true } || !float.IsFinite(amount) || amount <= 0)
+			return false;
+		Strike(null, target, amount, null, trace: false);
+		return true;
+	}
+
+	/// <summary>Soma uma instância de escudo que expira sozinha após <paramref name="duration"/> segundos simulados (decisão 074).</summary>
+	public bool AddShield(CreatureState target, float amount, float duration)
+	{
+		if (target is not { IsAlive: true } || !IsPositive(amount) || !IsPositive(duration))
+			return false;
+		target.Effects.AddShield(amount, duration);
+		Track(target);
+		return true;
+	}
+
+	/// <summary>Soma uma lentidão com fator em (0, 1] sobre a velocidade de movimento e de ataque. As instâncias compõem por produto.</summary>
+	public bool AddSlow(CreatureState target, float factor, float duration)
+	{
+		if (target is not { IsAlive: true } || !IsPositive(factor) || factor > 1 || !IsPositive(duration))
+			return false;
+		target.Effects.AddSlow(factor, duration);
+		Track(target);
+		return true;
+	}
+
+	private static bool IsPositive(float value) => float.IsFinite(value) && value > 0;
+
+	private void Track(CreatureState unit)
+	{
+		if (!affected.Contains(unit))
+			affected.Add(unit);
 	}
 
 	/// <summary>Confere a casa de formação e a presença no exército antes de conceder a defesa frontal.</summary>
@@ -66,6 +111,9 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 			UpdateUnit(unit, opponents, traces, dt);
 		foreach (var unit in opponents)
 			UpdateUnit(unit, allies, traces, dt);
+		// Ao fim do passo: um efeito de duração D vale por exatamente D segundos de passos.
+		foreach (var unit in affected)
+			unit.Effects.Advance(dt);
 	}
 
 	/// <summary>Guarda a ordem das peças e reserva a origem e o destino das que estão em movimento.</summary>
@@ -88,18 +136,21 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 	{
 		unit.Flash = Math.Max(0, unit.Flash - dt);
 		double range = Math.Max(1, unit.Definition.AttackRange);
+		// Lentidão (decisão 075): escala o tempo do movimento, da recarga, do disparo de Caçador e do ataque em andamento.
+		// Sem lentidão o fator é exatamente 1 e o passo permanece idêntico. Projéteis já lançados não são afetados.
+		double pace = dt * unit.Effects.SlowFactor;
 		if (!unit.IsAlive)
 		{
 			// Só o ataque que resolve após a morte do atacante continua a ser processado.
 			if (unit.Attack is { SurvivesDeath: true } survivor)
-				UpdateAttack(unit, survivor, targets, traces, range, dt);
+				UpdateAttack(unit, survivor, targets, traces, range, pace);
 			return;
 		}
-		unit.Cooldown -= dt;
-		unit.Hunter?.Advance(dt);
+		unit.Cooldown -= pace;
+		unit.Hunter?.Advance(pace);
 		if (unit.Attack is { } attack)
 		{
-			UpdateAttack(unit, attack, targets, traces, range, dt);
+			UpdateAttack(unit, attack, targets, traces, range, pace);
 			return;
 		}
 		var nearest = Nearest(unit, targets);
@@ -122,7 +173,7 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 
 		if (unit.IsMoving)
 		{
-			unit.Position = unit.Position.MoveToward(unit.Destination, (float)(dt * movementSpeed));
+			unit.Position = unit.Position.MoveToward(unit.Destination, (float)(pace * movementSpeed));
 			if (unit.Position == unit.Destination)
 			{
 				occupied.Remove(unit.StepOrigin);
@@ -346,10 +397,11 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 		return null;
 	}
 
-	/// <summary>Aplica o dano até o limite de zero de vida e registra o efeito visual do golpe.</summary>
+	/// <summary>Ponto único de dano: o escudo absorve primeiro, a vida perde o restante até zero e o golpe registra o efeito visual.</summary>
 	private static void Strike(CreatureState attacker, CreatureState target, double damage, List<AttackTrace> traces,
 		bool trace = true)
 	{
+		damage = target.Effects.Absorb(damage);
 		target.Health = Math.Max(0, target.Health - damage);
 		target.Flash = 0.22;
 		if (damage > 0)
