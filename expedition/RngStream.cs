@@ -7,9 +7,10 @@ public enum RngStream
 	Opening = 1,
 	Encounter = 2,
 	Deck = 3,
-	Node = 4,
+	Node = 4, // Identidade reservada ao sorteio de nó único anterior ao mapa.
 	Chest = 5,
 	Loot = 6,
 	Merchant = 7,
 	Cooldown = 8,
+	Map = 9,
 }

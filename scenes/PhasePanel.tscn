@@ -161,21 +161,6 @@ theme_override_colors/font_hover_color = Color(0.12549019607843137, 0.1529411764
 theme_override_colors/font_pressed_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
 text = "Collect reward"
 
-[node name="Open" type="Button" parent="."]
-offset_left = 22
-offset_top = 315
-offset_right = 350
-offset_bottom = 365
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 15
-theme_override_styles/normal = SubResource("primary_normal")
-theme_override_styles/hover = SubResource("primary_hover")
-theme_override_styles/pressed = SubResource("primary_pressed")
-theme_override_colors/font_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
-theme_override_colors/font_hover_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
-theme_override_colors/font_pressed_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
-text = "Open reward"
-
 [node name="Ascend" type="Button" parent="."]
 offset_left = 22
 offset_top = 315
@@ -213,6 +198,5 @@ theme_override_colors/font_pressed_color = Color(0.12549019607843137, 0.15294117
 text = "New expedition"
 
 [connection signal="pressed" from="Claim" to="." method="RequestClaim"]
-[connection signal="pressed" from="Open" to="." method="RequestOpen"]
 [connection signal="pressed" from="Ascend" to="." method="RequestAscend"]
 [connection signal="pressed" from="Restart" to="." method="RequestRestart"]

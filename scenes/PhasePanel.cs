@@ -2,12 +2,12 @@ using Godot;
 
 public partial class PhasePanel : Control
 {
-    [Signal] public delegate void OpenRequestedEventHandler();
+    [Signal] public delegate void OpenRequestedEventHandler(int floor, int lane);
     [Signal] public delegate void ClaimRequestedEventHandler();
     [Signal] public delegate void AscendRequestedEventHandler();
     [Signal] public delegate void RestartRequestedEventHandler();
     private Label eyebrow, heading, summary, detail, liftSummary, ending;
-    private Button open, claim, ascend, restart;
+    private Button claim, ascend, restart;
     private MerchantPanel merchant;
     private ColorRect backdrop;
     private ProgressBar progress;
@@ -20,7 +20,6 @@ public partial class PhasePanel : Control
         detail = GetNode<Label>("Detail");
         liftSummary = GetNode<Label>("LiftSummary");
         ending = GetNode<Label>("Ending");
-        open = GetNode<Button>("Open");
         claim = GetNode<Button>("Claim");
         ascend = GetNode<Button>("Ascend");
         restart = GetNode<Button>("Restart");
@@ -30,7 +29,7 @@ public partial class PhasePanel : Control
         progress = GetNode<ProgressBar>("Progress");
     }
 
-    private void RequestOpen() => EmitSignal(SignalName.OpenRequested);
+    internal void RequestOpen(int floor, int lane) => EmitSignal(SignalName.OpenRequested, floor, lane);
     private void RequestClaim() => EmitSignal(SignalName.ClaimRequested);
     private void RequestAscend() => EmitSignal(SignalName.AscendRequested);
     private void RequestRestart() => EmitSignal(SignalName.RestartRequested);
@@ -53,7 +52,7 @@ public partial class PhasePanel : Control
                 NodeKind.Chest => "Chest",
                 NodeKind.Merchant => "Merchant",
                 NodeKind.BonusMana => "Bonus mana",
-                _ => "Floor cleared"
+                _ => "Choose your route"
             },
             ExpeditionPhase.Victory => "The tower is yours",
             ExpeditionPhase.Stalemate => "Combat stalled",
@@ -77,7 +76,7 @@ public partial class PhasePanel : Control
                 NodeKind.BonusMana => $"Gain +{run.Rules.BonusMana} mana.",
                 _ => DescribeMerchantBalance(node, run.Coins)
             },
-            _ => ""
+            _ => "Choose a connected stop on the tower map."
         };
         ending.Visible = !reward && !lift;
         ending.Text = phase switch
@@ -88,8 +87,6 @@ public partial class PhasePanel : Control
         };
         progress.Visible = lift;
         if (lift) progress.Value = 0;
-        open.Visible = node?.State == NodeState.Closed;
-        open.Text = node?.Kind == NodeKind.Merchant ? "Visit merchant" : "Open reward";
         claim.Visible = node is { State: NodeState.Open, Kind: not NodeKind.Merchant };
         claim.Text = node?.Kind == NodeKind.Chest ? "Collect chest contents" : "Collect bonus mana";
         ascend.Visible = node?.State == NodeState.Resolved;

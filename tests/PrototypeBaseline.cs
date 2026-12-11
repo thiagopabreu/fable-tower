@@ -146,8 +146,14 @@ public partial class PrototypeBaseline : Node
 		var home = survivor.Home;
 		survivor.Health = 31.0;
 		int deckSize = Run.DeckSize;
+		var routeMap = hud.GetNode<Control>("RouteMap");
+		Require(routeMap.IsVisibleInTree() &&
+			Enumerable.Range(1, Run.Map.FinalFloor - 1).All(floor =>
+				Enumerable.Range(0, RewardMap.LaneCount).All(lane =>
+					routeMap.GetNode<Button>($"Stop_{floor:D2}_{lane}").Disabled)),
+			"The full route map must be visible before the first battle, with future stops unavailable.");
 		bool checkedMerchant = false;
-		for (int floor = 1; floor <= 10; floor++)
+		for (int floor = 1; floor <= Run.Map.FinalFloor; floor++)
 		{
 			hud.GetNode<Button>("Base/Controls/Start").EmitSignal(BaseButton.SignalName.Pressed);
 			// Em combate a mão continua visível (para as Runas), mas as criaturas ficam desabilitadas e não há botão de início.
@@ -160,13 +166,25 @@ public partial class PrototypeBaseline : Node
 			game._Process(0.05);
 			if (floor == 10)
 			{
-				Require(Phase == ExpeditionPhase.Victory && checkedMerchant, "The fixture must visit a merchant and reach victory.");
+				Require(Phase == ExpeditionPhase.Victory && checkedMerchant && Run.Route.Count == Run.Map.FinalFloor - 1 &&
+					routeMap.GetNode<Button>("Guardian").IsVisibleInTree(),
+					"The fixture must visit a merchant, traverse every map layer and reach the Guardian.");
 				return;
 			}
 
-			var node = Run.CurrentNode;
-			Require(Phase == ExpeditionPhase.Reward && node is { State: NodeState.Closed }, "Missing closed reward node.");
+			Require(Phase == ExpeditionPhase.Reward && Run.CurrentNode == null,
+				"Winning must show route choices without opening a stop.");
+			int lane = Enumerable.Range(0, RewardMap.LaneCount).First(candidate => Run.CanOpenNode(floor, candidate));
+			var routeBeforeChoice = Run.Route.ToArray();
+			var stop = routeMap.GetNode<Button>($"Stop_{floor:D2}_{lane}");
+			Require(stop.IsVisibleInTree() && !stop.Disabled, "A reachable route stop must be enabled after victory.");
 			int mana = Run.Mana;
+			NodeKind rewardKind = Run.Map.KindAt(floor, lane);
+			stop.EmitSignal(BaseButton.SignalName.Pressed);
+			var node = Run.CurrentNode;
+			Require(node is { State: NodeState.Open } && node.Kind == rewardKind &&
+				Run.Route.SequenceEqual(routeBeforeChoice.Append(lane)),
+				"Clicking a reachable map stop must record and open that exact reward.");
 			int rewardMana = node.Kind switch
 			{
 				NodeKind.Chest => node.ChestMana,
@@ -174,11 +192,7 @@ public partial class PrototypeBaseline : Node
 				_ => 0
 			};
 			game.Ascend();
-			Require(Phase == ExpeditionPhase.Reward, "A closed node must block ascent.");
-			var open = game.Hud.Panel.GetNode<Button>("Open");
-			Require(open.IsVisibleInTree(), "The node's Open button is hidden.");
-			open.EmitSignal(BaseButton.SignalName.Pressed);
-			Require(node.State == NodeState.Open, "Opening must remain a player action.");
+			Require(Phase == ExpeditionPhase.Reward, "An unresolved stop must block ascent.");
 			if (node.Kind == NodeKind.Merchant)
 			{
 				if (!checkedMerchant)
@@ -267,8 +281,9 @@ public partial class PrototypeBaseline : Node
 			"Combat must end in stalemate at exactly 3,600 ticks with both sides alive.");
 
 		var panel = game.Hud.Panel;
-		Require(!panel.GetNode<Button>("Open").IsVisibleInTree() &&
-			!panel.GetNode<Button>("Claim").IsVisibleInTree() &&
+		var routeMap = hud.GetNode<Control>("RouteMap");
+		Require(routeMap.GetChildren().OfType<Button>().Where(button => button.Name.ToString().StartsWith("Stop_", StringComparison.Ordinal))
+			.All(button => button.Disabled) && !panel.GetNode<Button>("Claim").IsVisibleInTree() &&
 			!panel.GetNode<Button>("Ascend").IsVisibleInTree() &&
 			!panel.GetNode<ProgressBar>("Progress").IsVisibleInTree(),
 			"A stalemate exposed a reward or the ascent progress bar.");
@@ -311,7 +326,8 @@ public partial class PrototypeBaseline : Node
 			message.Text == "Your deck is unchanged.",
 			"Losing an ally must not remove a card and must report an unchanged deck.");
 
-		game.OpenNode();
+		int lane = Enumerable.Range(0, RewardMap.LaneCount).First(candidate => Run.CanOpenNode(Run.Floor, candidate));
+		game.OpenNode(Run.Floor, lane);
 		game.ClaimReward();
 		game.Ascend();
 		game._Process(3.0);
@@ -808,8 +824,12 @@ public partial class PrototypeBaseline : Node
 		foreach (var enemy in Run.Foes)
 			enemy.Health = 0;
 		game._Process(0.05);
-		game.OpenNode();
-		game.LeaveMerchant();
+		int routeLane = Enumerable.Range(0, RewardMap.LaneCount).First(candidate => Run.CanOpenNode(Run.Floor, candidate));
+		game.OpenNode(Run.Floor, routeLane);
+		var selectedKind = Run.CurrentNode.Kind;
+		if (selectedKind == NodeKind.Merchant) game.LeaveMerchant();
+		else if (selectedKind == NodeKind.Chest) game.ClaimReward();
+		else game.ClaimReward();
 		game.Ascend();
 		game._Process(3.0);
 

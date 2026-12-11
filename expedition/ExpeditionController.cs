@@ -190,14 +190,15 @@ public partial class ExpeditionController : Control
 		Board.Interaction.ClearDrag();
 		Inspected = null;
 		Phase = !survivors ? ExpeditionPhase.Defeat :
-			Run.Floor == Run.Rules.FinalFloor ? ExpeditionPhase.Victory : ExpeditionPhase.Reward;
+			Run.Floor == Run.Map.FinalFloor ? ExpeditionPhase.Victory : ExpeditionPhase.Reward;
 		note = losses == 0 ? "All your creatures survived." : "Your deck is unchanged.";
 		Refresh();
 	}
 
-	public void OpenNode()
+	public void OpenNode(int floor, int lane)
 	{
-		if (Phase == ExpeditionPhase.Reward) PresentRewardAction(Run.OpenNode());
+		if (Phase == ExpeditionPhase.Reward && aimingItem == null)
+			PresentRewardAction(Run.OpenNode(floor, lane));
 	}
 
 	public void ClaimReward()

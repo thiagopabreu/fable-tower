@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scenes/ExpeditionHud.cs" id="hud"]
 [ext_resource type="PackedScene" path="res://scenes/PhasePanel.tscn" id="panel"]
 [ext_resource type="Script" path="res://scenes/ManaCrystal.cs" id="mana_icon"]
+[ext_resource type="Script" path="res://scenes/RewardMapPanel.cs" id="route_map"]
 
 [ext_resource type="PackedScene" path="res://scenes/SummonCard.tscn" id="1_nkjil"]
 [ext_resource type="PackedScene" path="res://scenes/CreatureSheet.tscn" id="sheet"]
@@ -200,6 +201,14 @@ mouse_filter = 2
 visible = false
 mouse_default_cursor_shape = 2
 text = "Cancel aim"
+
+[node name="RouteMap" type="Control" parent="."]
+visible = false
+offset_left = 532
+offset_top = 100
+offset_right = 890
+offset_bottom = 496
+script = ExtResource("route_map")
 
 [node name="PhasePanel" parent="." unique_id=1647680902 instance=ExtResource("panel")]
 offset_left = 751

@@ -43,7 +43,8 @@ internal static class RngScenario
 
 		Require((int)RngStream.Opening == 1 && (int)RngStream.Encounter == 2 && (int)RngStream.Deck == 3 &&
 			(int)RngStream.Node == 4 && (int)RngStream.Chest == 5 && (int)RngStream.Loot == 6 &&
-			(int)RngStream.Merchant == 7 && (int)RngStream.Cooldown == 8, "An RngStream value was renumbered.");
+			(int)RngStream.Merchant == 7 && (int)RngStream.Cooldown == 8 && (int)RngStream.Map == 9,
+			"An RngStream value was renumbered or Map did not receive a new value.");
 	}
 
 	private static void CheckStreamsAndSalts()

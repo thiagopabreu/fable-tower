@@ -55,7 +55,7 @@ O jogador lidera um grupo de aliados pela subida de uma torre misteriosa, fazend
 
 ### Motivação, agência e aprendizado
 
-O jogador é motivado a aprimorar a formação e o deck, descobrir peças complementares, adaptar-se às ameaças e levar sobreviventes adiante. A agência atualmente vem do recrutamento, posicionamento, gestão da mão e do deck, escolha de nós e compras no Mercador e, como direção de design aprovada ainda não verificada como jogável, do momento de uso e da seleção de alvos das magias.
+O jogador é motivado a aprimorar a formação e o deck, descobrir peças complementares, adaptar-se às ameaças e levar sobreviventes adiante. A agência vem do recrutamento, posicionamento, gestão da mão e do deck e da escolha de rota: o mapa completo da run fica visível desde o início, com nós alcançáveis e caminhos futuros. A rota escolhida determina as paradas de recompensa, mas não remove combates. A direção aprovada do mapa ainda não foi implementada. O momento de uso e a seleção de alvos das magias também são direções aprovadas ainda não verificadas como jogáveis.
 
 O protótipo apresenta uma etapa de preparação antes do combate, mas ainda não foram definidos um tutorial formal, uma sequência de integração, a dificuldade de aprendizado, o público-alvo ou as necessidades de acessibilidade. A complexidade deve surgir da interação entre sistemas compreensíveis; nenhuma curva de aprendizado específica foi aprovada.
 
@@ -63,7 +63,7 @@ O protótipo apresenta uma etapa de preparação antes do combate, mas ainda nã
 
 ### Ciclo principal
 
-Avaliar o próximo encontro, os sobreviventes, as ofertas e os recursos → recrutar ou reorganizar aliados e considerar a composição → confirmar a formação → resolver o combate automático usando as intervenções disponíveis conforme definidas → resolver vitória, derrota ou empate e as consequências das baixas → escolher uma recompensa quando elegível → subir e preparar-se para o próximo andar.
+Consultar o mapa e avaliar o próximo encontro, os sobreviventes e os recursos → recrutar ou reorganizar aliados e considerar a composição → confirmar a formação → resolver o combate automático usando as intervenções disponíveis conforme definidas → resolver o resultado e as consequências das baixas → após uma vitória nos andares 1–9, escolher e resolver um nó alcançável no mapa → subir e preparar-se para o próximo andar. Todos os combates continuam obrigatórios.
 
 ### Ciclos secundário e meta
 
@@ -77,7 +77,7 @@ Avaliar o próximo encontro, os sobreviventes, as ofertas e os recursos → recr
 |---|---|
 | Preparação | Inspecionar criaturas e ofertas, invocar cartas de criatura, usar Runas e organizar aliados (sem nova rolagem, decisão 066); a mão de 7 cartas é reposta após cada ação (decisão 064). Iniciar a batalha confirma a formação. |
 | Combate | As criaturas lutam automaticamente; o jogador pode inspecionar criaturas vivas. O protótipo atual não implementa o sistema de magias planejado. |
-| Recompensa | Comportamento histórico do protótipo: após vencer os andares 1–9, escolher uma espécie ainda não descoberta ou mana bônus. Direção aprovada (decisão 062): cada andar 1–9 tem um nó sorteado por seed entre Baú, Mercador e Mana bônus (seção 6.9). |
+| Recompensa e mapa | O protótipo atual gera um único nó por andar, sorteado por seed. Direção aprovada (decisões 062 e 090, ainda não implementada): mapa inteiro visível, com escolha de rota entre nós Baú, Mercador e Mana bônus após vitórias dos andares 1–9; ver seção 6.9. |
 | Subida | Uma sequência do elevador avança um andar. Ao chegar, recompensa e renda são aplicadas, sobreviventes retornam às células designadas e o próximo encontro e a mão são criados. |
 | Vitória | No protótipo de dez andares, derrotar o Bell Guardian no andar 10 enquanto ao menos um aliado sobrevive. |
 | Derrota | Perder todos os aliados encerra a partida; essa condição tem precedência se ambos os lados ficarem sem sobreviventes. |
@@ -184,7 +184,11 @@ A mana do protótipo é um recurso de loja usado para invocações e novas rolag
 
 ### 6.9 Sistema de recompensas
 
-**Aprovado (decisão 062, 2026-12-11):** cada andar de 1 a 9 tem um nó sorteado por seed entre Baú, Mercador e Mana bônus. A descoberta de espécies vem somente de baús (sem armadilha por ora); o Mercador não vende espécies. A descoberta também serve para acrescentar peças mais fortes ao baralho. **Aprovado (decisão 079):** o baú nunca entrega espécie já possuída ou inicial; a descoberta é só de espécies que o jogador não tem. O pool descobrível tem 3 espécies fora do deck (Rastreador, Guerreiro 2 e Mago 2), com uma cópia por espécie por expedição. A descoberta permanece registrada mesmo que sua única cópia seja perdida posteriormente. Guerreiro 2 e Mago 2 ainda não têm conceito de criatura. **Aprovado (decisão 077):** os nós são abertos por clique; o jogador abre e escolhe o nó, sem abertura automática. **Em aberto:** pesos dos nós, repetição seguida e baú com pool esgotado. Cada subida também concede a renda básica, independentemente do nó. Isso substitui a escolha entre descoberta e mana bônus do protótipo, e as referências a Oracle, Watcher e Fenrir estão obsoletas (decisão 012).
+**Aprovado (decisão 090; implementação: não implementado):** cada run gera uma única vez e pela seed um mapa completo de recompensas, visível desde o início. Após vencer cada andar de 1 a 9, o jogador escolhe um nó alcançável clicando nele; essa escolha registra a rota e abre o nó antes da subida. O nó não é aberto automaticamente. A recompensa é resolvida pela ação específica do nó. O mapa tem 9 camadas de recompensa, cada uma com 3 faixas. Cada nó se conecta à faixa igual e às faixas adjacentes na camada seguinte; os três nós da primeira camada são acessíveis a partir do início, e os nós da última convergem no Bell Guardian do andar 10. Todos os combates são obrigatórios. A rota escolhida permanece marcada; nós e linhas mostram as opções futuras (decisão 077).
+
+Os tipos dos nós são sorteados pelo fluxo isolado do mapa entre Baú, Mercador e Mana bônus. Os pesos de protótipo 40/30/30 (respectivamente) são hipóteses, assim como as 3 faixas e 9 camadas; repetição de tipos é permitida. O mapa não é rerrolado nem adaptado ao estado da run. A renda-base da subida é concedida independentemente da rota. Esses parâmetros aguardam validação em playtest e não são balanceamento final.
+
+A descoberta de espécies vem somente de baús (sem armadilha por ora); o Mercador não vende espécies. A descoberta também serve para acrescentar peças mais fortes ao baralho. **Aprovado (decisão 079):** o baú nunca entrega espécie já possuída ou inicial; a descoberta é só de espécies que o jogador não tem. O pool descobrível tem 3 espécies fora do deck (Rastreador, Guerreiro 2 e Mago 2), com uma cópia por espécie por expedição. A descoberta permanece registrada mesmo que sua única cópia seja perdida posteriormente. Guerreiro 2 e Mago 2 ainda não têm conceito de criatura. Os efeitos dos tipos de nó permanecem conforme definidos nesta seção. A decisão 090 substitui a distribuição de nó único da decisão 062; a decisão 062 continua valendo para descoberta exclusiva por baús e a restrição do Mercador. As referências a Oracle, Watcher e Fenrir estão obsoletas (decisão 012).
 
 **Mercador (decisões 058 e 062, 2026-12-11):** vende artefatos (só a Ferradura de Vigia por ora) e consumíveis de cura, com 3 slots fixos (Ferradura de Vigia, Ataduras e Elixir da Torre; decisão 080). Não vende espécies. As compras usam moedas (decisão 069). O Mercador reabastece a cada visita; a Ferradura de Vigia tem limite de 1 compra por run (decisão 080).
 
@@ -336,7 +340,7 @@ Conteúdos futuros devem acrescentar uma função de gameplay ou identidade dist
 
 ### Torre, arena e andares
 
-A ambientação é uma torre noturna com um elevador ascendente. O protótipo usa uma arena fixa de 4 × 4 durante uma expedição de dez andares. Biomas, mapas, arenas, exploração e geração procedural adicionais não foram especificados. Uma direção de produção menciona mais de dez andares e um chefe final diferente, com tom solene, mas o total de andares e a identidade do chefe continuam sem definição e não constituem escopo aprovado.
+A ambientação é uma torre noturna com um elevador ascendente. O protótipo usa uma arena fixa de 4 × 4 durante uma expedição de dez andares. A geração aprovada de rotas de recompensa é definida na seção 6.9: trata-se de um mapa de nós entre os combates, não de novas áreas ou de caminhos que eliminam encontros; sua implementação ainda não existe. Biomas, outras arenas e exploração além desse mapa de rotas não foram especificados. Uma direção de produção menciona mais de dez andares e um chefe final diferente, com tom solene, mas o total de andares e a identidade do chefe continuam sem definição e não constituem escopo aprovado.
 
 ### Calendário de encontros do protótipo
 
@@ -442,8 +446,8 @@ Os arquivos J2 de composição, ativação, sinais de sinergia, dano de Warrior 
 - **Efeitos de sinergia:** definir beneficiários, valores, momento de atualização após baixas, tratamento de cópias, acúmulo, comportamento de HP de Human e limiares além de duas espécies.
 - **Magias e habilidades:** a Alternativa A está aprovada (seção 6.7). Em aberto: composição final das 6 Runas do grimório, regra da desaceleração de inimigo como carta, fonte de novas Runas (etéreas, finitas), resolução da elegibilidade, seleção de alvos por carta e efeitos após confirmação.
 - **Mercador e artefatos:** valores, chances de saque, teto e preços das moedas (hipóteses) e fontes de moedas por eventos (a definir). Resolvidos pela decisão 080: slots fixos, limite de 1 Ferradura por run e bloqueio de cura em alvo cheio.
-- **Runas e nós:** valores dos tetos de lentidão (0,5) e de escudo (2 escudos, 30 total), hipóteses a simular com a vida máxima real, ainda não implementados; fonte de novas Runas; distinção entre cancelar a mira e conjurar sem alvo (A CONFIRMAR); pesos dos nós, repetição seguida e baú com pool esgotado.
-- **Seed e interface:** onde fica o registro da seed e se vale no Restart; interface de 7 cartas, moedas e consumíveis. As aprovações técnicas (ruptura das seeds antigas, RNG próprio, extração prévia de ExpeditionRun, redação dos 2 ADRs; decisão 081) estão dadas como direção; os ADRs estão `PROPOSED` e a implementação não existe.
+- **Runas e recompensas:** valores dos tetos de lentidão (0,5) e de escudo (2 escudos, 30 total), hipóteses a simular com a vida máxima real, ainda não implementados; fonte de novas Runas; distinção entre cancelar a mira e conjurar sem alvo (A CONFIRMAR). Para o mapa aprovado na decisão 090, playtest deve validar se 3 faixas, 9 camadas e os pesos 40/30/30 produzem escolhas compreensíveis e relevantes. A resolução de um baú quando o pool de espécies elegíveis se esgota ainda precisa ser confirmada como regra de design.
+- **Seed e interface:** onde fica o registro da seed e se vale no Restart; exibição e leitura do mapa de rotas; interface de 7 cartas, moedas e consumíveis. As aprovações técnicas (ruptura das seeds antigas, RNG próprio, extração prévia de ExpeditionRun, redação dos 2 ADRs; decisão 081) estão dadas como direção; os ADRs estão `PROPOSED` e a implementação não existe.
 - **Deck e mão:** o que a mão contém com menos de 7 cartas disponíveis.
 - **Valores de teste:** consolidação valor a valor pelo Game Director após o playtest; veja [Balanceamento](balacing.md).
 - **Elenco/progressão de criaturas:** estabelecer relação entre nível e poder, regras de cópias iniciais, semântica das variantes, futuras espécies e detalhes de habilidades.

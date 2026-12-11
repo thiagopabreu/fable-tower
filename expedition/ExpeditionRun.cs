@@ -37,7 +37,10 @@ public sealed class ExpeditionRun
 	public int ReshuffleCount => deck.ReshuffleCount;
 	public Inventory Inventory { get; }
 	public int Coins => Inventory.Coins;
-	/// <summary>Nó de recompensa do andar vencido, ou nulo fora da fase de recompensa (andar final, derrota ou novo andar).</summary>
+	public RewardMap Map { get; }
+	/// <summary>Faixas escolhidas, em ordem de subida. O índice zero corresponde à recompensa do andar 1.</summary>
+	public IReadOnlyList<int> Route { get; }
+	/// <summary>Parada escolhida no andar vencido, ou nulo enquanto o jogador ainda não escolheu.</summary>
 	public RewardNode CurrentNode { get; private set; }
 	/// <summary>Moedas que o loot do último combate vencido realmente adicionou ao inventário (após o teto).</summary>
 	public int LootCoins { get; private set; }
@@ -68,6 +71,7 @@ public sealed class ExpeditionRun
 	private readonly HashSet<string> ownedSpecies;
 	private readonly CombatArtifacts artifacts = new();
 	private readonly List<HandCard> hand = [];
+	private readonly List<int> route = [];
 	private readonly HashSet<string> allyIds;
 	private readonly CreatureDefinition[] enemySpecies;
 	private readonly Formation formation;
@@ -106,6 +110,8 @@ public sealed class ExpeditionRun
 		runes = RunValidator.ValidateRunes(rules.Runes, catalog);
 		RunValidator.ValidateItems(rules.Items);
 		RunValidator.ValidateRewardNodes(rules, allyIds);
+		Map = new RewardMap(rules, Seed);
+		Route = route.AsReadOnly();
 		items = rules.Items.ToDictionary(item => item.Id, StringComparer.Ordinal);
 		if (rules.HandLimit < 1 || rules.MaximumCoins < 0)
 			throw new ArgumentException("The hand limit must be positive and the coin cap non-negative.");
@@ -200,7 +206,7 @@ public sealed class ExpeditionRun
 		int count = Math.Min(cells.Count, 1 + Floor / 3);
 		for (int i = 0; i < count; i++)
 		{
-			string speciesId = Floor == Rules.FinalFloor && i == 0
+			string speciesId = Floor == Map.FinalFloor && i == 0
 				? Enemies.FinalBossId : available[encounter.NextInt(available.Length)].SpeciesId;
 			foes.Add(CreateUnit(speciesId, cells[i], true));
 		}
@@ -381,7 +387,7 @@ public sealed class ExpeditionRun
 
 	/// <summary>
 	/// Remove as baixas do tabuleiro e devolve quantas caíram. O deck não muda: a carta da criatura já está no descarte (decisão 071).
-	/// Numa vitória concluída, sorteia o loot de moedas e o nó de recompensa do andar (exceto no andar final), uma vez por andar.
+	/// Numa vitória concluída, sorteia o loot de moedas uma vez e libera a escolha de rota nos andares de recompensa.
 	/// </summary>
 	internal int Settle()
 	{
@@ -392,8 +398,6 @@ public sealed class ExpeditionRun
 		{
 			floorSettled = true;
 			LootCoins = Inventory.AddCoins(RollLoot());
-			if (Floor < Rules.FinalFloor)
-				CurrentNode = CreateNode();
 		}
 		return losses;
 	}
@@ -412,10 +416,9 @@ public sealed class ExpeditionRun
 		return drops;
 	}
 
-	/// <summary>Cria o nó do andar atual: tipo pelo stream Node e carga pelo stream Chest, ambos com o andar como sal.</summary>
-	private RewardNode CreateNode()
+	/// <summary>Cria a visita escolhida. A carga do baú usa o stream Chest com o andar como sal.</summary>
+	private RewardNode CreateNode(NodeKind kind)
 	{
-		var kind = RewardNode.RollKind(Rules, Seed, Floor);
 		switch (kind)
 		{
 			case NodeKind.Chest:
@@ -438,6 +441,22 @@ public sealed class ExpeditionRun
 		}
 	}
 
+	private bool HasReward => floorSettled && Floor < Map.FinalFloor;
+
+	/// <summary>Consulta se o nó indicado pode ser escolhido neste momento, sem alterar a rota.</summary>
+	public bool CanOpenNode(int floor, int lane) => HasReward && CurrentNode == null && floor == Floor &&
+		Map.HasConnection(floor - 1, route.Count == 0 ? RewardMap.AnchorLane : route[^1], lane);
+
+	/// <summary>Confirma a escolha de rota e abre o nó indicado, deixando a recompensa pronta para resolver.</summary>
+	public ActionResult OpenNode(int floor, int lane)
+	{
+		if (!CanOpenNode(floor, lane))
+			return ActionResult.Fail("This stop is unavailable.");
+		CurrentNode = CreateNode(Map.KindAt(floor, lane));
+		route.Add(lane);
+		return ActionResult.Success("Route chosen. Resolve this stop to ascend.");
+	}
+
 	/// <summary>Motivo pelo qual a ação do nó é rejeitada, ou nulo se o nó é do tipo certo e está aberto.</summary>
 	private string NodeBlocker(NodeKind kind)
 	{
@@ -445,23 +464,7 @@ public sealed class ExpeditionRun
 			return "There is no reward node.";
 		if (CurrentNode.Kind != kind)
 			return "This action does not belong to the current node.";
-		return CurrentNode.State switch
-		{
-			NodeState.Closed => "Open the node first.",
-			NodeState.Resolved => "This node is already resolved.",
-			_ => null
-		};
-	}
-
-	/// <summary>Abre o nó atual por clique (decisão 077). Nada é aplicado ao abrir: o jogador ainda executa a ação do nó.</summary>
-	public ActionResult OpenNode()
-	{
-		if (CurrentNode == null)
-			return ActionResult.Fail("There is no reward node.");
-		if (CurrentNode.State != NodeState.Closed)
-			return ActionResult.Fail("This node is already open.");
-		CurrentNode.State = NodeState.Open;
-		return ActionResult.Success("The node is open.");
+		return CurrentNode.State == NodeState.Resolved ? "This node is already resolved." : null;
 	}
 
 	/// <summary>
@@ -520,8 +523,7 @@ public sealed class ExpeditionRun
 	}
 
 	/// <summary>
-	/// Deixa o Mercador aberto, resolvendo o nó. Baús e mana bônus ficam resolvidos ao serem
-	/// reivindicados, o que mantém o conteúdo dos baús seguintes independente das ações do jogador.
+	/// Sai do Mercador e resolve o nó. Baús e mana bônus são resolvidos na coleta.
 	/// </summary>
 	public ActionResult Leave()
 	{
@@ -537,7 +539,7 @@ public sealed class ExpeditionRun
 	/// </summary>
 	public ActionResult UseConsumable(string itemId, CreatureState target)
 	{
-		if (!(InPreparation || CurrentNode != null))
+		if (!(InPreparation || HasReward))
 			return ActionResult.Fail("Healing is only possible outside combat.");
 		if (itemId == null || !items.TryGetValue(itemId, out var item) || item.Kind != ItemKind.Consumable)
 			return ActionResult.Fail("This item is unavailable.");
@@ -559,11 +561,11 @@ public sealed class ExpeditionRun
 	/// </summary>
 	internal ActionResult Advance()
 	{
-		if (Floor >= Rules.FinalFloor)
+		if (Floor >= Map.FinalFloor)
 			return ActionResult.Fail("The final floor has no ascent.");
-		if (CurrentNode == null)
+		if (!HasReward)
 			return ActionResult.Fail("The floor has not been cleared.");
-		if (CurrentNode.State != NodeState.Resolved)
+		if (CurrentNode?.State != NodeState.Resolved)
 			return ActionResult.Fail("Resolve the floor's node before ascending.");
 		AddMana(Rules.ManaPerFloor);
 		Floor++;

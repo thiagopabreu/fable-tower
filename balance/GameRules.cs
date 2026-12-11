@@ -40,7 +40,7 @@ public partial class GameRules : Resource
 	[Export] public Godot.Collections.Array<RuneDefinition> Runes { get; set; } = new();
 
 	[ExportGroup("Reward nodes")]
-	/// <summary>Pesos do sorteio do nó de recompensa dos andares 1 a 9 (decisão 062; 40/30/30 é hipótese). Sem restrição de repetição.</summary>
+	/// <summary>Pesos de cada nó do mapa gerado por seed (decisão 090; 40/30/30 é hipótese). Sem restrição de repetição.</summary>
 	[Export] public int ChestWeight { get; set; } = 40;
 	[Export] public int MerchantWeight { get; set; } = 30;
 	[Export] public int BonusManaWeight { get; set; } = 30;

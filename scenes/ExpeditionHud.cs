@@ -21,6 +21,8 @@ public partial class ExpeditionHud : Control
     private VBoxContainer consumables;
     private readonly Dictionary<string, Button> consumableButtons = new(StringComparer.Ordinal);
     private Control composition;
+    private RewardMapPanel routeMap;
+    private Vector2 routeMapHome;
     private CreatureSheet sheet;
     private Button start, cancelAim, closeRune;
     private bool preparing;
@@ -51,6 +53,9 @@ public partial class ExpeditionHud : Control
         closeRune = runePreview.GetNode<Button>("Close");
         sheet = GetNode<CreatureSheet>("CreatureSheet");
         Panel = GetNode<PhasePanel>("PhasePanel");
+        routeMap = GetNode<RewardMapPanel>("RouteMap");
+        routeMapHome = routeMap.Position;
+        routeMap.NodeSelected += Panel.RequestOpen;
         composition = GetNode<Control>("TeamComposition");
         compositionCounts = composition.GetNode<Label>("Counts");
     }
@@ -104,7 +109,7 @@ public partial class ExpeditionHud : Control
         previewSlot = aimingSlot >= 0 ? aimingSlot : inspectedRuneSlot;
         seedLabel.Text = $"Seed {run.Seed.ToString(CultureInfo.InvariantCulture)}";
         coins.Text = $"Coins {run.Coins}/{run.Inventory.MaximumCoins}";
-        floorLabel.Text = $"Floor {run.Floor:D2} / {run.Rules.FinalFloor:D2}";
+        floorLabel.Text = $"Floor {run.Floor:D2} / {run.Map.FinalFloor:D2}";
         manaLabel.Text = run.Mana.ToString();
         message.Text = note;
         composition.Visible = inspected == null && previewSlot < 0 && (preparing || inCombat);
@@ -114,6 +119,10 @@ public partial class ExpeditionHud : Control
         hand.Visible = preparing || inCombat;
         sheet.Present(run, inspected, board);
         Panel.Present(phase, run, losses, inspected != null);
+        routeMap.Visible = inspected == null && previewSlot < 0 && !aimingConsumable;
+        routeMap.Position = preparing || inCombat ? routeMapHome
+            : new Vector2(Panel.Position.X - routeMap.Size.X - 16, routeMapHome.Y);
+        routeMap.Present(run, phase == ExpeditionPhase.Reward && routeMap.Visible);
         UpdateComposition(run.Army.Count(unit => unit.IsAlive));
         PresentItems(preparing || phase == ExpeditionPhase.Reward);
         if (hand.Visible) PresentHand(aimingSlot);
