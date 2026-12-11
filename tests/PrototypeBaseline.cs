@@ -36,6 +36,7 @@ public partial class PrototypeBaseline : Node
 			CheckCombatGrid();
 			CheckSharedDefinitions();
 			RecruitScenario.Check();
+			RngScenario.Check();
 			CombatManaScenario.Check();
 			ArcherScenario.Check();
 			CheckDeterministicCombat();

@@ -19,7 +19,7 @@ public sealed class ExpeditionRun
 	public double CombatSimTime => combat.SimTime;
 	public IReadOnlyList<string> Deck { get; }
 	public int UndiscoveredCount => undiscovered.Count;
-	public bool HasFormationSpace => army.Count < Layout.AlliedCapacity;
+	public bool HasFormationSpace => formation.HasSpace;
 	public IReadOnlyList<string> MarkNames { get; } = Array.AsReadOnly(new[] { "", "Vital", "Astral", "Swift" });
 	public IReadOnlyList<string> MarkDescriptions { get; }
 	public int Floor { get; private set; } = 1;
@@ -28,15 +28,15 @@ public sealed class ExpeditionRun
 	public bool CombatStalemate { get; private set; }
 	internal CombatSynergies Synergies { get; }
 
-	private const double CombatStep = 1.0 / 60;
+	internal const double CombatStep = 1.0 / 60;
 	internal const int MaximumCombatTicks = 3600;
-	private const double MaximumMovementSpeed = 1 / CombatStep;
-	private readonly CombatSimulation combat;
+		private readonly CombatSimulation combat;
 	private readonly RandomNumberGenerator random = new();
 	private readonly Dictionary<string, CreatureDefinition> catalog;
 	private readonly HashSet<string> allyIds;
 	private readonly CreatureDefinition[] enemySpecies;
-	private readonly List<CreatureState> army = [];
+	private readonly Formation formation;
+	private List<CreatureState> army => formation.Units;
 	private readonly List<CreatureState> foes = [];
 	private readonly List<CreatureState> offers = [];
 	private readonly List<AttackTrace> traces = [];
@@ -51,16 +51,17 @@ public sealed class ExpeditionRun
 		Rules = rules;
 		Enemies = enemies;
 		Layout = new BoardLayout(rules);
+		formation = new Formation(Layout);
 		double movementSpeed = rules.MovementSpeed;
-		ValidateMovementSpeed(movementSpeed, Layout);
+		RunValidator.ValidateMovementSpeed(movementSpeed, Layout);
 		Seed = seed ?? Random.Shared.NextInt64();
 		random.Seed = unchecked((ulong)Seed);
 
-		ValidateSynergies(rules.Synergies);
+		RunValidator.ValidateSynergies(rules.Synergies);
 		Synergies = new CombatSynergies(rules.Synergies);
 		var definitions = allies.Species.Concat(enemies.Species).ToArray();
-		catalog = ValidateCatalog(definitions);
-		ValidateHunterShots(rules.Synergies, allies.Species);
+		catalog = RunValidator.ValidateCatalog(definitions);
+		RunValidator.ValidateHunterShots(rules.Synergies, allies.Species);
 		Species = Array.AsReadOnly(definitions);
 		allyIds = allies.Species.Select(species => species.SpeciesId).ToHashSet(StringComparer.Ordinal);
 		if (rules.StartingAllyIds.Length == 0 || rules.StartingAllyIds.Any(id => !allyIds.Contains(id)) ||
@@ -89,89 +90,8 @@ public sealed class ExpeditionRun
 		combat = new CombatSimulation(Rules, Layout, movementSpeed);
 		Mana = Rules.StartingMana;
 		var home = Layout.ClampToFormation(startingCell ?? new Vector2(1, Layout.FrontRow));
-		PlaceStartingAllies(rules.StartingAllyIds, home);
+		formation.PlaceStartingAllies(rules.StartingAllyIds, home, (speciesId, cell) => CreateUnit(speciesId, cell, false));
 		PrepareFloor();
-	}
-
-	/// <summary>O primeiro aliado ocupa a casa inicial e os demais as primeiras casas aliadas livres, na ordem da grade.</summary>
-	private void PlaceStartingAllies(IEnumerable<string> speciesIds, Vector2 firstCell)
-	{
-		var free = Layout.AlliedCells.Where(cell => cell != firstCell).GetEnumerator();
-		var cell = firstCell;
-		foreach (string speciesId in speciesIds)
-		{
-			army.Add(CreateUnit(speciesId, cell, false));
-			free.MoveNext();
-			cell = free.Current;
-		}
-	}
-
-	private static void ValidateMovementSpeed(double speed, BoardLayout layout)
-	{
-		float furthestCoordinate = Math.Max(layout.Size.X, layout.Size.Y) - 1;
-		// O passo precisa cobrir a distância entre floats adjacentes no ponto de menor precisão da grade.
-		double minimumSpeed = (MathF.BitIncrement(furthestCoordinate) - furthestCoordinate) / CombatStep;
-		if (!double.IsFinite(speed) || speed < minimumSpeed || speed > MaximumMovementSpeed)
-			throw new ArgumentOutOfRangeException(nameof(GameRules.MovementSpeed), speed,
-				FormattableString.Invariant(
-					$"MovementSpeed must be finite and between {minimumSpeed:R} and {MaximumMovementSpeed:R} cells per second for a {layout.Size.X}x{layout.Size.Y} board."));
-	}
-
-	/// <summary>Valida o catálogo de sinergias: identificadores e pares categoria e traço únicos, limite e valor do efeito.</summary>
-	private static void ValidateSynergies(IReadOnlyList<SynergyDefinition> synergies)
-	{
-		var ids = new HashSet<string>(StringComparer.Ordinal);
-		var traits = new HashSet<(TraitCategory, string)>();
-		foreach (var synergy in synergies)
-		{
-			if (synergy == null || string.IsNullOrWhiteSpace(synergy.Id) || !ids.Add(synergy.Id) ||
-				!Enum.IsDefined(synergy.Category) || !Enum.IsDefined(synergy.Effect) ||
-				string.IsNullOrWhiteSpace(synergy.Trait) || !traits.Add((synergy.Category, synergy.Trait)) ||
-				synergy.Threshold < 1 || !double.IsFinite(synergy.Value) || synergy.Value <= 0 ||
-				synergy.Effect == SynergyEffect.MaxHealthFlat && synergy.Value != Math.Truncate(synergy.Value) ||
-				synergy.Effect == SynergyEffect.HunterShot && !(double.IsFinite(synergy.Interval) && synergy.Interval > 0 &&
-					double.IsFinite(synergy.RangeBonus) && synergy.RangeBonus >= 0 &&
-					double.IsFinite(synergy.AimTime) && synergy.AimTime > 0))
-				throw new ArgumentException($"Invalid synergy '{synergy?.Id}'.");
-		}
-	}
-
-	/// <summary>Exige que o clipe do disparo de Caçador cubra a mira em todas as espécies do traço da sinergia.</summary>
-	private static void ValidateHunterShots(IReadOnlyList<SynergyDefinition> synergies, IEnumerable<CreatureDefinition> definitions)
-	{
-		foreach (var synergy in synergies.Where(synergy => synergy.Effect == SynergyEffect.HunterShot))
-			foreach (var definition in definitions)
-			{
-				string trait = synergy.Category == TraitCategory.Race ? definition.Race : definition.ClassName;
-				if (trait == synergy.Trait && !(definition.HunterShotDuration >= synergy.AimTime))
-					throw new ArgumentException($"'{definition.SpeciesId}' needs a hunter shot duration of at least {synergy.AimTime} s.");
-			}
-	}
-
-	/// <summary>Valida referências únicas e atributos necessários para criar e simular as criaturas.</summary>
-	private static Dictionary<string, CreatureDefinition> ValidateCatalog(IEnumerable<CreatureDefinition> definitions)
-	{
-		var byId = new Dictionary<string, CreatureDefinition>(StringComparer.Ordinal);
-		var columns = new HashSet<int>();
-		foreach (var definition in definitions)
-		{
-			if (definition == null || string.IsNullOrWhiteSpace(definition.SpeciesId) ||
-				!byId.TryAdd(definition.SpeciesId, definition))
-				throw new ArgumentException("Each creature must have a unique, non-empty species ID.");
-			if (definition.Visuals == null && (definition.AtlasColumn < 0 || !columns.Add(definition.AtlasColumn)))
-				throw new ArgumentException($"Atlas column must be non-negative and unique for '{definition.SpeciesId}'.");
-			if (!float.IsFinite(definition.SpriteSize) || definition.SpriteSize <= 0 ||
-				definition.BaseHealth <= 0 || definition.BaseDamage < 0 || definition.BasePower < 0 ||
-				definition.ManaCost < 0 || !double.IsFinite(definition.HunterShotDuration) || definition.HunterShotDuration < 0 ||
-				!double.IsFinite(definition.AttackInterval) || definition.AttackInterval <= 0 ||
-				!double.IsFinite(definition.AttackRange) || definition.AttackRange <= 0 ||
-				definition.FirstEncounterFloor < 1 || definition.BellStrikeInterval < 0 || definition.BellStrikeDamage < 0 ||
-				(definition.BellStrikeInterval == 0) != (definition.BellStrikeDamage == 0) ||
-				definition.Level < 0 || definition.Ability is { } ability &&
-				!(ability.IsValid() && AbilityDefinition.IsValidTiming(definition.BasicContact, definition.BasicDuration)))
-				throw new ArgumentException($"Invalid creature attributes for '{definition.SpeciesId}'.");
-		}
-		return byId;
 	}
 
 	/// <summary>Cria uma criatura com estado próprio e aplica os atributos da marca e do andar.</summary>
@@ -261,19 +181,10 @@ public sealed class ExpeditionRun
 		return true;
 	}
 
-	public CreatureState AtCell(Vector2 cell) => army.FirstOrDefault(unit => unit.Home == cell);
+	public CreatureState AtCell(Vector2 cell) => formation.AtCell(cell);
 
 	/// <summary>Move um aliado para uma casa válida. Se ela estiver ocupada, troca as duas peças.</summary>
-	public bool TryPlaceAlly(CreatureState unit, Vector2 cell)
-	{
-		if (!Layout.IsAlliedCell(cell) || !army.Contains(unit))
-			return false;
-		var occupant = AtCell(cell);
-		if (occupant != null)
-			occupant.Position = occupant.Home = unit.Home;
-		unit.Position = unit.Home = cell;
-		return true;
-	}
+	public bool TryPlaceAlly(CreatureState unit, Vector2 cell) => formation.TryPlace(unit, cell);
 
 	/// <summary>Invoca a oferta na primeira casa aliada livre. A compra só consome mana depois de encontrar espaço.</summary>
 	public string Buy(int index)
@@ -285,44 +196,16 @@ public sealed class ExpeditionRun
 			return "This card has already been summoned.";
 		if (Mana < card.Definition.ManaCost)
 			return "Not enough mana to summon this creature.";
-		foreach (var cell in Layout.AlliedCells)
-		{
-			if (AtCell(cell) != null)
-				continue;
-			Mana -= card.Definition.ManaCost;
-			card.Position = card.Home = cell;
-			army.Add(card);
-			offers[index] = null;
-			return $"{card.Definition.DisplayName} joined the formation.";
-		}
-		return "All allied cells are occupied.";
+		if (!formation.TryFindFreeCell(out var cell))
+			return "All allied cells are occupied.";
+		Mana -= card.Definition.ManaCost;
+		formation.Add(card, cell);
+		offers[index] = null;
+		return $"{card.Definition.DisplayName} joined the formation.";
 	}
 
-	internal (Dictionary<string, int> Races, Dictionary<string, int> Classes) CountComposition()
-	{
-		var speciesSeen = new HashSet<string>(StringComparer.Ordinal);
-		var races = new Dictionary<string, int>(StringComparer.Ordinal);
-		var classes = new Dictionary<string, int>(StringComparer.Ordinal);
-
-		foreach (var unit in army)
-		{
-			if (!unit.IsAlive || unit.IsEnemy || unit.Definition?.SpeciesId is not { } speciesId ||
-				!allyIds.Contains(speciesId) || !speciesSeen.Add(speciesId))
-				continue;
-
-			var species = catalog[speciesId];
-			CountTrait(races, species.Race);
-			CountTrait(classes, species.ClassName);
-		}
-
-		return (races, classes);
-
-		static void CountTrait(Dictionary<string, int> counts, string trait)
-		{
-			if (!string.IsNullOrWhiteSpace(trait))
-				counts[trait] = counts.GetValueOrDefault(trait) + 1;
-		}
-	}
+	internal (Dictionary<string, int> Races, Dictionary<string, int> Classes) CountComposition() =>
+		formation.CountComposition(allyIds, catalog);
 
 	public bool IsFrontline(CreatureState unit) => combat.IsFrontline(unit, army);
 
