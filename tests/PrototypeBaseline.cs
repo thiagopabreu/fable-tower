@@ -31,7 +31,7 @@ public partial class PrototypeBaseline : Node
 			Require(header.Position.IsEqualApprox(editorPosition), "The HUD moved the authored header.");
 			CheckDefeatAndRestart();
 			CheckStalemateAndRestart();
-			CheckCasualtyDeckFeedback();
+			CheckCasualtyKeepsDeck();
 			CheckCombatGrid();
 			CheckSharedDefinitions();
 			RecruitScenario.Check();
@@ -40,13 +40,18 @@ public partial class PrototypeBaseline : Node
 			CombatManaScenario.Check();
 			ArcherScenario.Check();
 			RuneCombatScenario.Check();
+			RunDeckScenario.Check();
+			RewardScenario.Check();
+			CombatCapsScenario.Check();
 			CheckDeterministicCombat();
 			CheckRunStreams();
+			CheckSeedHud();
 			CheckReorderedCatalog();
 			CheckBoardConfiguration();
 			CheckMovementSpeed();
 			await CheckPointerInput();
-			GD.Print("PASS: shop, synergies, HUD, progression, stalemate and restart, casualty deck feedback, combat grid, catalog, replay, run streams and seed, movement speed and pointer input.");
+			CheckRuneAiming();
+			GD.Print("PASS: shop, synergies, HUD, progression, reward nodes, merchant, loot, stalemate and restart, casualty keeps the deck, combat grid, catalog, replay, run streams and seed, movement speed, pointer input and rune aiming.");
 			GetTree().Quit();
 		}
 		catch (Exception error)
@@ -59,19 +64,19 @@ public partial class PrototypeBaseline : Node
 	private void CheckShopAndSynergies()
 	{
 		Require(Phase == ExpeditionPhase.Preparation && Run.Mana == 2, "Unexpected opening state.");
-		var offers = Run.Offers;
-		Require(offers.Count == 3 && Army.Count == 2 &&
-			Army.Select(unit => unit.Definition.SpeciesId).SequenceEqual(Run.Rules.StartingAllyIds) &&
+		// O baralho de referência tem 4 cartas de criatura: a mão (limite 7) as contém todas, sem paginação.
+		Require(Run.Hand.Count == 4 && Run.DeckSize == 4 && Army.Count == 2 &&
+			Army.Select(unit => unit.Definition.SpeciesId).SequenceEqual(Run.Rules.OpeningOverrideIds) &&
 			Army.Select(unit => unit.Home).Distinct().Count() == 2,
 			"Unexpected opening hand or formation: both starting allies must stand on their own cells.");
-		const int slot = 0;
-		var card = hud.GetNode("Base/Hand").GetChild<Control>(slot);
+		int slot = Run.Hand.ToList().FindIndex(entry => entry.Id == "tower_recruit");
+		var card = game.Hud.CardAt(slot);
 		card.GetNode<Button>("Frame").EmitSignal(BaseButton.SignalName.Pressed);
 		Require(hud.GetNode<Control>("CreatureSheet").Visible &&
 			hud.GetNode("CreatureSheet/Tags").GetChildCount() == 2, "Missing inspection or badges.");
 		hud.GetNode<Button>("CreatureSheet/Close").EmitSignal(BaseButton.SignalName.Pressed);
 		card.GetNode<Button>("Summon").EmitSignal(BaseButton.SignalName.Pressed);
-		Require(offers[slot] == null && Army.Count == 3 &&
+		Require(Run.Hand.Count == 4 && Army.Count == 3 &&
 			Run.Mana == 0 &&
 			hud.GetNode<Label>("Base/Controls/Reserve/Mana").Text == "0", "Purchase failed.");
 
@@ -119,7 +124,7 @@ public partial class PrototypeBaseline : Node
 
 	private void CheckFormation()
 	{
-		game.Buy(0);
+		game.PlayCard(0);
 		var first = Army[0];
 		var second = Army[1];
 		var origin = first.Home;
@@ -129,7 +134,7 @@ public partial class PrototypeBaseline : Node
 			"Dropping an ally onto another ally must swap their formation cells.");
 		Require(!Run.TryPlaceAlly(first, Vector2.Zero) && first.Home == destination,
 			"An ally was placed on an enemy cell.");
-		Require(!Run.IsFrontline(Run.CreateUnit(Run.Rules.StartingAllyIds[0], new Vector2(0, 2), false)),
+		Require(!Run.IsFrontline(Run.CreateUnit(Run.Rules.OpeningOverrideIds[0], new Vector2(0, 2), false)),
 			"An unplaced card received a frontline bonus.");
 		game.Restart();
 	}
@@ -139,44 +144,70 @@ public partial class PrototypeBaseline : Node
 		var survivor = Army[0];
 		var home = survivor.Home;
 		survivor.Health = 31.0;
-		var deck = Run.Deck;
-		var deckSize = deck.Count;
+		int deckSize = Run.DeckSize;
+		bool checkedMerchant = false;
 		for (int floor = 1; floor <= 10; floor++)
 		{
 			hud.GetNode<Button>("Base/Controls/Start").EmitSignal(BaseButton.SignalName.Pressed);
-			Require(Phase == ExpeditionPhase.Combat && !hud.GetNode<Control>("Base/Hand").Visible, "Combat did not start.");
+			// Em combate a mão continua visível (para as Runas), mas as criaturas ficam desabilitadas e não há botão de início.
+			Require(Phase == ExpeditionPhase.Combat && hud.GetNode<Control>("Base/Hand").Visible &&
+				!hud.GetNode<Control>("Base/Controls/Start").Visible &&
+				game.Hud.CardAt(0).GetNode<Button>("Summon").Disabled, "Combat did not start.");
 			// Força a vitória para testar a recompensa e o elevador independentemente da duração do combate.
 			foreach (var enemy in Run.Foes)
 				enemy.Health = 0;
 			game._Process(0.05);
 			if (floor == 10)
 			{
-				Require(Phase == ExpeditionPhase.Victory, "The last floor did not end the run.");
+				Require(Phase == ExpeditionPhase.Victory && checkedMerchant, "The fixture must visit a merchant and reach victory.");
 				return;
 			}
 
-			Require(Phase == ExpeditionPhase.Reward, "Missing reward selection.");
-			// O baralho inicial já contém todas as espécies aliadas, então não há descoberta a oferecer.
-			bool extraMana = true;
+			var node = Run.CurrentNode;
+			Require(Phase == ExpeditionPhase.Reward && node is { State: NodeState.Closed }, "Missing closed reward node.");
 			int mana = Run.Mana;
-			Require(Run.UndiscoveredCount == 0 && !game.Hud.Panel.GetNode<Button>("Discover").IsVisibleInTree(),
-				"An empty discovery pool must hide the discovery reward.");
-			if (floor == 1)
+			int rewardMana = node.Kind switch
 			{
-				game.ChooseReward(false);
-				Require(Phase == ExpeditionPhase.Reward, "An empty discovery reward must be ignored.");
+				NodeKind.Chest => node.ChestMana,
+				NodeKind.BonusMana => Run.Rules.BonusMana,
+				_ => 0
+			};
+			game.Ascend();
+			Require(Phase == ExpeditionPhase.Reward, "A closed node must block ascent.");
+			var open = game.Hud.Panel.GetNode<Button>("Open");
+			Require(open.IsVisibleInTree(), "The node's Open button is hidden.");
+			open.EmitSignal(BaseButton.SignalName.Pressed);
+			Require(node.State == NodeState.Open, "Opening must remain a player action.");
+			if (node.Kind == NodeKind.Merchant)
+			{
+				if (!checkedMerchant)
+				{
+					Run.Inventory.AddCoins(Run.Inventory.MaximumCoins);
+					game.Refresh();
+					var bandages = (Button)game.Hud.Panel.GetNode("Merchant/Stock").GetChild(1);
+					Require(bandages.IsVisibleInTree() && !bandages.Disabled, "The stocked merchant slot must be available.");
+					bandages.EmitSignal(BaseButton.SignalName.Pressed);
+					Require(!bandages.Visible && Run.Inventory.ConsumableCount("bandages") == 1 &&
+						hud.GetNode<Label>("Header/Coins").Text == $"Coins {Run.Coins}/{Run.Inventory.MaximumCoins}",
+						"A purchased slot must disappear and update the coin balance.");
+					checkedMerchant = true;
+				}
+				game.Hud.Panel.GetNode<Button>("Merchant/Leave").EmitSignal(BaseButton.SignalName.Pressed);
 			}
-			var choice = game.Hud.Panel.GetNode<Button>("Mana");
-			Require(choice.IsVisibleInTree(), "The chosen reward button is hidden.");
-			choice.EmitSignal(BaseButton.SignalName.Pressed);
-			choice.EmitSignal(BaseButton.SignalName.Pressed);
+			else
+				game.Hud.Panel.GetNode<Button>("Claim").EmitSignal(BaseButton.SignalName.Pressed);
+			Require(node.State == NodeState.Resolved && Phase == ExpeditionPhase.Reward, "Resolving a node must enable ascent.");
+			var ascend = game.Hud.Panel.GetNode<Button>("Ascend");
+			Require(ascend.IsVisibleInTree(), "The elevator button is hidden after resolving the node.");
+			ascend.EmitSignal(BaseButton.SignalName.Pressed);
+			ascend.EmitSignal(BaseButton.SignalName.Pressed);
 			Require(Phase == ExpeditionPhase.Ascent, "Missing elevator transition.");
 			game._Process(3.0);
 			Require(Phase == ExpeditionPhase.Preparation && Run.Floor == floor + 1 &&
 				game.Board.FloorNumber == floor + 1,
 				"The elevator advanced by the wrong number of floors.");
-			Require(deck.Count == deckSize &&
-				Run.Mana == Math.Min(20, mana + (extraMana ? 3 : 2)),
+			Require(Run.DeckSize == deckSize && Run.Hand.Count == 4 &&
+				Run.Mana == Math.Min(Run.Rules.MaximumMana, mana + rewardMana + Run.Rules.ManaPerFloor),
 				"Incorrect reward or income.");
 			Require(survivor.Position == home && survivor.Health == 31,
 				"The survivor lost its formation or remaining health.");
@@ -186,15 +217,13 @@ public partial class PrototypeBaseline : Node
 	private void CheckDefeatAndRestart()
 	{
 		game.Restart();
-		var deck = Run.Deck;
-		string starter = Run.Rules.StartingAllyIds[0];
-		int copies = deck.Count(card => card == starter);
+		int deckSize = Run.DeckSize;
 		foreach (var unit in Army)
 			unit.Health = 0;
 		game.StartBattle();
 		game._Process(0.05);
-		Require(Phase == ExpeditionPhase.Defeat && Army.Count == 0 && deck.Count(card => card == starter) == copies - 1,
-			"A casualty must remove one copy and end an empty formation's run.");
+		Require(Phase == ExpeditionPhase.Defeat && Army.Count == 0 && Run.DeckSize == deckSize && Run.Hand.Count == 4,
+			"A casualty must leave the deck unchanged and end an empty formation's run.");
 		var restart = game.Hud.Panel.GetNode<Button>("Restart");
 		Require(restart.IsVisibleInTree(), "Missing defeat restart button.");
 		restart.EmitSignal(BaseButton.SignalName.Pressed);
@@ -207,11 +236,12 @@ public partial class PrototypeBaseline : Node
 		game.Restart();
 		var opening = Run;
 		int startingMana = opening.Mana;
-		var startingDeck = opening.Deck.ToArray();
-		var startingHand = opening.Offers.Select(card => card.Definition.SpeciesId).ToArray();
+		int startingDeckSize = opening.DeckSize;
+		var startingHand = opening.Hand.Select(card => card.Id).ToArray();
 		var startingAllies = Army.Select(unit => (unit.Definition, unit.Home, unit.Health)).ToArray();
 
-		game.Buy(0);
+		game.PlayCard(0);
+		var battleHand = Run.Hand.Select(card => card.Id).ToArray();
 		int battleMana = Run.Mana;
 		Require(Army.Count == 3 && battleMana < startingMana,
 			"The stalemate setup must spend mana and add an ally so restart can restore both.");
@@ -231,13 +261,14 @@ public partial class PrototypeBaseline : Node
 			"Combat must end in stalemate at exactly 3,600 ticks with both sides alive.");
 
 		var panel = game.Hud.Panel;
-		Require(!panel.GetNode<Button>("Mana").IsVisibleInTree() &&
-			!panel.GetNode<Button>("Discover").IsVisibleInTree() &&
+		Require(!panel.GetNode<Button>("Open").IsVisibleInTree() &&
+			!panel.GetNode<Button>("Claim").IsVisibleInTree() &&
+			!panel.GetNode<Button>("Ascend").IsVisibleInTree() &&
 			!panel.GetNode<ProgressBar>("Progress").IsVisibleInTree(),
 			"A stalemate exposed a reward or the ascent progress bar.");
 		game._Process(3.0);
 		Require(Phase == ExpeditionPhase.Stalemate && Run.Floor == 1 && game.Board.FloorNumber == 1 &&
-			Run.Mana == battleMana && Run.Deck.SequenceEqual(startingDeck),
+			Run.Mana == battleMana && Run.DeckSize == startingDeckSize && Run.Hand.Select(card => card.Id).SequenceEqual(battleHand),
 			"A stalemate advanced the floor or changed the deck or mana.");
 
 		var restart = panel.GetNode<Button>("Restart");
@@ -245,44 +276,49 @@ public partial class PrototypeBaseline : Node
 		restart.EmitSignal(BaseButton.SignalName.Pressed);
 		Require(Run != opening && Phase == ExpeditionPhase.Preparation && Run.Floor == 1 &&
 			game.Board.FloorNumber == 1 && Run.CombatTicks == 0 && !Run.CombatStalemate &&
-			Run.Mana == startingMana && Run.Deck.SequenceEqual(startingDeck) &&
-			Run.Offers.Select(card => card.Definition.SpeciesId).SequenceEqual(startingHand) &&
+			Run.Mana == startingMana && Run.DeckSize == startingDeckSize &&
+			Run.Hand.Select(card => card.Id).SequenceEqual(startingHand) &&
 			Army.Select(unit => (unit.Definition, unit.Home, unit.Health)).SequenceEqual(startingAllies),
 			"Restart after stalemate did not restore the opening expedition.");
 	}
 
-	private void CheckCasualtyDeckFeedback()
+	/// <summary>Uma baixa não remove carta do deck (decisão 071): o deck e a mão ficam como estão e a mensagem diz isso.</summary>
+	private void CheckCasualtyKeepsDeck()
 	{
 		var originalRules = game.Rules;
 		var rules = (GameRules)originalRules.Duplicate();
-		rules.StartingDeck = [rules.StartingAllyIds[0]];
+		rules.StartingDeck = [rules.OpeningOverrideIds[0]];
+		rules.ChestWeight = rules.MerchantWeight = 0;
 		game.Rules = rules;
 		game.Restart();
 
 		var message = hud.GetNode<Label>("Message");
-		game.Buy(0);
-		Require(Army.Count == 3 && Run.Deck.Count == 1, "The deck feedback scenario needs three allies and one copy.");
+		game.PlayCard(0);
+		Require(Army.Count == 3 && Run.DeckSize == 1 && Run.Hand.Count == 1,
+			"The casualty scenario needs three allies and a one-card deck.");
 		Army[0].Health = 0;
 		game.StartBattle();
 		foreach (var enemy in Run.Foes)
 			enemy.Health = 0;
 		game._Process(0.05);
-		Require(Phase == ExpeditionPhase.Reward && Run.Army.Count == 2 && Run.Deck.Count == 0 &&
-			message.Text == "One copy was removed from your deck.",
-			"Losing an ally with a matching copy must remove and report exactly one copy.");
+		Require(Phase == ExpeditionPhase.Reward && Run.Army.Count == 2 && Run.DeckSize == 1 && Run.Hand.Count == 1 &&
+			message.Text == "Your deck is unchanged.",
+			"Losing an ally must not remove a card and must report an unchanged deck.");
 
-		game.ChooseReward(true);
+		game.OpenNode();
+		game.ClaimReward();
+		game.Ascend();
 		game._Process(3.0);
-		Require(Phase == ExpeditionPhase.Preparation && Run.Floor == 2 && Run.Deck.Count == 0,
-			"Ascending with a mana reward must preserve the deck after the first casualty.");
+		Require(Phase == ExpeditionPhase.Preparation && Run.Floor == 2 && Run.DeckSize == 1,
+			"Ascending with a mana reward must preserve the deck after a casualty.");
 
 		foreach (var unit in Army)
 			unit.Health = 0;
 		game.StartBattle();
 		game._Process(0.05);
-		Require(Phase == ExpeditionPhase.Defeat && Run.Army.Count == 0 && Run.Deck.Count == 0 &&
+		Require(Phase == ExpeditionPhase.Defeat && Run.Army.Count == 0 && Run.DeckSize == 1 &&
 			message.Text == "Your deck is unchanged.",
-			"Losing an ally after its copies are exhausted must not report another removal.");
+			"Losing every ally must still leave the deck unchanged.");
 
 		game.Rules = originalRules;
 		game.Restart();
@@ -292,7 +328,7 @@ public partial class PrototypeBaseline : Node
 	{
 		var floor = game.GetNode<TileMapLayer>("Composition/Arena/Ground");
 		Require(floor.GetUsedCells().Count == 16, "Expected a four-by-four floor.");
-		game.Buy(0);
+		game.PlayCard(0);
 		game.StartBattle();
 		var occupied = new System.Collections.Generic.HashSet<Vector2>();
 		for (int tick = 0; tick < 4000 && Phase == ExpeditionPhase.Combat; tick++)
@@ -332,8 +368,8 @@ public partial class PrototypeBaseline : Node
 				$"Creature attributes differ for {definition.SpeciesId}.");
 		}
 
-		var first = battle.CreateUnit(battle.Rules.StartingAllyIds[0], Vector2.Zero, false);
-		var second = battle.CreateUnit(battle.Rules.StartingAllyIds[0], Vector2.Right, false);
+		var first = battle.CreateUnit(battle.Rules.OpeningOverrideIds[0], Vector2.Zero, false);
+		var second = battle.CreateUnit(battle.Rules.OpeningOverrideIds[0], Vector2.Right, false);
 		first.Health -= 1;
 		Require(second.Health == second.MaxHealth && first.Definition.BaseHealth == second.MaxHealth,
 			"Changing one unit's health modified shared data.");
@@ -347,11 +383,10 @@ public partial class PrototypeBaseline : Node
 		var first = NewRun(1711);
 		GD.Randi();
 		var second = NewRun(first.Seed);
-		Require(first.Offers.Select(card => card.Definition.SpeciesId)
-			.SequenceEqual(second.Offers.Select(card => card.Definition.SpeciesId)),
+		Require(first.Hand.Select(card => card.Id).SequenceEqual(second.Hand.Select(card => card.Id)),
 			"The opening hand depends on random calls outside the run.");
-		first.Buy(0);
-		second.Buy(0);
+		first.PlayCreature(0);
+		second.PlayCreature(0);
 		for (int frame = 0; frame < 200; frame++)
 		{
 			first.AdvanceCombat(0.1);
@@ -369,55 +404,98 @@ public partial class PrototypeBaseline : Node
 	private static string FoeSignature(ExpeditionRun run) => string.Join(";",
 		run.Foes.Select(unit => $"{unit.Definition.SpeciesId}@{unit.Home}/{unit.Cooldown:R}"));
 
-	/// <summary>Percorre os andares aplicando as ações do jogador e devolve os inimigos de cada andar.</summary>
+	/// <summary>Composição e posição inicial dos inimigos, sem atributos de combate.</summary>
 	private static string SpeciesLayout(ExpeditionRun run) => string.Join(";",
 		run.Foes.Select(unit => $"{unit.Definition.SpeciesId}@{unit.Home}"));
 
-	private List<string> PlayThrough(ExpeditionRun run, bool buy, bool discover, Func<ExpeditionRun, string> signature = null)
+	/// <summary>Percorre os andares aplicando as ações do jogador e devolve a assinatura dos inimigos de cada andar.</summary>
+	private static List<string> PlayThrough(ExpeditionRun run, Action<ExpeditionRun> act, Func<ExpeditionRun, string> signature = null)
 	{
 		signature ??= FoeSignature;
 		var floors = new List<string> { signature(run) };
 		while (run.Floor < run.Rules.FinalFloor)
 		{
-			if (buy)
-				run.Buy(0);
-			run.Advance(!discover);
+			act?.Invoke(run);
+			RewardScenario.ClearAndAdvance(run);
 			floors.Add(signature(run));
 		}
 		return floors;
 	}
 
+	private static void PlayFirstCreature(ExpeditionRun run)
+	{
+		int index = run.Hand.ToList().FindIndex(card => !card.IsRune);
+		if (index >= 0)
+			run.PlayCreature(index);
+	}
+
+	/// <summary>Conjura a primeira Runa da mão no primeiro alvo válido (ou sem alvo, se não houver).</summary>
+	private static void CastFirstRune(ExpeditionRun run)
+	{
+		int index = run.Hand.ToList().FindIndex(card => card.IsRune);
+		if (index >= 0)
+			run.CastRune(index, run.ValidTargets(index).FirstOrDefault());
+	}
+
+	/// <summary>Estado da run que as ações do jogador alteram: mão, pilhas, mana, contador de reembaralhamento e formação.</summary>
+	private static string PlayerState(ExpeditionRun run) =>
+		$"{string.Join(",", run.Hand.Select(card => card.Id))}|{run.DrawPileCount}/{run.DiscardPileCount}/{run.ExhaustedCount}|" +
+		$"{run.Mana}|{run.ReshuffleCount}|{string.Join(",", run.Army.Select(unit => unit.Definition.SpeciesId))}";
+
+	private void CheckSeedHud()
+	{
+		var seedLabel = hud.GetNode<Label>("Header/Seed");
+		var seedInput = hud.GetNode<LineEdit>("Header/SeedInput");
+		var apply = hud.GetNode<Button>("Header/ApplySeed");
+		long fixedSeed = game.ExpeditionSeed;
+		var previous = Run;
+		seedInput.Text = "-2";
+		apply.EmitSignal(BaseButton.SignalName.Pressed);
+		Require(ReferenceEquals(Run, previous), "A negative seed entered in the HUD must leave the current run in place.");
+		seedInput.Text = "9223372036854775807";
+		apply.EmitSignal(BaseButton.SignalName.Pressed);
+		Require(Run.Seed == long.MaxValue && seedLabel.Text == $"Seed {long.MaxValue}",
+			"The HUD must accept and display the full range of non-negative seeds.");
+		var expectedState = PlayerState(Run);
+		string expectedFoes = FoeSignature(Run);
+		game.Restart();
+		Require(Run.Seed == long.MaxValue && PlayerState(Run) == expectedState && FoeSignature(Run) == expectedFoes,
+			"An explicitly entered seed must reproduce the opening on restart.");
+		game.RestartWithSeed(fixedSeed.ToString());
+	}
+
 	/// <summary>Verifica que a seed reproduz a run, que as ações do jogador não deslocam os inimigos e que a seed é pública.</summary>
 	private void CheckRunStreams()
 	{
-		// As espécies QA ficam fora do baralho inicial: sem elas o catálogo real não tem o que descobrir.
-		var recruit = game.Allies.Species.Single(species => species.SpeciesId == game.Rules.StartingAllyIds[0]);
-		var qaSpecies = new[] { "qa_a", "qa_b", "qa_c" }.Select(id =>
+		// O baralho de referência ganha as quatro Runas para que as ações de conjurar façam parte do cenário.
+		var streamRules = (GameRules)game.Rules.Duplicate();
+		streamRules.StartingDeck = [.. game.Rules.StartingDeck, "rune_centelha", "rune_brasa", "rune_egide", "rune_mare"];
+		ExpeditionRun Make(long seed) => new(streamRules, game.Allies, game.Enemies, seed);
+		Action<ExpeditionRun> both = run =>
 		{
-			var species = (CreatureDefinition)recruit.Duplicate();
-			species.SpeciesId = id;
-			return species;
-		});
-		var catalog = new CreatureRoster { Species = new(game.Allies.Species.Concat(qaSpecies)) };
-		ExpeditionRun Make(long seed) => new(game.Rules, catalog, game.Enemies, seed);
+			PlayFirstCreature(run);
+			CastFirstRune(run);
+		};
 
 		var first = Make(1711);
 		var second = Make(1711);
 		Require(first.Seed == 1711, "An explicit seed was not respected.");
-		Require(PlayThrough(first, true, true).SequenceEqual(PlayThrough(second, true, true)) &&
-			first.Deck.SequenceEqual(second.Deck) &&
-			first.Offers.Select(card => card?.Definition.SpeciesId).SequenceEqual(second.Offers.Select(card => card?.Definition.SpeciesId)),
-			"The same seed and actions produced different runs.");
-		Require(first.Deck.Count > game.Rules.StartingDeck.Length, "The discovery arm of the stream test did not discover anything.");
+		Require(PlayThrough(first, both).SequenceEqual(PlayThrough(second, both)) &&
+			PlayerState(first) == PlayerState(second),
+			"The same seed and actions produced different runs (enemies, hand, piles or mana).");
+		Require(first.ExhaustedCount > 0 && first.Army.Count > game.Rules.OpeningOverrideIds.Length,
+			"The stream test did not cast a Rune or summon a creature.");
 
-		var passive = PlayThrough(Make(1711), false, false);
-		var bought = Make(1711);
-		var boughtFloors = PlayThrough(bought, true, false);
-		Require(bought.Army.Count > game.Rules.StartingAllyIds.Length, "The buying arm of the stream test did not buy anything.");
-		Require(passive.SequenceEqual(PlayThrough(Make(1711), true, true)) && passive.SequenceEqual(boughtFloors),
-			"Player actions (buying, discovering) changed the enemies of a floor.");
+		var passive = PlayThrough(Make(1711), null);
+		Require(passive.SequenceEqual(PlayThrough(Make(1711), PlayFirstCreature)) &&
+			passive.SequenceEqual(PlayThrough(Make(1711), CastFirstRune)) && passive.SequenceEqual(PlayThrough(Make(1711), both)),
+			"Player actions (summoning, casting Runes, reshuffling) changed the enemies of a floor.");
 
-		var compositions = Enumerable.Range(1, 20).Select(seed => string.Join("|", PlayThrough(Make(seed), false, false, SpeciesLayout))).ToList();
+		// Seeds diferentes embaralham de forma diferente: a primeira mão não é sempre a mesma.
+		Require(Enumerable.Range(1, 20).Select(seed => string.Join(",", Make(seed).Hand.Select(card => card.Id))).Distinct().Count() > 5,
+			"Different seeds produced mostly identical opening hands.");
+
+		var compositions = Enumerable.Range(1, 20).Select(seed => string.Join("|", PlayThrough(Make(seed), null, SpeciesLayout))).ToList();
 		Require(compositions.Distinct().Count() > 10, "Different seeds produced mostly identical enemy compositions.");
 
 		var randomSeeds = Enumerable.Range(0, 20).Select(_ => new ExpeditionRun(game.Rules, game.Allies, game.Enemies).Seed).ToList();
@@ -459,15 +537,7 @@ public partial class PrototypeBaseline : Node
 	/// <summary>Reordena os catálogos e verifica que a seleção das espécies e a coluna do chefe permanecem estáveis.</summary>
 	private void CheckReorderedCatalog()
 	{
-		// As espécies QA ficam fora do baralho inicial para que a descoberta ainda sorteie entre várias candidatas.
-		var recruit = game.Allies.Species.Single(species => species.SpeciesId == game.Rules.StartingAllyIds[0]);
-		var qaSpecies = new[] { "qa_a", "qa_b", "qa_c" }.Select(id =>
-		{
-			var species = (CreatureDefinition)recruit.Duplicate();
-			species.SpeciesId = id;
-			return species;
-		}).ToArray();
-		var catalog = new CreatureRoster { Species = new(game.Allies.Species.Concat(qaSpecies)) };
+		var catalog = game.Allies;
 		var allies = new CreatureRoster { Species = new(Enumerable.Reverse(catalog.Species)) };
 		var enemies = (EnemyRoster)game.Enemies.Duplicate();
 		enemies.Species = new(Enumerable.Reverse(game.Enemies.Species));
@@ -487,11 +557,9 @@ public partial class PrototypeBaseline : Node
 				CheckBellStrike(reordered, boss.SpeciesId);
 				break;
 			}
-			original.Advance(false);
-			reordered.Advance(false);
-			Require(original.Deck.SequenceEqual(reordered.Deck), "Reordering the catalog changed a discovery.");
-			Require(floor > 3 || original.Deck.Count == game.Rules.StartingDeck.Length + floor,
-				"The reordered catalog scenario did not discover a new species.");
+			RewardScenario.ClearAndAdvance(original);
+			RewardScenario.ClearAndAdvance(reordered);
+			Require(PlayerState(original) == PlayerState(reordered), "Reordering the catalog changed the hand or the deck.");
 		}
 	}
 
@@ -499,8 +567,8 @@ public partial class PrototypeBaseline : Node
 	private static void CheckBellStrike(ExpeditionRun run, string bossId)
 	{
 		var boss = run.CreateUnit(bossId, new Vector2(0, 1), true);
-		var primary = run.CreateUnit(run.Rules.StartingAllyIds[0], new Vector2(0, 2), false);
-		var secondary = run.CreateUnit(run.Rules.StartingAllyIds[0], new Vector2(3, 3), false);
+		var primary = run.CreateUnit(run.Rules.OpeningOverrideIds[0], new Vector2(0, 2), false);
+		var secondary = run.CreateUnit(run.Rules.OpeningOverrideIds[0], new Vector2(3, 3), false);
 		var combat = new CombatSimulation(run.Rules, run.Layout, run.Rules.MovementSpeed);
 		List<AttackTrace> traces = [];
 		for (int hit = 1; hit <= boss.Definition.BellStrikeInterval; hit++)
@@ -520,7 +588,7 @@ public partial class PrototypeBaseline : Node
 		rules.AlliedRows = 1;
 		rules.EnemySpawnCells = [Vector2.Zero];
         rules.StartingMana = 4;
-		var startingAllies = rules.StartingAllyIds;
+		var startingAllies = rules.OpeningOverrideIds;
 		var twoAllies = new ExpeditionRun(rules, game.Allies, game.Enemies, 1711, new Vector2(8, 8));
 		Require(twoAllies.Army.Select(unit => unit.Home).SequenceEqual([new Vector2(1, 1), new Vector2(0, 1)]) &&
 			!twoAllies.HasFormationSpace, "Each starting ally must take its own formation cell.");
@@ -534,39 +602,38 @@ public partial class PrototypeBaseline : Node
 		{
 		}
 		rules.BoardSize = new Vector2I(2, 2);
-		rules.StartingAllyIds = [startingAllies[0]];
+		rules.OpeningOverrideIds = [startingAllies[0]];
 		var run = new ExpeditionRun(rules, game.Allies, game.Enemies, 1711, new Vector2(8, 8));
 		Require(run.Army[0].Home == new Vector2(1, 1) && run.IsFrontline(run.Army[0]) && run.HasFormationSpace,
 			"The starting ally did not follow the configured formation.");
-        var hand = hud.GetNode("Base/Hand");
-        var summon = hand.GetChild<Control>(1).GetNode<Button>("Summon");
+        var summon = game.Hud.CardAt(1).GetNode<Button>("Summon");
         game.Hud.Present(run, game.Board, ExpeditionPhase.Preparation, null, "", 0);
         Require(summon.IsVisibleInTree() && !summon.Disabled && summon.Text == "Summon",
-            "An affordable offer with space must be available to summon.");
+            "An affordable card with space must be available to summon.");
 
-		run.Buy(0);
+		run.PlayCreature(0);
         game.Hud.Present(run, game.Board, ExpeditionPhase.Preparation, null, "", 0);
         Require(summon.IsVisibleInTree() && summon.Disabled && summon.Text == "Formation full",
-            "An affordable offer must show when the formation is full.");
-        var consumed = hand.GetChild<Control>(0);
-        Require(consumed.GetNode<Label>("Name").Text == "Summoned" &&
-            !consumed.GetNode<Button>("Summon").IsVisibleInTree(), "A consumed offer must still show as summoned.");
-		int mana = run.Mana;
-		run.Buy(1);
-		Require(!run.HasFormationSpace && run.Army.Count == 2 && run.Offers[1] != null && run.Mana == mana,
-			"A full formation consumed another offer or charged mana.");
+            "An affordable card must show when the formation is full.");
+        Require(run.Hand.Count == 4, "A played card must be replaced so the hand keeps its size.");
+        int mana = run.Mana;
+        var handBefore = run.Hand.Select(card => card.Id).ToArray();
+        var rejected = run.PlayCreature(1);
+        Require(!rejected.Ok && !run.HasFormationSpace && run.Army.Count == 2 && run.Mana == mana &&
+        run.Hand.Select(card => card.Id).SequenceEqual(handBefore),
+        "A full formation consumed a card or charged mana.");
 		Require(!run.TryPlaceAlly(run.Army[0], new Vector2(2, 1)) &&
 			!run.TryPlaceAlly(run.Army[0], new Vector2(0.5f, 1)),
 			"The formation accepted an invalid cell.");
 
-        rules.StartingAllyIds = startingAllies;
+        rules.OpeningOverrideIds = startingAllies;
         rules.StartingMana = 0;
         run = new ExpeditionRun(rules, game.Allies, game.Enemies, 1711, new Vector2(8, 8));
-        Require(!run.HasFormationSpace && run.Offers[1].Definition.ManaCost > run.Mana,
-            "The unaffordable offer check needs a full formation and an offer above the mana reserve.");
+        Require(!run.HasFormationSpace && run.Hand[1].ManaCost > run.Mana,
+        "The unaffordable card check needs a full formation and a card above the mana reserve.");
         game.Hud.Present(run, game.Board, ExpeditionPhase.Preparation, null, "", 0);
         Require(summon.IsVisibleInTree() && summon.Disabled && summon.Text == "Summon",
-            "An unaffordable offer must not report a full formation.");
+            "An unaffordable card must not report a full formation.");
         game.Refresh();
 	}
 
@@ -623,7 +690,7 @@ public partial class PrototypeBaseline : Node
 	private async System.Threading.Tasks.Task CheckPointerInput()
 	{
 		game.Restart();
-		game.Buy(0);
+		game.PlayCard(0);
 		game.Board.Position += new Vector2(30, 15);
 		await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 		var first = Army[0];
@@ -650,6 +717,75 @@ public partial class PrototypeBaseline : Node
 	{
 		using var click = new InputEventMouseButton { Position = point, ButtonIndex = MouseButton.Left, Pressed = pressed };
 		GetViewport().PushInput(click, true);
+	}
+
+	/// <summary>
+	/// Mira por clique no controlador: a Runa só é conjurada ao escolher o alvo, Esc cancela sem custo, um alvo inválido é
+	/// rejeitado sem custo, a mira pausa o combate, criaturas ficam desabilitadas em combate e, sem alvos, a carta se perde.
+	/// </summary>
+	private void CheckRuneAiming()
+	{
+		var originalRules = game.Rules;
+		var rules = (GameRules)originalRules.Duplicate();
+		rules.StartingDeck = ["rune_centelha", "rune_egide", "tower_recruit"];
+		rules.StartingMana = 5;
+		game.Rules = rules;
+		game.Restart();
+		var interaction = game.Board.Interaction;
+		var message = hud.GetNode<Label>("Message");
+		int spark = Run.Hand.ToList().FindIndex(card => card.Id == "rune_centelha");
+		Require(spark >= 0 && Run.Hand.Count == 3 && !game.Hud.CardAt(spark).GetNode<Button>("Summon").Disabled &&
+			game.Hud.CardAt(spark).GetNode<Button>("Summon").Text == "Cast", "The Rune card must be castable during preparation.");
+
+		var foe = Run.Foes[0];
+		foe.MaxHealth = 100;
+		foe.Health = 100;
+		int mana = Run.Mana;
+		game.PlayCard(spark);
+		Require(interaction.Aiming && Run.Mana == mana && foe.Health == 100 && Run.ExhaustedCount == 0,
+			"Choosing a Rune with targets must only start the aim.");
+		interaction.EmitSignal(BoardInteraction.SignalName.InspectionClosed);
+		Require(!interaction.Aiming && Run.Mana == mana && Run.Hand.Count == 3 && Run.ExhaustedCount == 0,
+			"Cancelling the aim must cost nothing.");
+
+		game.PlayCard(spark);
+		interaction.EmitSignal(BoardInteraction.SignalName.TargetPicked, Army[0]);
+		Require(interaction.Aiming && Run.Mana == mana && foe.Health == 100 && Run.ExhaustedCount == 0,
+			"An invalid target must be rejected without cost and keep the aim.");
+		interaction.EmitSignal(BoardInteraction.SignalName.TargetPicked, foe);
+		Require(!interaction.Aiming && Run.Mana == mana - 1 && Mathf.IsEqualApprox(foe.Health, 88) &&
+			Run.ExhaustedCount == 1 && Run.Hand.Count == 2, "Picking a valid target must cast the Rune and exhaust the card.");
+
+		int shield = Run.Hand.ToList().FindIndex(card => card.Id == "rune_egide");
+		int recruitCard = Run.Hand.ToList().FindIndex(card => card.Id == "tower_recruit");
+		game.StartBattle();
+		Require(game.Hud.CardAt(recruitCard).GetNode<Button>("Summon").Disabled &&
+			!game.Hud.CardAt(shield).GetNode<Button>("Summon").Disabled, "In combat only the Rune card must stay enabled.");
+		int armyCount = Army.Count;
+		game.PlayCard(recruitCard);
+		Require(Army.Count == armyCount && Run.Hand.Count == 2, "A creature card must not be summoned during combat.");
+
+		game.PlayCard(shield);
+		int ticks = Run.CombatTicks;
+		game._Process(1.0);
+		Require(interaction.Aiming && Run.CombatTicks == ticks, "Aiming must pause the combat simulation.");
+		interaction.EmitSignal(BoardInteraction.SignalName.TargetPicked, Army[0]);
+		Require(!interaction.Aiming && Mathf.IsEqualApprox(Army[0].ShieldAmount, 15) && Run.Hand.Count == 1 &&
+			Run.ExhaustedCount == 2, "A Rune cast in combat must apply, exhaust the card and not refill the hand.");
+		game._Process(0.5);
+		Require(Run.CombatTicks > ticks, "The combat must resume after the cast.");
+
+		game.Restart();
+		foreach (var enemy in Run.Foes)
+			enemy.Health = 0;
+		mana = Run.Mana;
+		game.PlayCard(Run.Hand.ToList().FindIndex(card => card.Id == "rune_centelha"));
+		Require(!interaction.Aiming && Run.Mana == mana - 1 && Run.ExhaustedCount == 1 &&
+			message.Text.Contains("no target", StringComparison.Ordinal),
+			"A Rune with no valid target must be spent and lost (decision 076).");
+
+		game.Rules = originalRules;
+		game.Restart();
 	}
 
 	private static void Require(bool condition, string message)

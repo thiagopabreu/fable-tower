@@ -6,6 +6,15 @@
 [ext_resource type="Resource" path="res://balance/synergies/class/warrior.tres" id="4_warrior"]
 [ext_resource type="Resource" path="res://balance/synergies/class/mage.tres" id="5_mage"]
 [ext_resource type="Resource" path="res://balance/synergies/class/hunter.tres" id="6_hunter"]
+[ext_resource type="Script" path="res://balance/RuneDefinition.cs" id="7_rune"]
+[ext_resource type="Resource" path="res://balance/runes/centelha.tres" id="8_centelha"]
+[ext_resource type="Resource" path="res://balance/runes/brasa.tres" id="9_brasa"]
+[ext_resource type="Resource" path="res://balance/runes/egide.tres" id="10_egide"]
+[ext_resource type="Resource" path="res://balance/runes/mare.tres" id="11_mare"]
+[ext_resource type="Script" path="res://balance/ItemDefinition.cs" id="12_item"]
+[ext_resource type="Resource" path="res://balance/items/horseshoe.tres" id="13_horseshoe"]
+[ext_resource type="Resource" path="res://balance/items/bandages.tres" id="14_bandages"]
+[ext_resource type="Resource" path="res://balance/items/elixir.tres" id="15_elixir"]
 
 [resource]
 script = ExtResource("1_rules")
@@ -13,9 +22,20 @@ StartingMana = 2
 MaximumMana = 20
 ManaPerFloor = 2
 BonusMana = 1
-StartingAllyIds = PackedStringArray("tower_archer")
-StartingDeck = PackedStringArray("tower_recruit", "tower_recruit", "fire_mage", "fire_mage", "tower_archer", "tower_archer")
-HandLimit = 3
+OpeningPoolIds = PackedStringArray("tower_recruit", "tower_archer", "fire_mage")
+StartingDeck = PackedStringArray("rune_centelha", "rune_centelha", "rune_brasa", "rune_egide", "rune_egide", "rune_mare", "tower_recruit", "tower_recruit", "tower_recruit", "tower_archer", "tower_archer", "tower_archer", "fire_mage", "fire_mage", "fire_mage")
+HandLimit = 7
+MaximumCoins = 10
+ChestWeight = 40
+MerchantWeight = 30
+BonusManaWeight = 30
+DiscoverableIds = PackedStringArray("tower_tracker")
+ChestMinCoins = 2
+ChestMaxCoins = 3
+ChestFallbackMana = 2
+MerchantItemIds = PackedStringArray("horseshoe_of_the_watch", "bandages", "tower_elixir")
+LootChance = 0.4
+MaximumConsumables = 4
 FinalFloor = 10
 MovementSpeed = 0.65
 FrontDamageReduction = 0.15
@@ -23,3 +43,5 @@ BoardSize = Vector2i(4, 4)
 AlliedRows = 2
 EnemySpawnCells = PackedVector2Array(1, 0, 3, 1, 0, 1, 2, 0)
 Synergies = Array[ExtResource("2_synergy")]([ExtResource("3_human"), ExtResource("4_warrior"), ExtResource("5_mage"), ExtResource("6_hunter")])
+Runes = Array[ExtResource("7_rune")]([ExtResource("8_centelha"), ExtResource("9_brasa"), ExtResource("10_egide"), ExtResource("11_mare")])
+Items = Array[ExtResource("12_item")]([ExtResource("13_horseshoe"), ExtResource("14_bandages"), ExtResource("15_elixir")])

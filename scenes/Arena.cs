@@ -16,7 +16,7 @@ public partial class Arena : Node2D
     private readonly List<Rect2> usedBars = new();
     private readonly Dictionary<int, AtlasTexture> portraits = new();
     private readonly Dictionary<CreatureState, CreatureAnimationPlayback> animations = new();
-    private readonly Dictionary<CreatureState, double> flashSeen = [];
+    private readonly Dictionary<CreatureState, (int Hit, int Absorbed, float At, bool Shielded)> hitFeedback = [];
     private FireballVfx fireball;
     private ShotVfx shots;
     private Node2D additiveLayer, fxLayer, barsLayer, shotLayer;
@@ -184,7 +184,7 @@ public partial class Arena : Node2D
         if (animatedRun != Run || animatedFloor != Run.Floor)
         {
             animations.Clear();
-            flashSeen.Clear();
+            hitFeedback.Clear();
             fireball?.Reset();
             shots?.Reset();
             aim?.Reset();
@@ -200,6 +200,9 @@ public partial class Arena : Node2D
     {
         foreach (var unit in team)
         {
+            hitFeedback.TryGetValue(unit, out var previous);
+            if (unit.HitVersion != previous.Hit)
+                hitFeedback[unit] = (unit.HitVersion, unit.AbsorbedVersion, Clock, unit.AbsorbedVersion != previous.Absorbed);
             if (unit.Definition.Visuals is not { } visuals) continue;
             if (!animations.TryGetValue(unit, out var animation))
                 animations[unit] = animation = new CreatureAnimationPlayback(visuals, Clock);
@@ -211,14 +214,11 @@ public partial class Arena : Node2D
     /// </summary>
     private bool Flashing(CreatureState a)
     {
-        if (a.IsAlive && a.Flash > AfterBattle)
-        {
-            flashSeen[a] = Clock;
-            return true;
-        }
+        if (!hitFeedback.TryGetValue(a, out var hit))
+            return false;
         // O hitstop da Bola de Fogo e o dos disparos nao se somam: vale a maior extensao.
         double hold = Math.Max(fireball?.FlashHoldSeconds(a) ?? 0, shots?.FlashHoldSeconds(a, Clock, ReducedMotion) ?? 0);
-        return hold > 0 && flashSeen.TryGetValue(a, out var last) && Clock - last < hold;
+        return Clock - hit.At < 0.22 + hold;
     }
     /// <summary>Escolhe o quadro da animação e desenha a sombra, a criatura e sua marca.</summary>
     private void DrawPiece(CreatureState a)
@@ -233,6 +233,13 @@ public partial class Arena : Node2D
         }
         // Marca de garra: acima do piso e da sombra, abaixo do sprite.
         aim?.DrawGround(this, a);
+        if (hitFeedback.TryGetValue(a, out var hit) && hit.Shielded && Clock - hit.At < 0.22f)
+        {
+            var absorption = new Color("78dcff");
+            absorption.A = 1 - (Clock - hit.At) / 0.22f;
+            DrawArc(p + Vector2.Up * a.Definition.SpriteSize * 0.42f, a.Definition.SpriteSize * 0.31f,
+                0, Mathf.Tau, 24, absorption, 2, true);
+        }
         float side = a.Definition.SpriteSize;
         if (a.Definition.Visuals is { } visuals)
         {
@@ -249,7 +256,7 @@ public partial class Arena : Node2D
             var topLeft = (p - new Vector2(side / 2, side - 5 + bob + lift)).Round();
             var box = new Rect2(topLeft, Vector2.One * side);
             int frame = Phase == ExpeditionPhase.Combat && a.Hits > 0 && a.Cooldown > a.AttackInterval - 0.28f ? 1 : 0;
-            DrawTextureRectRegion(atlas, box, SpriteRegion(a.Definition.AtlasColumn, frame), a.Flash > 0 ? HitFlash : Colors.White);
+            DrawTextureRectRegion(atlas, box, SpriteRegion(a.Definition.AtlasColumn, frame), Flashing(a) ? HitFlash : Colors.White);
         }
     }
     /// <summary>Ordena as peças vivas pela profundidade de desenho, preservando a ordem da formação nos empates.</summary>
@@ -293,8 +300,6 @@ public partial class Arena : Node2D
         }
         fireball?.BeginDraw();
         fireball?.DrawGround(this);
-        // Sombra da flecha do Cacador no chao, sob as criaturas.
-        aim?.DrawShadows(this);
         visibleUnits.Clear();
         CollectVisibleUnits(Run.Army);
         CollectVisibleUnits(Run.Foes);
@@ -316,6 +321,7 @@ public partial class Arena : Node2D
             if (shots?.SuppressesTrace(r) == true) continue;
             DrawLine(Screen(r.Origin) + Vector2.Up * 24, Screen(r.Target) + Vector2.Up * 24, new Color(1, .85f, .68f, (float)(r.TimeLeft * 4)), 2, true);
         }
+        Interaction?.DrawAimTargets();
     }
 
     /// <summary>Barras de vida e sombra de chegada, na camada mais alta, acima dos halos aditivos.</summary>
@@ -335,6 +341,19 @@ public partial class Arena : Node2D
             c.DrawRect(fill, new Color(a.IsEnemy ? "502b39" : "273e44"));
             fill.Size = new(Math.Max(1, Mathf.Round((float)(fill.Size.X * a.Health / a.MaxHealth))), fill.Size.Y);
             c.DrawRect(fill, new Color(a.IsEnemy ? "ff655e" : "7bd6b2"));
+            bool shieldCap = a.ShieldAtCap || Interaction?.ShieldCapForAim(a) == true;
+            if (a.ShieldAmount > 0)
+            {
+                float width = (float)(bar.Size.X * a.ShieldAmount / CombatCaps.MaxShieldTotal);
+                c.DrawLine(bar.End, bar.End - new Vector2(width, 0), new Color("78dcff"), 2);
+            }
+            if (shieldCap || a.SlowAtCap)
+            {
+                var color = new Color(shieldCap ? "78dcff" : "cfb6ff");
+                c.DrawString(ThemeDB.FallbackFont, bar.Position + new Vector2(0, -3),
+                    shieldCap && a.SlowAtCap ? "Shield + slow cap" : shieldCap ? "Shield at cap" : "Slow at cap",
+                    fontSize: 11, modulate: color);
+            }
             if (a.IsEnemy) c.DrawColoredPolygon(Diamond(bar.Position + new Vector2(-4, 4), 3, 4), new Color("ff8272"));
         }
         if (ArrivalShade > 0) c.DrawRect(new Rect2(-300, -200, 2400, 1500), new Color(.07f, .09f, .15f, ArrivalShade * .87f));

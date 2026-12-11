@@ -66,51 +66,54 @@ internal static class RuneCombatScenario
 		// Absorção total, parcial e dano direto contra escudo (hipótese: o escudo absorve o dano direto).
 		var field = new Field(rules, recruit, foeDefinition);
 		var foe = field.Foe;
-		Require(field.Combat.AddShield(foe, 50, 2) && Near(foe.ShieldAmount, 50), "A valid shield must be added.");
-		Require(field.Combat.ApplyDirectDamage(foe, 30) && foe.Health == foe.MaxHealth && Near(foe.ShieldAmount, 20) &&
+		// Valores dentro dos tetos de escudo (decisão 086: 30 no total e 2 instâncias; ver CombatCapsScenario).
+		Require(field.Combat.AddShield(foe, 30, 2) && Near(foe.ShieldAmount, 30), "A valid shield must be added.");
+		Require(field.Combat.ApplyDirectDamage(foe, 20) && foe.Health == foe.MaxHealth && Near(foe.ShieldAmount, 10) &&
 			foe.DamageVersion == 0, "A shield must absorb direct damage before the health.");
-		Require(field.Combat.ApplyDirectDamage(foe, 30) && Near(foe.MaxHealth - foe.Health, 10) && foe.ShieldAmount == 0 &&
+		Require(field.Combat.ApplyDirectDamage(foe, 30) && Near(foe.MaxHealth - foe.Health, 20) && foe.ShieldAmount == 0 &&
 			foe.DamageVersion == 1, "A depleted shield must pass only the remainder to the health.");
 
 		// Expiração por tempo: duração 1 s vale por exatamente 60 passos.
 		field = new Field(rules, recruit, foeDefinition);
-		field.Combat.AddShield(field.Foe, 50, 1);
+		field.Combat.AddShield(field.Foe, 30, 1);
 		field.Tick(59);
-		Require(Near(field.Foe.ShieldAmount, 50), "The shield expired early.");
+		Require(Near(field.Foe.ShieldAmount, 30), "The shield expired early.");
 		field.Tick(1);
 		Require(field.Foe.ShieldAmount == 0, "The shield must expire after its duration.");
 
 		// Absorção de golpes reais (ataque do aliado) e de ataques em vida cheia.
 		field = new Field(rules, recruit, foeDefinition);
-		field.Combat.AddShield(field.Foe, 1000, 100);
+		field.Combat.AddShield(field.Foe, 30, 100);
+		field.Ally.Damage = 5;
 		field.Ally.Cooldown = 0;
-		field.Tick(240);
-		Require(field.Ally.Hits > 0 && field.Foe.Health == field.Foe.MaxHealth && field.Foe.ShieldAmount < 1000,
-			"A shield must absorb the damage of regular attacks.");
+		for (int tick = 0; tick < 240 && field.Foe.HitVersion == 0; tick++)
+			field.Tick(1);
+		Require(field.Ally.Hits == 1 && field.Foe.HitVersion == 1 && field.Foe.Health == field.Foe.MaxHealth &&
+			Near(field.Foe.ShieldAmount, 25), "A shield must absorb exactly the damage of a regular attack.");
 
 		// Acúmulo (decisão 074): somam, expiram por conta própria e absorvem na ordem de aplicação.
 		field = new Field(rules, recruit, foeDefinition);
-		field.Combat.AddShield(field.Foe, 30, 1);
-		field.Combat.AddShield(field.Foe, 20, 2);
-		Require(Near(field.Foe.ShieldAmount, 50), "Two shields on one target must add up.");
+		field.Combat.AddShield(field.Foe, 18, 1);
+		field.Combat.AddShield(field.Foe, 12, 2);
+		Require(Near(field.Foe.ShieldAmount, 30), "Two shields on one target must add up.");
 		field.Tick(60);
-		Require(Near(field.Foe.ShieldAmount, 20), "Each shield instance must expire on its own.");
+		Require(Near(field.Foe.ShieldAmount, 12), "Each shield instance must expire on its own.");
 		field.Tick(60);
 		Require(field.Foe.ShieldAmount == 0, "The second shield must expire after its own duration.");
 
 		field = new Field(rules, recruit, foeDefinition);
-		field.Combat.AddShield(field.Foe, 30, 1);
-		field.Combat.AddShield(field.Foe, 20, 2);
-		field.Combat.ApplyDirectDamage(field.Foe, 35);
-		Require(Near(field.Foe.ShieldAmount, 15) && field.Foe.Health == field.Foe.MaxHealth, "Absorption must consume the oldest shield first.");
+		field.Combat.AddShield(field.Foe, 18, 1);
+		field.Combat.AddShield(field.Foe, 12, 2);
+		field.Combat.ApplyDirectDamage(field.Foe, 20);
+		Require(Near(field.Foe.ShieldAmount, 10) && field.Foe.Health == field.Foe.MaxHealth, "Absorption must consume the oldest shield first.");
 
 		var ordered = new Field(rules, recruit, foeDefinition);
-		ordered.Combat.AddShield(ordered.Foe, 30, 1);
-		ordered.Combat.AddShield(ordered.Foe, 20, 2);
+		ordered.Combat.AddShield(ordered.Foe, 18, 1);
+		ordered.Combat.AddShield(ordered.Foe, 12, 2);
 		ordered.Combat.ApplyDirectDamage(ordered.Foe, 10);
-		Require(Near(ordered.Foe.ShieldAmount, 40), "Partial absorption must leave the total reduced by the damage.");
+		Require(Near(ordered.Foe.ShieldAmount, 20), "Partial absorption must leave the total reduced by the damage.");
 		ordered.Tick(60);
-		Require(Near(ordered.Foe.ShieldAmount, 20), "The damaged older shield expires on its own time, leaving the newer one intact.");
+		Require(Near(ordered.Foe.ShieldAmount, 12), "The damaged older shield expires on its own time, leaving the newer one intact.");
 
 		// Entradas inválidas não alteram o estado.
 		var dead = field.Foe2;
@@ -118,7 +121,7 @@ internal static class RuneCombatScenario
 		Require(!field.Combat.AddShield(dead, 10, 1) && !field.Combat.AddShield(null, 10, 1) &&
 			!field.Combat.AddShield(field.Foe, 0, 1) && !field.Combat.AddShield(field.Foe, -1, 1) &&
 			!field.Combat.AddShield(field.Foe, float.NaN, 1) && !field.Combat.AddShield(field.Foe, 10, 0) &&
-			!field.Combat.AddShield(field.Foe, 10, float.PositiveInfinity) && dead.ShieldAmount == 0 && Near(field.Foe.ShieldAmount, 15),
+			!field.Combat.AddShield(field.Foe, 10, float.PositiveInfinity) && dead.ShieldAmount == 0 && Near(field.Foe.ShieldAmount, 10),
 			"Invalid shields must be rejected without changing state.");
 	}
 
@@ -160,7 +163,8 @@ internal static class RuneCombatScenario
 		int fast = TicksToAttack();
 		Require(fast is >= 59 and <= 61, "Without a slow the cooldown of 1 s must elapse in about 60 ticks.");
 		Require(Math.Abs(TicksToAttack(0.5f) - 2 * fast) <= 1, "A 0.5 slow must double the time until the next attack.");
-		Require(Math.Abs(TicksToAttack(0.5f, 0.5f) - 4 * fast) <= 4, "Two 0.5 slows must compose to a quarter of the speed.");
+		// Dois 0,8 compõem 0,64 (acima do piso de 0,5, decisão 085); abaixo do piso o teto vale (ver CombatCapsScenario).
+		Require(Math.Abs(TicksToAttack(0.8f, 0.8f) - fast / 0.64) <= 2, "Two 0.8 slows must compose to 64% of the speed.");
 	}
 
 	private static void CheckSlowOnAttackInProgress(GameRules rules, CreatureDefinition recruit, CreatureDefinition foeDefinition)
@@ -208,12 +212,12 @@ internal static class RuneCombatScenario
 		var field = new Field(rules, recruit, foeDefinition);
 		var unit = field.Ally;
 		Require(unit.SlowFactor == 1, "A unit without a slow must report the exact factor 1.");
-		Require(field.Combat.AddSlow(unit, 0.7f, 1) && field.Combat.AddSlow(unit, 0.5f, 2) && Near(unit.SlowFactor, 0.7f * 0.5f),
+		Require(field.Combat.AddSlow(unit, 0.8f, 1) && field.Combat.AddSlow(unit, 0.7f, 2) && Near(unit.SlowFactor, 0.8f * 0.7f),
 			"Slows must compose multiplicatively.");
 		field.Tick(59);
-		Require(Near(unit.SlowFactor, 0.7f * 0.5f), "The slow expired early.");
+		Require(Near(unit.SlowFactor, 0.8f * 0.7f), "The slow expired early.");
 		field.Tick(1);
-		Require(Near(unit.SlowFactor, 0.5f), "Each slow instance must expire on its own.");
+		Require(Near(unit.SlowFactor, 0.7f), "Each slow instance must expire on its own.");
 		field.Tick(60);
 		Require(unit.SlowFactor == 1, "The slow must be fully gone after the last duration.");
 
@@ -231,9 +235,9 @@ internal static class RuneCombatScenario
 		var survivor = field.Ally;
 		survivor.Health = survivor.MaxHealth - 10;
 		int hits = survivor.Hits;
-		field.Combat.AddShield(survivor, 40, 100);
+		field.Combat.AddShield(survivor, 30, 100);
 		field.Combat.AddSlow(survivor, 0.5f, 100);
-		field.Combat.AddShield(field.Foe, 40, 100);
+		field.Combat.AddShield(field.Foe, 30, 100);
 		field.Combat.Reset();
 		Require(survivor.ShieldAmount == 0 && survivor.SlowFactor == 1 && field.Foe.ShieldAmount == 0 &&
 			Near(survivor.Health, survivor.MaxHealth - 10) && survivor.Hits == hits,
@@ -273,14 +277,21 @@ internal static class RuneCombatScenario
 		// Um efeito neutro (fator 1) não muda nada: o caminho sem lentidão e o com fator 1 coincidem bit a bit.
 		var baseline = new Field(rules, recruit, foeDefinition, new Vector2(1, 3), new Vector2(1, 0));
 		var neutral = new Field(rules, recruit, foeDefinition, new Vector2(1, 3), new Vector2(1, 0));
-		neutral.Combat.AddSlow(neutral.Ally, 1, 1000);
+		baseline.Ally.Cooldown = neutral.Ally.Cooldown = 0;
+		Require(neutral.Combat.AddSlow(neutral.Ally, 1, 1000) && neutral.Ally.SlowFactor == 1 && !neutral.Ally.SlowAtCap,
+			"A neutral slow must be accepted and report the exact factor 1.");
 		for (int tick = 0; tick < 600; tick++)
 		{
 			baseline.Tick(1);
 			neutral.Tick(1);
 			Require(baseline.Ally.Position == neutral.Ally.Position && baseline.Foe.Health == neutral.Foe.Health &&
-				baseline.Ally.Cooldown == neutral.Ally.Cooldown, "A neutral slow must not change the combat.");
+				baseline.Ally.Cooldown == neutral.Ally.Cooldown && baseline.Ally.Hits == neutral.Ally.Hits &&
+				baseline.Foe.DamageVersion == neutral.Foe.DamageVersion && baseline.Ally.Attack?.Elapsed == neutral.Ally.Attack?.Elapsed &&
+				baseline.Ally.IsMoving == neutral.Ally.IsMoving, "A neutral slow must not change the combat.");
 		}
+		// O cenário precisa exercitar movimento e ataques de verdade, senão a igualdade acima seria trivial.
+		Require(baseline.Ally.Hits > 3 && baseline.Foe.Health < baseline.Foe.MaxHealth && baseline.Ally.Position != new Vector2(1, 3),
+			"The neutral-slow fixture must include movement and several attacks.");
 	}
 
 	private static CreatureState Spawn(CreatureDefinition definition, bool hostile, Vector2 position, double health, double cooldown) => new()

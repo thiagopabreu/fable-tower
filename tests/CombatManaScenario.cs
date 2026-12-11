@@ -41,8 +41,9 @@ internal static class CombatManaScenario
 	internal static GameRules ReferenceRules(GameRules live)
 	{
 		var reference = (GameRules)live.Duplicate();
-		reference.StartingAllyIds = [RecruitId, MageId];
+		reference.OpeningOverrideIds = [RecruitId, MageId];
 		reference.StartingDeck = [RecruitId, RecruitId, MageId, MageId];
+		reference.DiscoverableIds = [];
 		return reference;
 	}
 
@@ -50,7 +51,7 @@ internal static class CombatManaScenario
 	internal static CreatureRoster ReferenceAllies(CreatureRoster live, GameRules reference) => new()
 	{
 		Species = new(live.Species.Where(species => reference.StartingDeck.Contains(species.SpeciesId) ||
-			reference.StartingAllyIds.Contains(species.SpeciesId)))
+			reference.OpeningOverrideIds.Contains(species.SpeciesId)))
 	};
 
 	/// <summary>Confere a identidade do Mago vivo e que o GameRules real só referencia aliados do catálogo real, sem fixar a formação.</summary>
@@ -59,9 +60,10 @@ internal static class CombatManaScenario
 		Require(mage.Ability != null && mage.Ability.Name == "Bola de Fogo", "The Fire Mage must keep the Fire Ball ability.");
 		CreatureAnimationPlayback.Validate(mage);
 		var ids = allies.Species.Select(species => species.SpeciesId).ToHashSet(StringComparer.Ordinal);
-		Require(liveRules.StartingAllyIds.Length > 0 &&
-			liveRules.StartingAllyIds.All(ids.Contains) && liveRules.StartingDeck.All(ids.Contains),
-			"The real starting allies and deck must be non-empty and reference allied species.");
+		var runeIds = liveRules.Runes.Select(rune => rune.Id).ToHashSet(StringComparer.Ordinal);
+		Require(liveRules.OpeningPoolIds.Length > 0 && liveRules.OpeningOverrideIds.Length == 0 &&
+			liveRules.OpeningPoolIds.All(ids.Contains) && liveRules.StartingDeck.All(id => ids.Contains(id) || runeIds.Contains(id)),
+			"The real opening pool and deck must be non-empty and reference allied species or runes, with no QA override.");
 	}
 
 	/// <summary>Cópia do Mago vivo com os atributos de combate fixados nos valores aprovados da regra. Mantém ao vivo a identidade, os visuais e os tempos de clipe.</summary>
@@ -622,7 +624,7 @@ internal static class CombatManaScenario
 		qaMage.SpeciesId = "qa_mage_partner";
 		var qaAllies = new CreatureRoster { Species = new(allies.Species.Concat([qaWarrior, qaMage])) };
 		var qaRules = (GameRules)rules.Duplicate(true);
-		qaRules.StartingAllyIds = [RecruitId, MageId, qaWarrior.SpeciesId, qaMage.SpeciesId];
+		qaRules.OpeningOverrideIds = [RecruitId, MageId, qaWarrior.SpeciesId, qaMage.SpeciesId];
 		var run = new ExpeditionRun(qaRules, qaAllies, enemies, FixtureSeed);
 		var warrior = run.Army[0];
 		var caster = run.Army[1];
@@ -654,7 +656,7 @@ internal static class CombatManaScenario
 			"Combat end did not restore the Attack and Power multipliers.");
 		run.Settle();
 		caster.Mana = 45;
-		run.Advance(extraMana: true);
+		RewardScenario.ResolveAndAdvance(run);
 		Require(caster.Mana == 0 && warrior.Mana == 0, "Mana was not reset for the next combat.");
 
 		var singleMage = new ExpeditionRun(rules, allies, enemies, FixtureSeed);
@@ -733,16 +735,21 @@ internal static class CombatManaScenario
 		RequireRejected(definition => definition.Ability.MaxMana = 0, "a mana-free special without a basic hit count");
 
 		var noStart = (GameRules)rules.Duplicate(true);
-		noStart.StartingAllyIds = [];
+		noStart.OpeningOverrideIds = [];
+		noStart.OpeningPoolIds = [];
 		RequireRejectedRun(noStart, allies, enemies, "an empty starting formation");
 		var unknown = (GameRules)rules.Duplicate(true);
-		unknown.StartingAllyIds = [RecruitId, "removed_ally"];
+		unknown.OpeningOverrideIds = [RecruitId, "removed_ally"];
 		RequireRejectedRun(unknown, allies, enemies, "an unknown starting ally");
+		var unknownPool = (GameRules)rules.Duplicate(true);
+		unknownPool.OpeningOverrideIds = [];
+		unknownPool.OpeningPoolIds = [RecruitId, "removed_ally"];
+		RequireRejectedRun(unknownPool, allies, enemies, "an unknown opening pool species");
 
 		var run = new ExpeditionRun(rules, allies, enemies, FixtureSeed);
-		var deck = run.Deck.ToArray();
-		Require(run.UndiscoveredCount == 0 && run.Advance(extraMana: false) == "The survivors reached the next floor." &&
-			run.Deck.SequenceEqual(deck), "An empty discovery pool must advance without error or deck changes.");
+		int deckSize = run.DeckSize;
+		Require(!run.Advance().Ok && run.Floor == 1 && run.DeckSize == deckSize,
+			"Ascending before the floor is cleared must be rejected without changing the deck.");
 	}
 
 	private static void RequireRejectedRun(GameRules rules, CreatureRoster allies, EnemyRoster enemies, string description)

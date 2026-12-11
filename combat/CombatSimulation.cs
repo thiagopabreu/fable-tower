@@ -9,6 +9,7 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 	private readonly List<CreatureState> allies = [];
 	private readonly List<CreatureState> opponents = [];
 	private readonly List<PendingProjectile> projectiles = [];
+	private readonly List<HunterAimState> hunterAims = [];
 	private readonly List<ProjectileEvent> projectileEvents = [];
 	private const double TickTolerance = 1e-9;
 	/// <summary>Folga de ponto flutuante na distância, para o alcance do projétil valer de forma inclusiva. Não há epsilon de distância no projeto.</summary>
@@ -19,6 +20,7 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 	/// <summary>Segundos simulados desde o último <see cref="Reset"/>.</summary>
 	public double SimTime { get; private set; }
 	public IReadOnlyList<PendingProjectile> Projectiles => projectiles;
+	public IReadOnlyList<HunterAimState> HunterAims => hunterAims;
 	/// <summary>Eventos acumulados até o chamador limpar com <see cref="ClearProjectileEvents"/>.</summary>
 	public IReadOnlyList<ProjectileEvent> ProjectileEvents => projectileEvents;
 
@@ -31,12 +33,16 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 			projectileEvents.Add(new ProjectileEvent(ProjectileEventKind.Dissipated, projectile.Id, projectile.Caster,
 				projectile.Target, projectile.Caster.Position, projectile.Target.Position, SimTime, projectile.Origin));
 		projectiles.Clear();
+		foreach (var aim in hunterAims)
+			EmitHunterEvent(aim, ProjectileEventKind.Dissipated);
+		hunterAims.Clear();
 	}
 
 	/// <summary>Descarta projéteis, eventos e o relógio ao iniciar ou reiniciar um combate ou andar.</summary>
 	public void Reset()
 	{
 		projectiles.Clear();
+		hunterAims.Clear();
 		projectileEvents.Clear();
 		SimTime = 0;
 		nextProjectileId = 1;
@@ -58,10 +64,22 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 		return true;
 	}
 
-	/// <summary>Soma uma instância de escudo que expira sozinha após <paramref name="duration"/> segundos simulados (decisão 074).</summary>
+	/// <summary>
+	/// Consulta pura dos tetos de escudo (decisão 086), sem alterar estado. A camada superior bloqueia a conjuração, sem gastar
+	/// mana nem carta, quando o resultado não for <see cref="ShieldCheck.Allowed"/>; a interface exibe "no teto".
+	/// </summary>
+	public ShieldCheck CheckShield(CreatureState target, float amount) =>
+		target is not { IsAlive: true } || !IsPositive(amount) ? ShieldCheck.Invalid : target.Effects.CheckShield(amount);
+
+	public bool CanAddShield(CreatureState target, float amount) => CheckShield(target, amount) == ShieldCheck.Allowed;
+
+	/// <summary>
+	/// Soma uma instância de escudo que expira sozinha após <paramref name="duration"/> segundos simulados (decisão 074).
+	/// Rejeita, sem alterar o estado, o que ultrapassaria os tetos (decisão 086; ver <see cref="CheckShield"/>).
+	/// </summary>
 	public bool AddShield(CreatureState target, float amount, float duration)
 	{
-		if (target is not { IsAlive: true } || !IsPositive(amount) || !IsPositive(duration))
+		if (!IsPositive(duration) || !CanAddShield(target, amount))
 			return false;
 		target.Effects.AddShield(amount, duration);
 		Track(target);
@@ -106,7 +124,7 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 		occupied.Clear();
 		CollectTeam(army, allies);
 		CollectTeam(foes, opponents);
-		UpdateProjectiles(dt, traces);
+		UpdatePendingShots(dt, traces);
 		foreach (var unit in allies)
 			UpdateUnit(unit, opponents, traces, dt);
 		foreach (var unit in opponents)
@@ -250,7 +268,9 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 		return best;
 	}
 
-	/// <summary>Consome o disparo em t0, conta para a habilidade individual e solta o projétil com o dano congelado.</summary>
+	/// <summary>
+	/// Consome o disparo em t0, fixa o dano e inicia a mira. A soltura e o impacto ocorrem no fim da mira.
+	/// </summary>
 	private void StartHunterShot(CreatureState unit, CreatureState target, double range)
 	{
 		var rule = unit.Hunter.Rule;
@@ -260,7 +280,10 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 		if (unit.Definition.Ability is { MaxMana: 0 } ability)
 			unit.BasicHitsSinceSpecial = Math.Min(unit.BasicHitsSinceSpecial + 1, ability.BasicHitsRequired);
 		unit.Hits++;
-		Release(unit, target, rule.Value * unit.EffectiveAttack, rule.AimTime, range + rule.RangeBonus, ProjectileOrigin.HunterShot);
+		var aim = new HunterAimState(nextProjectileId++, unit, target, rule.Value * unit.EffectiveAttack,
+			rule.AimTime, range + rule.RangeBonus, unit.Position);
+		hunterAims.Add(aim);
+		EmitHunterEvent(aim, ProjectileEventKind.AimStarted);
 	}
 
 	private void UpdateAttack(CreatureState unit, TimedAttack attack, List<CreatureState> targets, List<AttackTrace> traces,
@@ -270,7 +293,7 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 		var ability = unit.Definition.Ability;
 		if (attack.Kind == AttackKind.HunterShot)
 		{
-			// O dano é resolvido pelo projétil; o ataque apenas conduz a animação.
+			// The aim resolves before unit actions, in the order the shots started.
 			attack.Advance(dt, targetValid: true);
 			if (attack.Finished)
 				unit.Attack = null;
@@ -340,25 +363,66 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 			caster.Position, target.Position, SimTime, origin));
 	}
 
-	/// <summary>Avança os projéteis em ordem de criação; impacta se o alvo vive e está dentro do alcance fixado na soltura.</summary>
-	private void UpdateProjectiles(double dt, List<AttackTrace> traces)
+	/// <summary>Avança projéteis e miras na ordem de criação compartilhada, antes das ações das unidades.</summary>
+	private void UpdatePendingShots(double dt, List<AttackTrace> traces)
 	{
-		for (int i = 0; i < projectiles.Count; i++)
+		int projectileIndex = 0, aimIndex = 0;
+		while (projectileIndex < projectiles.Count || aimIndex < hunterAims.Count)
 		{
-			var projectile = projectiles[i];
-			projectile.TimeLeft -= dt;
-			if (projectile.TimeLeft > TickTolerance)
-				continue;
-			projectiles.RemoveAt(i--);
-			var (caster, target) = (projectile.Caster, projectile.Target);
-			var from = projectile.Origin == ProjectileOrigin.HunterShot ? projectile.CasterCell : caster.Position;
-			bool hit = target.IsAlive && from.DistanceTo(target.Position) <= projectile.Range + RangeTolerance;
-			if (hit)
-				NormalStrike(caster, target, projectile.Damage, traces, trace: projectile.Origin == ProjectileOrigin.HunterShot);
-			projectileEvents.Add(new ProjectileEvent(hit ? ProjectileEventKind.Impacted : ProjectileEventKind.Dissipated,
-				projectile.Id, caster, target, caster.Position, target.Position, SimTime, projectile.Origin));
+			bool nextIsProjectile = projectileIndex < projectiles.Count &&
+				(aimIndex == hunterAims.Count || projectiles[projectileIndex].Id < hunterAims[aimIndex].Id);
+			if (nextIsProjectile)
+			{
+				var projectile = projectiles[projectileIndex];
+				projectile.TimeLeft -= dt;
+				if (projectile.TimeLeft > TickTolerance)
+				{
+					projectileIndex++;
+					continue;
+				}
+				projectiles.RemoveAt(projectileIndex);
+				ResolveProjectile(projectile, traces);
+			}
+			else
+			{
+				var aim = hunterAims[aimIndex];
+				aim.TimeLeft -= dt * aim.Caster.SlowFactor;
+				if (aim.TimeLeft > TickTolerance)
+				{
+					aimIndex++;
+					continue;
+				}
+				hunterAims.RemoveAt(aimIndex);
+				ResolveHunterAim(aim, traces);
+			}
 		}
 	}
+
+	private void ResolveProjectile(PendingProjectile projectile, List<AttackTrace> traces)
+	{
+		var (caster, target) = (projectile.Caster, projectile.Target);
+		bool hit = target.IsAlive && caster.Position.DistanceTo(target.Position) <= projectile.Range + RangeTolerance;
+		if (hit)
+			NormalStrike(caster, target, projectile.Damage, traces, trace: false);
+		projectileEvents.Add(new ProjectileEvent(hit ? ProjectileEventKind.Impacted : ProjectileEventKind.Dissipated,
+			projectile.Id, caster, target, caster.Position, target.Position, SimTime, projectile.Origin));
+	}
+
+	private void ResolveHunterAim(HunterAimState aim, List<AttackTrace> traces)
+	{
+		if (!aim.Target.IsAlive || aim.From.DistanceTo(aim.Target.Position) > aim.Range + RangeTolerance)
+		{
+			EmitHunterEvent(aim, ProjectileEventKind.Dissipated);
+			return;
+		}
+		EmitHunterEvent(aim, ProjectileEventKind.Released);
+		NormalStrike(aim.Caster, aim.Target, aim.Damage, traces);
+		EmitHunterEvent(aim, ProjectileEventKind.Impacted);
+	}
+
+	private void EmitHunterEvent(HunterAimState aim, ProjectileEventKind kind) =>
+		projectileEvents.Add(new ProjectileEvent(kind, aim.Id, aim.Caster, aim.Target, aim.From,
+			aim.Target.Position, SimTime, ProjectileOrigin.HunterShot));
 
 	/// <summary>Parte fixa mais o coeficiente sobre o Ataque efetivo (Física) ou o Poder efetivo (Magia).</summary>
 	private static double SpecialDamage(CreatureState unit, AbilityDefinition ability) =>
@@ -401,9 +465,14 @@ internal sealed class CombatSimulation(GameRules rules, BoardLayout layout, doub
 	private static void Strike(CreatureState attacker, CreatureState target, double damage, List<AttackTrace> traces,
 		bool trace = true)
 	{
+		double incoming = damage;
 		damage = target.Effects.Absorb(damage);
 		target.Health = Math.Max(0, target.Health - damage);
 		target.Flash = 0.22;
+		// Decisão 089: todo golpe é um acerto, mesmo totalmente absorvido; DamageVersion continua só quando sobra dano.
+		target.HitVersion++;
+		if (damage < incoming)
+			target.AbsorbedVersion++;
 		if (damage > 0)
 			target.DamageVersion++;
 		if (!target.IsAlive && target.Attack is not { SurvivesDeath: true })

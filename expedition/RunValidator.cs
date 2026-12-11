@@ -33,6 +33,57 @@ internal static class RunValidator
 		}
 	}
 
+	/// <summary>Valida o catálogo de Runas: ids únicos e distintos dos das criaturas, efeito, alvo, custo, quantidade e duração.</summary>
+	internal static Dictionary<string, RuneDefinition> ValidateRunes(IEnumerable<RuneDefinition> runes,
+		IReadOnlyDictionary<string, CreatureDefinition> creatures)
+	{
+		var byId = new Dictionary<string, RuneDefinition>(StringComparer.Ordinal);
+		foreach (var rune in runes)
+		{
+			if (rune == null || string.IsNullOrWhiteSpace(rune.Id) || creatures.ContainsKey(rune.Id) || !byId.TryAdd(rune.Id, rune) ||
+				!Enum.IsDefined(rune.Effect) || !Enum.IsDefined(rune.Target) || rune.ManaCost < 0 ||
+				!double.IsFinite(rune.Amount) || rune.Amount <= 0 ||
+				rune.Effect == RuneEffect.Slow && rune.Amount > 1 ||
+				rune.Effect != RuneEffect.DirectDamage && !(double.IsFinite(rune.Duration) && rune.Duration > 0) ||
+				(rune.Effect == RuneEffect.Shield) != (rune.Target == RuneTarget.Ally))
+				throw new ArgumentException($"Invalid rune '{rune?.Id}'.");
+		}
+		return byId;
+	}
+
+	/// <summary>Valida o catálogo de itens: ids únicos, tipo coerente com o efeito, preço, limite e fração do efeito.</summary>
+	internal static void ValidateItems(IEnumerable<ItemDefinition> items)
+	{
+		var ids = new HashSet<string>(StringComparer.Ordinal);
+		foreach (var item in items)
+		{
+			if (item == null || string.IsNullOrWhiteSpace(item.Id) || !ids.Add(item.Id) ||
+				!Enum.IsDefined(item.Kind) || !Enum.IsDefined(item.Effect) || item.Price < 0 || item.PurchaseLimit < 0 ||
+				!double.IsFinite(item.Amount) || item.Amount < 0 ||
+				(item.Effect == ItemEffect.FrontlineMaxHealth) != (item.Kind == ItemKind.Artifact) ||
+				item.Effect != ItemEffect.HealFull && item.Amount <= 0 ||
+				item.Effect == ItemEffect.HealFraction && item.Amount > 1)
+				throw new ArgumentException($"Invalid item '{item?.Id}'.");
+		}
+	}
+
+	/// <summary>Valida os nós de recompensa: pesos, moedas do baú, loot, capacidade de consumíveis e os ids dos slots do Mercador.</summary>
+	internal static void ValidateRewardNodes(GameRules rules, IReadOnlySet<string> allyIds)
+	{
+		long totalWeight = (long)rules.ChestWeight + rules.MerchantWeight + rules.BonusManaWeight;
+		var itemIds = rules.Items.Where(item => item != null).Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+		if (rules.ChestWeight < 0 || rules.MerchantWeight < 0 || rules.BonusManaWeight < 0 || totalWeight is <= 0 or > int.MaxValue ||
+			rules.ChestMinCoins < 0 || rules.ChestMaxCoins < rules.ChestMinCoins || rules.ChestFallbackMana < 0 ||
+			(long)rules.ChestMaxCoins - rules.ChestMinCoins + 1 > int.MaxValue ||
+			rules.BonusMana < 0 || !double.IsFinite(rules.LootChance) || rules.LootChance < 0 || rules.LootChance > 1 ||
+			rules.MaximumConsumables < 0 || rules.MerchantItemIds.Any(id => !itemIds.Contains(id)) ||
+			rules.DiscoverableIds.Any(id => !allyIds.Contains(id)) ||
+			rules.DiscoverableIds.Distinct(StringComparer.Ordinal).Count() != rules.DiscoverableIds.Length ||
+			rules.MerchantWeight > 0 && (rules.MerchantItemIds.Length != 3 ||
+				rules.MerchantItemIds.Distinct(StringComparer.Ordinal).Count() != 3))
+			throw new ArgumentException("Invalid reward node, chest, loot or merchant settings.");
+	}
+
 	/// <summary>Exige que o clipe do disparo de Caçador cubra a mira em todas as espécies do traço da sinergia.</summary>
 	internal static void ValidateHunterShots(IReadOnlyList<SynergyDefinition> synergies, IEnumerable<CreatureDefinition> definitions)
 	{

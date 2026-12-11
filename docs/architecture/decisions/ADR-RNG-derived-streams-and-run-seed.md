@@ -1,7 +1,7 @@
 # ADR-RNG — RNG por streams derivados e seed por run
 
 - Data: 2026-12-11
-- Status: PROPOSED — o Game Director aprovou a direção (decisões 057, 070, 078, 079 e 081 em [design-decisions.md](../../game-design/design-decisions.md)); a implementação ainda não existe e esta redação depende de revisão do Architect.
+- Status: IMPLEMENTED no protótipo, conforme as decisões aprovadas 057, 070, 078, 079 e 081.
 - Escopo: geração de números aleatórios da expedição. Nenhuma regra de combate ou de balanceamento é alterada por este ADR.
 
 ## Contexto
@@ -15,26 +15,23 @@ O Game Director exige seeds estáveis: a mesma seed com as mesmas ações produz
 3. **Gerador próprio.** Um `RunRandom` próprio fornece os sorteios da run, em vez de depender do gerador padrão da Godot ou do .NET.
 4. **Seed por run.** Cada run recebe uma seed numérica, não negativa; o padrão é aleatório, e o valor pode ser fixado manualmente.
 
-Os nomes `RngStream`, `RunSeed.Derive` e `RunRandom` seguem a direção do Architect e podem mudar na implementação. Este ADR não fixa a lista de streams, as constantes nem a assinatura das APIs.
+`RunSeed.Derive` combina seed, stream e sal. Abertura usa `Opening`, baralho usa `Deck` e o contador de reembaralhamentos. Encontro, recarga inicial, nó e baú usam o andar no sal. Loot separa o sorteio de cada inimigo pela posição na ordem de criação. [Streams](../../../expedition/RngStream.cs) · [Run](../../../expedition/ExpeditionRun.cs)
 
 ## Razões
 
-- **Estabilidade entre versões da Godot.** Um gerador e uma derivação próprios, sem `GetHashCode`, mantêm a reprodução da seed ao atualizar a Godot ou o runtime.
+- **Estabilidade entre versões da Godot.** Um gerador e uma derivação próprios, sem `GetHashCode`, reduzem a dependência da versão da Godot ou do runtime para os sorteios.
 - **Independência de ações do jogador.** Com um stream por subsistema, uma compra, um uso de Runa ou uma ordem de nós diferentes não alteram o sorteio dos demais subsistemas.
 - **Reprodutibilidade.** Seed fixada a mão e registrada permite repetir uma run, um playtest e um teste automatizado.
 
 ## Consequências
 
-- **Seeds antigas deixam de reproduzir** (decisão 081). As fixtures com seed 1711 serão revisadas.
+- **Seeds antigas deixam de reproduzir** (decisão 081). Os cenários automatizados usam resultados da implementação atual.
 - A **extração prévia de `ExpeditionRun`** (refatoração sem mudança de comportamento) é pré-requisito aprovado pelo Game Director; este ADR não a detalha.
-- O comportamento do protótipo atual permanece no código até a implementação.
+- A HUD exibe a seed efetiva e registra a criação no log. Uma seed manual vale também em Restart. Campo vazio volta ao sorteio automático.
 
 ## Em aberto
 
-- Onde a seed é registrada e se vale no Restart.
-- Detalhes de interface (exibir e fixar a seed).
-- Lista de streams, constantes e assinaturas.
-- Os arquivos existentes de arquitetura e `system-contracts.md` serão atualizados depois da implementação (tarefa T14), não por este ADR.
+- Formato persistente para histórico de ações e política de compatibilidade de replay entre versões.
 
 ## Referências
 

@@ -51,6 +51,7 @@ public partial class ShotVfxScenario : Node
 			CheckDissipation();
 			CheckPrecise(distance: 1, killTarget: false);
 			CheckPrecise(distance: 3, killTarget: false);
+			CheckPrecise(distance: 2, killTarget: false, absorb: true);
 			CheckPrecise(distance: 2, killTarget: true);
 			CheckPreciseDoesNotBindOthers();
 			CheckPreciseEdges();
@@ -239,7 +240,7 @@ public partial class ShotVfxScenario : Node
 			Combat.Tick(Step, Army, Foes, traces);
 		}
 
-		public ShotSim Sim => new(Army, Foes, Combat.Projectiles, Combat.ProjectileEvents, Combat.SimTime, traces);
+		public ShotSim Sim => new(Army, Foes, Combat.Projectiles, Combat.ProjectileEvents, Combat.SimTime, traces, Combat.HunterAims);
 	}
 
 	private static Vector2 Iso(CreatureState unit) => new((unit.Position.X - unit.Position.Y) * 72, (unit.Position.X + unit.Position.Y) * 34);
@@ -268,7 +269,7 @@ public partial class ShotVfxScenario : Node
 	private void CheckHunter(CreatureDefinition definition, string label, bool enemy, int distance)
 	{
 		var run = RunHunter(definition, enemy, distance, reduced: false, withVfx: true);
-		Require(run.ReleaseClock >= 0 && run.ImpactClock > run.ReleaseClock, $"{label} d={distance}: the shot must release and impact.");
+		Require(run.ReleaseClock >= 0 && Near(run.ImpactClock, run.ReleaseClock), $"{label} d={distance}: the shot must release and impact.");
 		Require(run.HeadOnTarget, $"{label} d={distance}: the head must reach the target exactly at the impact.");
 		Require(run.SawBolt && run.SawImpact && run.MaxHosts == 1, $"{label} d={distance}: bolt, impact layers and a single host.");
 		Require(run.SawShake && Near(run.FlashHold, 0.033), $"{label} d={distance}: shake on the axis and a 33 ms hitstop tint.");
@@ -304,6 +305,7 @@ public partial class ShotVfxScenario : Node
 			var fx = vfx.Hunter;
 			maxHosts = Math.Max(maxHosts, fx.ActiveHosts);
 			bolt |= fx.Hosts.Any(h => h.Nodes.Any(n => n.Shown && n.Spec.Kind == FxKind.Bolt && n.Spec.Phase == FxPhase.Trajectory));
+			Require(!bolt || releaseClock >= 0, "The Hunter bolt must appear only after the aim.");
 			impact |= fx.VisibleLayers(FxPhase.Impact) > 0;
 			shake |= vfx.Shake != Vector2.Zero;
 			distortion |= fx.Distortion.Visible;
@@ -410,10 +412,10 @@ public partial class ShotVfxScenario : Node
 			maxHosts = Math.Max(maxHosts, vfx.Hunter.ActiveHosts);
 			maxDistortions = Math.Max(maxDistortions, vfx.Hunter.Distortion.Visible ? 1 : 0);
 			shakeSeen |= vfx.Shake != Vector2.Zero;
-			if (released == 0 && field.Combat.Projectiles.Count == 4)
+			if (released == 0 && field.Combat.HunterAims.Count == 4)
 			{
 				released = 4;
-				simpleOnly = field.Combat.Projectiles.Count(p => !vfx.HasModernHunter(p.Id));
+				simpleOnly = field.Combat.HunterAims.Count(p => !vfx.HasModernHunter(p.Id));
 			}
 			Require(vfx.Hunter.Hosts.Length == 3, "The pool is pre-created with three hosts.");
 		}
@@ -459,7 +461,7 @@ public partial class ShotVfxScenario : Node
 		{
 			field.Tick();
 			vfx.Observe(field.Sim, clock += Step, true, false);
-			if (!moved && field.Combat.Projectiles.Count > 0)
+			if (!moved && field.Combat.HunterAims.Count > 0)
 			{
 				target.Position = new Vector2(-9, 3);
 				moved = true;
@@ -473,12 +475,14 @@ public partial class ShotVfxScenario : Node
 
 	// ---------------------------------------------------------------- Precise shot
 
-	private void CheckPrecise(int distance, bool killTarget)
+	private void CheckPrecise(int distance, bool killTarget, bool absorb = false)
 	{
 		var field = new Field(rules);
 		var (vfx, layer) = NewVfx();
 		var unit = field.Add(archer, new Vector2(4, 3), false);
 		var target = field.Dummy(new Vector2(4 - distance, 3));
+		if (absorb)
+			Require(field.Combat.AddShield(target, 30, 10), "The shield must be active before the Precise Shot.");
 		unit.BasicHitsSinceSpecial = 2;
 		unit.Cooldown = 0.45;
 		double clock = 0;
@@ -517,6 +521,9 @@ public partial class ShotVfxScenario : Node
 		else
 			Require(impact && !dissipated && light && Near(hold, 0.017) && headOnTarget, $"Precise d={distance}: a hit shows the impact, the 70 ms light, a 17 ms tint hold and the head on the target.");
 		Require(target.IsAlive == !killTarget, "Sanity: the target state matches the scenario.");
+		if (absorb)
+			Require(target.HitVersion == 1 && target.AbsorbedVersion == 1 && target.DamageVersion == 0,
+				"The shield must fully absorb the displayed hit.");
 		Require(traceHidden == !killTarget, $"Precise d={distance}: the legacy trace is hidden under a modern hit and kept otherwise.");
 		layer.QueueFree();
 	}
@@ -756,7 +763,7 @@ public partial class ShotVfxScenario : Node
 			{
 				field.Tick();
 				aim.Update(field.Sim, clock += Step, false);
-				if (field.Combat.Projectiles.Count > 0 && target.IsAlive && field.Combat.Projectiles[0].TimeLeft < 0.2)
+				if (field.Combat.HunterAims.Count > 0 && target.IsAlive && field.Combat.HunterAims[0].TimeLeft < 0.2)
 				{
 					target.Health = 0;
 					lostAt = clock;
@@ -823,7 +830,7 @@ public partial class ShotVfxScenario : Node
 				field.Tick();
 				if (withVfx)
 					vfx.Observe(field.Sim, clock += Step, true, i > 120);
-				log.Add($"{target.Health:F4}|{target.DamageVersion}|{shooter.Cooldown:F5}|{shooter.Attack?.Elapsed:F5}|{shooter.Hunter?.Elapsed:F5}|{field.Combat.Projectiles.Count}|{field.Combat.ProjectileEvents.Count}|{shooter.Hits}|{shooter.BasicHitsSinceSpecial}");
+				log.Add($"{target.Health:F4}|{target.DamageVersion}|{shooter.Cooldown:F5}|{shooter.Attack?.Elapsed:F5}|{shooter.Hunter?.Elapsed:F5}|{field.Combat.HunterAims.Count}|{field.Combat.ProjectileEvents.Count}|{shooter.Hits}|{shooter.BasicHitsSinceSpecial}");
 			}
 			layer.QueueFree();
 			return string.Join('\n', log);

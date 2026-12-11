@@ -2,9 +2,10 @@ using Godot;
 
 /// <summary>Vista minima da simulacao que a apresentacao dos disparos le (uma corrida real ou um campo de teste).</summary>
 internal readonly record struct ShotSim(IReadOnlyList<CreatureState> Army, IReadOnlyList<CreatureState> Foes,
-	IReadOnlyList<PendingProjectile> Projectiles, IReadOnlyList<ProjectileEvent> Events, double SimTime, IReadOnlyList<AttackTrace> Traces = null)
+	IReadOnlyList<PendingProjectile> Projectiles, IReadOnlyList<ProjectileEvent> Events, double SimTime, IReadOnlyList<AttackTrace> Traces = null,
+	IReadOnlyList<HunterAimState> HunterAims = null)
 {
-	public static ShotSim Of(ExpeditionRun run) => new(run.Army, run.Foes, run.Projectiles, run.ProjectileEvents, run.CombatSimTime, run.Traces);
+	public static ShotSim Of(ExpeditionRun run) => new(run.Army, run.Foes, run.Projectiles, run.ProjectileEvents, run.CombatSimTime, run.Traces, run.HunterAims);
 }
 
 /// <summary>
@@ -12,7 +13,7 @@ internal readonly record struct ShotSim(IReadOnlyList<CreatureState> Army, IRead
 /// altera a simulacao. O disparo do Cacador e da HABILIDADE (origem HunterShot, sinergia), logo vale para qualquer criatura que
 /// a receba. O Disparo Preciso e associado por dado (<c>shots.bindings.json</c>: nome da habilidade para perfil).
 /// Limitacao do Preciso: nao ha evento de contato; o acerto e inferido na apresentacao (mudanca de
-/// <c>target.DamageVersion</c> no quadro em que o ataque cruza o contato). Dano de outra fonte nesse quadro conta como acerto
+/// <c>target.HitVersion</c> no quadro em que o ataque cruza o contato). Acerto de outra fonte nesse quadro conta como acerto
 /// (falso positivo residual); se o cast so e visto depois do contato o resultado e desconhecido e mostra so a cauda neutra.
 /// Oportunidade (precisa de aprovacao do GD): a simulacao emitir um evento de contato.
 /// </summary>
@@ -119,14 +120,11 @@ internal sealed class ShotVfx
 		for (int i = 0; i < sim.Events.Count; i++)
 		{
 			var e = sim.Events[i];
-			if (e.Origin == ProjectileOrigin.HunterShot && seen.Add((long)e.Id * 4 + (int)e.Kind))
+			if (e.Origin == ProjectileOrigin.HunterShot && seen.Add((long)e.Id * 8 + (int)e.Kind))
 				ApplyHunterEvent(e, clock - (sim.SimTime - e.SimTime), sim);
 		}
 		ObserveHunterReady(sim.Army, sim, clock, inCombat);
 		ObserveHunterReady(sim.Foes, sim, clock, inCombat);
-		foreach (var host in hunter.Hosts)
-			if (host.InUse && host.Released && double.IsNaN(host.ImpactStartClock) && !host.Stopped)
-				host.Progress = HunterProgress(host.ProjectileId, sim);
 		ObservePrecise(sim.Army, sim, clock, inCombat);
 		ObservePrecise(sim.Foes, sim, clock, inCombat);
 		var shake = Vector2.Zero;
@@ -145,14 +143,23 @@ internal sealed class ShotVfx
 	{
 		switch (e.Kind)
 		{
+			case ProjectileEventKind.AimStarted:
+				var aiming = hunter.ReadyHost(e.Caster) ?? hunter.BeginAtRelease(e.Caster, start);
+				if (aiming != null)
+				{
+					aiming.SetAim(e.Id, e.Target);
+					hunter.Replan(aiming);
+				}
+				break;
 			case ProjectileEventKind.Released:
-				var host = hunter.ReadyHost(e.Caster) ?? hunter.BeginAtRelease(e.Caster, start);
-				if (host == null)
-					return;
-				host.SetRelease(e.Id, e.Target, start);
-				hunter.Replan(host);
-				host.FlightMs = FlightSeconds(e, sim) * 1000;
-				host.Progress = 0;
+				var host = hunter.ShotHost(e.Id) ?? hunter.BeginAtRelease(e.Caster, start);
+				if (host != null)
+				{
+					host.SetRelease(e.Id, e.Target, start);
+					// The shot and hit share a simulation tick. Keep a short visual streak after contact.
+					host.FlightMs = 50;
+					host.Progress = 1;
+				}
 				break;
 			case ProjectileEventKind.Impacted:
 				if (hunter.ShotHost(e.Id) is { } hit)
@@ -187,25 +194,6 @@ internal sealed class ShotVfx
 			if (ReferenceEquals(suppressed[i], trace))
 				return true;
 		return false;
-	}
-
-	private double FlightSeconds(ProjectileEvent e, in ShotSim sim)
-	{
-		for (int i = 0; i < sim.Projectiles.Count; i++)
-			if (sim.Projectiles[i].Id == e.Id)
-				return sim.Projectiles[i].Flight;
-		return e.Caster.Hunter?.Rule.AimTime ?? hunter.Profile.ImpactMs / 1000;
-	}
-
-	private static float HunterProgress(int id, in ShotSim sim)
-	{
-		for (int i = 0; i < sim.Projectiles.Count; i++)
-		{
-			var projectile = sim.Projectiles[i];
-			if (projectile.Id == id)
-				return projectile.Flight <= 0 ? 1 : Math.Clamp(1 - (float)(projectile.TimeLeft / projectile.Flight), 0f, 1f);
-		}
-		return 1;
 	}
 
 	private void ObserveHunterReady(IReadOnlyList<CreatureState> team, in ShotSim sim, double clock, bool inCombat)
@@ -302,7 +290,7 @@ internal sealed class ShotVfx
 			host.FlightMs = attack.Contact * 1000;
 			host.Progress = 0;
 		}
-		return new PreciseCast { Caster = unit, Attack = attack, Host = host, LastVersion = attack.Target.DamageVersion, Unknown = attack.Elapsed + 1e-9 >= attack.Contact };
+		return new PreciseCast { Caster = unit, Attack = attack, Host = host, LastVersion = attack.Target.HitVersion, Unknown = attack.Elapsed + 1e-9 >= attack.Contact };
 	}
 
 	private void Advance(PreciseCast cast, TimedAttack attack, double clock)
@@ -311,7 +299,7 @@ internal sealed class ShotVfx
 			host.Progress = (float)Math.Clamp(attack.Elapsed / Math.Max(attack.Contact, 1e-6), 0, 1);
 		if (!cast.Contacted && attack.Elapsed + 1e-9 >= attack.Contact)
 			Contact(cast, attack, clock - (attack.Elapsed - attack.Contact));
-		cast.LastVersion = attack.Target.DamageVersion;
+		cast.LastVersion = attack.Target.HitVersion;
 	}
 
 	/// <summary>Contato: acerto se o alvo recebeu dano neste quadro; senao a versao dissipada (alvo morto, fora de alcance).</summary>
@@ -321,7 +309,7 @@ internal sealed class ShotVfx
 		if (cast.Host is not { InUse: true } host)
 			return;
 		host.Progress = 1;
-		if (!cast.Unknown && attack.Target.DamageVersion != cast.LastVersion)
+		if (!cast.Unknown && attack.Target.HitVersion != cast.LastVersion)
 		{
 			host.SetImpact(at);
 			SuppressTrace(liveTraces, cast.Caster.Position, attack.Target.Position);

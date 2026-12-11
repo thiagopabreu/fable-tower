@@ -17,7 +17,7 @@ internal sealed class CreatureAnimationPlayback(CreatureVisuals visuals, double 
 	private double movingSince = startTime;
 	private double hitSince = double.NegativeInfinity;
 	private double deathSince = double.PositiveInfinity;
-	private int observedDamage;
+	private int observedHit;
 	private bool moving;
 	private bool queuedHit;
 
@@ -79,9 +79,9 @@ internal sealed class CreatureAnimationPlayback(CreatureVisuals visuals, double 
 			moving = nowMoving;
 			movingSince = clock;
 		}
-		if (observedDamage != unit.DamageVersion)
+		if (observedHit != unit.HitVersion)
 		{
-			observedDamage = unit.DamageVersion;
+			observedHit = unit.HitVersion;
 			queuedHit = true;
 		}
 		if (queuedHit && !IsPlayingAttack(unit, afterBattle, out _))

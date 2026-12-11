@@ -27,7 +27,7 @@ internal static class RecruitScenario
 	/// <summary>Primeira semente a partir de 1711 cuja mão inicial oferece o Recruta, para a compra manual.</summary>
 	private static int ManualOfferSeed(GameRules rules, CreatureRoster allies, EnemyRoster enemies) =>
 		Enumerable.Range(FirstManualOfferSeed, 64).First(seed => new ExpeditionRun(rules, allies, enemies, seed)
-			.Offers.Any(offer => offer.Definition.SpeciesId == RecruitId));
+			.Hand.Any(card => card.Id == RecruitId));
 
 	private static void CheckDefinitionAndVisuals(CreatureDefinition recruit, string[] startingDeck)
 	{
@@ -78,7 +78,7 @@ internal static class RecruitScenario
 		playback.Observe(actor, 0.2, 0, inCombat: false);
 		Require(actor.IsMoving && playback.TextureFor(actor, 0.2, 0) == frames.GetFrameTexture("idle", 0),
 			"Run playback continued after combat left a movement step unfinished.");
-		actor.DamageVersion++;
+		actor.HitVersion++;
 		playback.Observe(actor, 0.21, 0.01, inCombat: false);
 		Require(playback.TextureFor(actor, 0.21, 0.01) == frames.GetFrameTexture("hit", 0),
 			"A queued hit reaction was suppressed outside combat.");
@@ -108,12 +108,13 @@ internal static class RecruitScenario
 		CreatureDefinition recruit)
 	{
 		var run = new ExpeditionRun(rules, allies, enemies, ManualOfferSeed(rules, allies, enemies));
-		Require(run.Deck.Count(id => id == RecruitId) == 2 && run.Army.Count(unit => unit.Definition == recruit) == 1,
+		Require(run.Hand.Count(card => card.Id == RecruitId) == 2 && run.DeckSize == 4 &&
+			run.Army.Count(unit => unit.Definition == recruit) == 1,
 			"The expedition summon deck or formation did not retain the starting Recruit copies.");
-		int offerIndex = run.Offers.ToList().FindIndex(offer => offer?.Definition.SpeciesId == RecruitId);
+		int offerIndex = run.Hand.ToList().FindIndex(card => card.Id == RecruitId);
 		int manaBeforePurchase = run.Mana;
-		Require(offerIndex >= 0 && run.Buy(offerIndex).Contains(recruit.DisplayName, StringComparison.Ordinal),
-			"The Recruit offer could not be summoned.");
+		Require(offerIndex >= 0 && run.PlayCreature(offerIndex).Message.Contains(recruit.DisplayName, StringComparison.Ordinal),
+			"The Recruit card could not be summoned.");
 		var summoned = run.Army.Last();
 		Require(summoned.Definition == recruit && run.Army.Count == 3, "The summoned Recruit did not join the formation.");
 		Require(run.Mana == manaBeforePurchase - 2 && summoned.Health == 62 && summoned.MaxHealth == 62 &&
@@ -123,8 +124,8 @@ internal static class RecruitScenario
 		Require(run.TryPlaceAlly(summoned, destination) && summoned.Home == destination && summoned.Position == destination,
 			"Recruit could not be repositioned on an allied formation cell.");
 		summoned.Health = 0;
-		Require(run.Settle() == (1, 1) && run.Deck.Count(id => id == RecruitId) == 1,
-			"A defeated Recruit did not remove one summon copy.");
+		Require(run.Settle() == 1 && run.DeckSize == 4 && run.Hand.Count(card => card.Id == RecruitId) == 2,
+			"A defeated Recruit must leave the deck unchanged (decision 071).");
 	}
 
 	private static void CheckTimedAttacks(CreatureDefinition recruit, CreatureDefinition enemyDefinition, GameRules rules)
@@ -235,7 +236,7 @@ internal static class RecruitScenario
 			"Combat end did not remove the frozen synergy effects.");
 		run.Settle();
 		woundedRecruit.BasicHitsSinceSpecial = 2;
-		run.Advance(extraMana: false);
+		RewardScenario.ResolveAndAdvance(run);
 		Require(woundedRecruit.BasicHitsSinceSpecial == 0,
 			"The Recruit special counter did not reset for the next combat.");
 	}
@@ -286,7 +287,7 @@ internal static class RecruitScenario
 	private static GameRules CopyRules(GameRules source, string[] deck, params string[] startingAllies)
 	{
 		var copy = (GameRules)source.Duplicate(true);
-		copy.StartingAllyIds = startingAllies;
+		copy.OpeningOverrideIds = startingAllies;
 		copy.StartingDeck = deck;
 		copy.StartingMana = 20;
 		copy.HandLimit = deck.Length;
@@ -297,8 +298,8 @@ internal static class RecruitScenario
 	{
 		foreach (var speciesId in speciesIds)
 		{
-			int index = run.Offers.ToList().FindIndex(offer => offer?.Definition.SpeciesId == speciesId);
-			Require(index >= 0 && run.Buy(index).Contains("joined the formation", StringComparison.Ordinal),
+			int index = run.Hand.ToList().FindIndex(card => card.Id == speciesId);
+			Require(index >= 0 && run.PlayCreature(index).Message.Contains("joined the formation", StringComparison.Ordinal),
 				$"The QA composition could not recruit '{speciesId}'.");
 		}
 	}

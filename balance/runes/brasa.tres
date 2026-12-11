@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RuneDefinition" format=3]
+
+[ext_resource type="Script" path="res://balance/RuneDefinition.cs" id="1_rune"]
+
+[resource]
+script = ExtResource("1_rune")
+Id = "rune_brasa"
+DisplayName = "Brasa"
+ManaCost = 2
+Effect = 0
+Target = 0
+Amount = 24.0
+Duration = 0.0

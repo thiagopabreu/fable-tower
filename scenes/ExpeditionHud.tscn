@@ -83,6 +83,29 @@ theme_override_fonts/font = SubResource("SystemFont_jwdg6")
 theme_override_font_sizes/font_size = 24
 text = "Floor 01 / 10"
 
+[node name="Coins" type="Label" parent="Header"]
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.93, 0.78, 0.49, 1)
+text = "Coins 0/10"
+
+[node name="Seed" type="Label" parent="Header"]
+theme_override_font_sizes/font_size = 15
+text = "Seed"
+
+[node name="SeedInput" type="LineEdit" parent="Header"]
+custom_minimum_size = Vector2(186, 0)
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 15
+placeholder_text = "Random seed"
+tooltip_text = "Enter a non-negative integer, or leave empty for a random run."
+clear_button_enabled = true
+
+[node name="ApplySeed" type="Button" parent="Header"]
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+text = "Restart with seed"
+
 [node name="TeamComposition" type="VBoxContainer" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
@@ -130,15 +153,6 @@ mouse_filter = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="Card1" parent="Base/Hand" unique_id=1841570036 instance=ExtResource("1_nkjil")]
-layout_mode = 2
-
-[node name="Card2" parent="Base/Hand" unique_id=1024062718 instance=ExtResource("1_nkjil")]
-layout_mode = 2
-
-[node name="Card3" parent="Base/Hand" unique_id=58092219 instance=ExtResource("1_nkjil")]
-layout_mode = 2
-
 [node name="Controls" type="VBoxContainer" parent="Base"]
 alignment = 1
 theme_override_constants/separation = 8
@@ -174,18 +188,20 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_vbhdj")
 theme_override_styles/hover = SubResource("StyleBoxFlat_jfuea")
 text = "Start battle"
 
-[node name="Pages" type="HBoxContainer" parent="Base/Controls"]
+[node name="Artifacts" type="Label" parent="Base/Controls"]
 visible = false
-alignment = 1
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+text_overrun_behavior = 3
 
-[node name="Previous" type="Button" parent="Base/Controls/Pages"]
-text = "‹"
+[node name="Consumables" type="VBoxContainer" parent="Base/Controls"]
+visible = false
+mouse_filter = 2
 
-[node name="Index" type="Label" parent="Base/Controls/Pages"]
-text = "1 / 2"
-
-[node name="Next" type="Button" parent="Base/Controls/Pages"]
-text = "›"
+[node name="CancelAim" type="Button" parent="Base/Controls"]
+visible = false
+mouse_default_cursor_shape = 2
+text = "Cancel aim"
 
 [node name="PhasePanel" parent="." unique_id=1647680902 instance=ExtResource("panel")]
 offset_left = 751
@@ -203,7 +219,41 @@ offset_top = 97.0
 offset_right = 1123.0
 offset_bottom = 492.0
 
+[node name="RunePreview" type="ColorRect" parent="."]
+visible = false
+offset_left = 751
+offset_top = 97
+offset_right = 1123
+offset_bottom = 309
+color = Color(0.098, 0.133, 0.192, 0.94)
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="RunePreview"]
+offset_left = 22
+offset_top = 18
+offset_right = 348
+offset_bottom = 56
+theme_override_fonts/font = SubResource("SystemFont_jwdg6")
+theme_override_font_sizes/font_size = 24
+
+[node name="Details" type="Label" parent="RunePreview"]
+offset_left = 22
+offset_top = 65
+offset_right = 348
+offset_bottom = 155
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="Close" type="Button" parent="RunePreview"]
+offset_left = 22
+offset_top = 165
+offset_right = 155
+offset_bottom = 196
+mouse_default_cursor_shape = 2
+text = "Close"
+
+[connection signal="pressed" from="RunePreview/Close" to="." method="CancelAim"]
+[connection signal="pressed" from="Base/Controls/CancelAim" to="." method="CancelAim"]
+[connection signal="pressed" from="Header/ApplySeed" to="." method="ApplySeed"]
 [connection signal="pressed" from="Base/Controls/Start" to="." method="RequestStart"]
-[connection signal="pressed" from="Base/Controls/Pages/Previous" to="." method="PreviousPage"]
-[connection signal="pressed" from="Base/Controls/Pages/Next" to="." method="NextPage"]
 [connection signal="pressed" from="CreatureSheet/Close" to="." method="CloseSheet"]

@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/MerchantPanel.cs" id="merchant"]
+
+[node name="Merchant" type="VBoxContainer"]
+visible = false
+mouse_filter = 2
+theme_override_constants/separation = 8
+script = ExtResource("merchant")
+
+[node name="Stock" type="VBoxContainer" parent="."]
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Leave" type="Button" parent="."]
+mouse_default_cursor_shape = 2
+text = "Leave merchant"
+
+[connection signal="pressed" from="Leave" to="." method="RequestLeave"]

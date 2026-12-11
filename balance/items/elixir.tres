@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://balance/ItemDefinition.cs" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+Id = "tower_elixir"
+DisplayName = "Elixir da Torre"
+Kind = 1
+Price = 5
+Effect = 2
+Amount = 0.0
+PurchaseLimit = 0

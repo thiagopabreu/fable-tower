@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/PhasePanel.cs" id="panel"]
+[ext_resource type="PackedScene" path="res://scenes/MerchantPanel.tscn" id="merchant"]
 
 [sub_resource type="SystemFont" id="serif"]
 font_names = PackedStringArray("Georgia","Cambria","serif")
@@ -36,48 +37,6 @@ content_margin_right = 10.0
 [sub_resource type="StyleBoxFlat" id="primary_pressed"]
 bg_color = Color(0.7305882352941176,0.5964705882352941,0.42705882352941177, 1)
 border_color = Color(0.9176470588235294,0.8196078431372549,0.6823529411764706, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_left = 18
-corner_radius_bottom_right = 18
-content_margin_left = 10.0
-content_margin_right = 10.0
-
-[sub_resource type="StyleBoxFlat" id="secondary_normal"]
-bg_color = Color(0.1568627450980392,0.2,0.25882352941176473, 1)
-border_color = Color(0.2784313725490196,0.33725490196078434,0.396078431372549, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_left = 18
-corner_radius_bottom_right = 18
-content_margin_left = 10.0
-content_margin_right = 10.0
-
-[sub_resource type="StyleBoxFlat" id="secondary_hover"]
-bg_color = Color(0.2580392156862745,0.29600000000000004,0.347764705882353, 1)
-border_color = Color(0.42274509803921567,0.4698039215686275,0.5168627450980392, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_left = 18
-corner_radius_bottom_right = 18
-content_margin_left = 10.0
-content_margin_right = 10.0
-
-[sub_resource type="StyleBoxFlat" id="secondary_pressed"]
-bg_color = Color(0.1411764705882353,0.18000000000000002,0.23294117647058826, 1)
-border_color = Color(0.2784313725490196,0.33725490196078434,0.396078431372549, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
@@ -164,6 +123,7 @@ theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.7333333333333333, 0.7647058823529411, 0.796078431372549, 1)
 vertical_alignment = 1
 mouse_filter = 2
+autowrap_mode = 3
 text = "Choose your reward."
 
 [node name="Ending" type="Label" parent="."]
@@ -186,7 +146,7 @@ max_value = 1.0
 show_percentage = false
 mouse_filter = 2
 
-[node name="Mana" type="Button" parent="."]
+[node name="Claim" type="Button" parent="."]
 offset_left = 22
 offset_top = 315
 offset_right = 350
@@ -199,22 +159,43 @@ theme_override_styles/pressed = SubResource("primary_pressed")
 theme_override_colors/font_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
 theme_override_colors/font_hover_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
 theme_override_colors/font_pressed_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
-text = "Gain bonus mana and ascend"
+text = "Collect reward"
 
-[node name="Discover" type="Button" parent="."]
+[node name="Open" type="Button" parent="."]
 offset_left = 22
-offset_top = 251
+offset_top = 315
 offset_right = 350
-offset_bottom = 296
+offset_bottom = 365
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 15
-theme_override_styles/normal = SubResource("secondary_normal")
-theme_override_styles/hover = SubResource("secondary_hover")
-theme_override_styles/pressed = SubResource("secondary_pressed")
-theme_override_colors/font_color = Color(0.9450980392156862, 0.9333333333333333, 0.8901960784313725, 1)
-theme_override_colors/font_hover_color = Color(0.9450980392156862, 0.9333333333333333, 0.8901960784313725, 1)
-theme_override_colors/font_pressed_color = Color(0.9450980392156862, 0.9333333333333333, 0.8901960784313725, 1)
-text = "Discover a species for your deck"
+theme_override_styles/normal = SubResource("primary_normal")
+theme_override_styles/hover = SubResource("primary_hover")
+theme_override_styles/pressed = SubResource("primary_pressed")
+theme_override_colors/font_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
+theme_override_colors/font_hover_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
+theme_override_colors/font_pressed_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
+text = "Open reward"
+
+[node name="Ascend" type="Button" parent="."]
+offset_left = 22
+offset_top = 315
+offset_right = 350
+offset_bottom = 365
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("primary_normal")
+theme_override_styles/hover = SubResource("primary_hover")
+theme_override_styles/pressed = SubResource("primary_pressed")
+theme_override_colors/font_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
+theme_override_colors/font_hover_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
+theme_override_colors/font_pressed_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
+text = "Ascend"
+
+[node name="Merchant" parent="." instance=ExtResource("merchant")]
+offset_left = 22
+offset_top = 218
+offset_right = 350
+offset_bottom = 371
 
 [node name="Restart" type="Button" parent="."]
 offset_left = 22
@@ -231,6 +212,7 @@ theme_override_colors/font_hover_color = Color(0.12549019607843137, 0.1529411764
 theme_override_colors/font_pressed_color = Color(0.12549019607843137, 0.15294117647058825, 0.20784313725490197, 1)
 text = "New expedition"
 
-[connection signal="pressed" from="Mana" to="." method="SelectMana"]
-[connection signal="pressed" from="Discover" to="." method="SelectDiscovery"]
+[connection signal="pressed" from="Claim" to="." method="RequestClaim"]
+[connection signal="pressed" from="Open" to="." method="RequestOpen"]
+[connection signal="pressed" from="Ascend" to="." method="RequestAscend"]
 [connection signal="pressed" from="Restart" to="." method="RequestRestart"]

@@ -23,6 +23,8 @@ public sealed class DeckState
 	public int DiscardCount => discard.Count;
 	public int ExhaustedCount => exhausted.Count;
 	public int TotalCount => draw.Count + hand.Count + discard.Count + exhausted.Count;
+	/// <summary>Quantas vezes o descarte virou pilha de compra. A run o usa como sal do stream Deck, persistido no estado.</summary>
+	public int ReshuffleCount { get; private set; }
 
 	/// <summary>
 	/// Compra até a mão ter <paramref name="handSize"/> cartas. Com a pilha vazia e <paramref name="allowReshuffle"/>,
@@ -41,6 +43,7 @@ public sealed class DeckState
 				draw.AddRange(discard);
 				discard.Clear();
 				shuffle.Shuffle(draw);
+				ReshuffleCount++;
 			}
 			hand.Add(draw[^1]);
 			draw.RemoveAt(draw.Count - 1);

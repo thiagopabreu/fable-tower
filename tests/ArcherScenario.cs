@@ -45,10 +45,10 @@ internal static class ArcherScenario
 			ability.BasicHitsRequired == 2 && ability.MaxMana == 0 && ability.ProjectileFlight == 0 &&
 			ability.AnimationClip == "precise_attack" && ability.ResolvesAfterDeath && ability.ShowsReadyIndicator &&
 			ability.ConsumeOnInvalidContact, "The Precise Shot definition differs.");
-		Require(live.StartingDeck.Count(id => id == ArcherId) == 2 && live.Synergies.Contains(hunter) &&
+		Require(live.StartingDeck.Count(id => id == ArcherId) == 3 && live.Synergies.Contains(hunter) &&
 			hunter.Category == TraitCategory.Class && hunter.Trait == "Hunter" && hunter.Threshold == 1 &&
 			hunter.Effect == SynergyEffect.HunterShot && Near(hunter.Value, 1.75) && Near(hunter.Interval, 2) &&
-			Near(hunter.RangeBonus, 2) && Near(hunter.AimTime, 0.3), "The Hunter synergy or the starting deck differs.");
+			Near(hunter.RangeBonus, 2) && Near(hunter.AimTime, 0.3), "The Hunter synergy or the starting deck (three Archer copies) differs.");
 
 		CreatureAnimationPlayback.Validate(archer);
 		var visuals = archer.Visuals;
@@ -201,14 +201,14 @@ internal static class ArcherScenario
 		Require(field.Archer.Hunter.Pending, "The Hunter shot was not pending at the interval.");
 		field.Tick(600);
 		Require(field.Archer.Hunter.Elapsed <= hunter.Interval + Tolerance && field.Archer.Attack == null &&
-			field.Combat.Projectiles.Count == 0, "A pending Hunter shot accumulated or fired without a free attack slot.");
+			field.Combat.HunterAims.Count == 0, "A pending Hunter shot accumulated or fired without a free attack slot.");
 
 		var start = field.Archer.Position;
 		field.Slot();
-		var shot = field.Combat.Projectiles.Single();
+		var shot = field.Combat.HunterAims.Single();
 		Require(field.Archer.Attack.Kind == AttackKind.HunterShot && field.Archer.Attack.Target == weak &&
-			shot.Target == weak && shot.Origin == ProjectileOrigin.HunterShot && Near(shot.Damage, 12.25) &&
-			Near(shot.Range, archer.AttackRange + hunter.RangeBonus) && Near(shot.Flight, 0.3) && !field.Archer.Hunter.Pending &&
+			shot.Target == weak && Near(shot.Damage, 12.25) &&
+			Near(shot.Range, archer.AttackRange + hunter.RangeBonus) && Near(shot.Duration, 0.3) && !field.Archer.Hunter.Pending &&
 			field.Archer.Position == start && !field.Archer.IsMoving && field.Archer.Attack.Clip == "special_attack",
 			"The Hunter shot must pick the lowest maximum health within its attack range plus the Hunter bonus and fire without moving.");
 		field.Archer.Damage = 100;
@@ -290,7 +290,7 @@ internal static class ArcherScenario
 		killer2.Damage = 1000;
 		killer2.Cooldown = 0;
 		before.Tick(60);
-		Require(!before.Archer.IsAlive && before.Combat.Projectiles.Count == 0 && untouched.Health == untouched.MaxHealth,
+		Require(!before.Archer.IsAlive && before.Combat.HunterAims.Count == 0 && untouched.Health == untouched.MaxHealth,
 			"A pending Hunter shot must be cancelled by the death of its Archer.");
 
 		// Alvo morto, alvo fora do alcance e fim do combate dissipam sem dano nem devolução do disparo.
@@ -309,7 +309,7 @@ internal static class ArcherScenario
 			else
 				lost.Combat.DissipatePending();
 			lost.Tick(20);
-			Require(lost.Combat.Projectiles.Count == 0 && lost.Combat.ProjectileEvents[^1].Kind == ProjectileEventKind.Dissipated &&
+			Require(lost.Combat.HunterAims.Count == 0 && lost.Combat.ProjectileEvents[^1].Kind == ProjectileEventKind.Dissipated &&
 				(cause == "dead" || mark.Health == mark.MaxHealth) && !lost.Archer.Hunter.Pending,
 				$"The Hunter shot did not dissipate without damage or refund when the target was lost ({cause}).");
 		}
@@ -324,7 +324,7 @@ internal static class ArcherScenario
 		GameRules With(params string[] deck)
 		{
 			var copy = (GameRules)rules.Duplicate();
-			copy.StartingAllyIds = [ArcherId];
+			copy.OpeningOverrideIds = [ArcherId];
 			copy.StartingDeck = deck;
 			copy.StartingMana = 20;
 			copy.HandLimit = deck.Length;
@@ -332,7 +332,7 @@ internal static class ArcherScenario
 		}
 
 		var single = new ExpeditionRun(With(ArcherId, ArcherId), qaAllies, enemies, FixtureSeed);
-		single.Buy(0);
+		single.PlayCreature(0);
 		single.BeginCombat();
 		// Teste vigente: limiar do Caçador 1 (aprovado 2; ver balacing.md). Com limiar 1 uma espécie já ativa a sinergia,
 		// então a regra "cópias da mesma espécie não somam" só é observável com limiar de pelo menos 2.
@@ -341,8 +341,8 @@ internal static class ArcherScenario
 				"Two copies of the same species must not activate the Hunter synergy.");
 
 		var run = new ExpeditionRun(With(ArcherId, partner.SpeciesId), qaAllies, enemies, FixtureSeed);
-		int index = run.Offers.ToList().FindIndex(offer => offer.Definition.SpeciesId == partner.SpeciesId);
-		Require(index >= 0 && run.Buy(index).Contains("joined", StringComparison.Ordinal), "The QA Hunter partner could not be summoned.");
+		int index = run.Hand.ToList().FindIndex(card => card.Id == partner.SpeciesId);
+		Require(index >= 0 && run.PlayCreature(index).Message.Contains("joined", StringComparison.Ordinal), "The QA Hunter partner could not be summoned.");
 		run.BeginCombat();
 		Require(run.Synergies.IsActive("hunter") && run.Army.All(unit => unit.Hunter is { Elapsed: 0 }),
 			"Two Hunter species must start the shot timer for each Hunter at the start of combat.");
@@ -355,7 +355,7 @@ internal static class ArcherScenario
 			"The Hunter state was not removed when the combat ended.");
 		run.Settle();
 		unit.BasicHitsSinceSpecial = 2;
-		run.Advance(extraMana: false);
+		RewardScenario.ResolveAndAdvance(run);
 		Require(unit.BasicHitsSinceSpecial == 0, "The Precise Shot counter did not reset for the next combat.");
 
 		bool rejected = false;
@@ -379,14 +379,14 @@ internal static class ArcherScenario
 		var rules = (GameRules)live.Duplicate();
 		rules.StartingMana = 20;
 		var run = new ExpeditionRun(rules, allies, enemies, FixtureSeed);
-		int index = run.Offers.ToList().FindIndex(offer => offer?.Definition.SpeciesId == ArcherId);
+		int index = run.Hand.ToList().FindIndex(card => card.Id == ArcherId);
 		for (int seed = 1; index < 0 && seed < 64; seed++)
 		{
 			run = new ExpeditionRun(rules, allies, enemies, FixtureSeed + seed);
-			index = run.Offers.ToList().FindIndex(offer => offer?.Definition.SpeciesId == ArcherId);
+			index = run.Hand.ToList().FindIndex(card => card.Id == ArcherId);
 		}
-		Require(index >= 0 && run.Buy(index).Contains("joined", StringComparison.Ordinal), "The live Archer offer could not be summoned.");
-		// Formação inicial vigente: somente o Arqueiro (balacing.md), então a cópia comprada é a última do exército.
+		Require(index >= 0 && run.PlayCreature(index).Message.Contains("joined", StringComparison.Ordinal), "The live Archer card could not be summoned.");
+		// A criatura inicial é sorteada pela seed (pode ser outro Arqueiro), então a cópia jogada é a última do exército.
 		var archer = run.Army.Last(unit => unit.Definition.SpeciesId == ArcherId);
 		Require(run.TryPlaceAlly(archer, run.Layout.AlliedCells.Last()), "The Archer could not be placed.");
 		for (int step = 0; step < ExpeditionRun.MaximumCombatTicks + 5 && !run.AdvanceCombat(CombatStep); step++) { }
@@ -407,7 +407,7 @@ internal static class ArcherScenario
 			unit.Hunter.Advance(hunter.Interval);
 		}
 		field.Tick(1);
-		Require(field.Combat.Projectiles.Count == 2, "Both Hunters must release a shot at the same target.");
+		Require(field.Combat.HunterAims.Count == 2, "Both Hunters must aim at the same target.");
 		field.Tick(20);
 		Require(Near(target.MaxHealth - target.Health, 2 * 12.25), "Two Hunter shots must both damage the same target.");
 	}

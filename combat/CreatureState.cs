@@ -26,13 +26,26 @@ public partial class CreatureState : RefCounted
 	internal TimedAttack Attack { get; set; }
 	/// <summary>Disparo de Caçador do combate atual. Nulo fora da sinergia ou do combate.</summary>
 	internal HunterShotState Hunter { get; set; }
+	/// <summary>Sobe só quando sobra dano para a vida (golpe não totalmente absorvido). NÃO use para decidir o acerto na apresentação (decisão 089).</summary>
 	internal int DamageVersion { get; set; }
+	/// <summary>Sobe em QUALQUER golpe que alcança a criatura, inclusive o totalmente absorvido pelo escudo. É o indicador de acerto da apresentação (decisão 089).</summary>
+	public int HitVersion { get; internal set; }
+	/// <summary>Sobe quando o escudo absorveu parte ou todo o golpe. Distingue o feedback de absorção (decisão 089).</summary>
+	public int AbsorbedVersion { get; internal set; }
 	/// <summary>Escudos e lentidões temporários. Limpos ao reiniciar a simulação; não são estado persistente.</summary>
 	internal CombatEffects Effects { get; } = new();
 	/// <summary>Quantidade total de escudo ativa (leitura para a interface).</summary>
 	public double ShieldAmount => Effects.ShieldAmount;
-	/// <summary>Fator de velocidade de movimento e ataque (1 sem lentidão; menor que 1 com lentidão).</summary>
+	/// <summary>Instâncias de escudo ativas.</summary>
+	public int ShieldInstances => Effects.ShieldInstances;
+	/// <summary>Fator de velocidade de movimento e ataque, já limitado pelo piso (1 sem lentidão; nunca abaixo de 0,5).</summary>
 	public double SlowFactor => Effects.SlowFactor;
+	/// <summary>Indicador "no teto" do escudo para a barra do alvo (decisão 086).</summary>
+	public bool ShieldAtCap => Effects.ShieldAtCap;
+	/// <summary>Indicador "no teto" da lentidão para a barra do alvo (decisão 085).</summary>
+	public bool SlowAtCap => Effects.SlowAtCap;
+	/// <summary>Vida máxima somada pelos artefatos no combate atual. Campo separado do das sinergias para cada Clear desfazer só o seu.</summary>
+	internal int ArtifactMaxHealth { get; set; }
 	internal double AttackMultiplier { get; set; } = 1;
 	internal double PowerMultiplier { get; set; } = 1;
 	internal double EffectiveAttack => Damage * AttackMultiplier;

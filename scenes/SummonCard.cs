@@ -5,7 +5,7 @@ public partial class SummonCard : Control
     [Signal] public delegate void InspectRequestedEventHandler(int slot);
     [Signal] public delegate void SummonRequestedEventHandler(int slot);
     private Button frame, summon;
-    private Label nameLabel, cost, trait;
+    private Label nameLabel, cost, trait, runeCap;
     private CardEtching etching;
     private ColorRect border;
     private TextureRect portrait;
@@ -19,6 +19,7 @@ public partial class SummonCard : Control
         nameLabel = GetNode<Label>("Name");
         cost = GetNode<Label>("Cost");
         trait = GetNode<Label>("Trait");
+        runeCap = GetNode<Label>("RuneCap");
         etching = GetNode<CardEtching>("Etching");
         portrait = GetNode<TextureRect>("Portrait");
         border = GetNode<ColorRect>("Border");
@@ -26,19 +27,16 @@ public partial class SummonCard : Control
         frame.AddThemeStyleboxOverride("normal", frameStyle);
     }
 
-    private void RequestInspection() => EmitSignal(SignalName.InspectRequested, GetIndex());
-    private void RequestSummon() => EmitSignal(SignalName.SummonRequested, GetIndex());
+    /// <summary>Posição da carta na mão, definida pela HUD. Substitui o índice entre os irmãos, pois a carta fica dentro de um espaço próprio.</summary>
+    public int Slot { get; set; }
 
-    /// <summary>Atualiza retrato, custo e disponibilidade da oferta.</summary>
-    public void Present(CreatureState card, Texture2D texture, bool canAfford, bool hasFormationSpace)
+    private void RequestInspection() => EmitSignal(SignalName.InspectRequested, Slot);
+    private void RequestSummon() => EmitSignal(SignalName.SummonRequested, Slot);
+
+    /// <summary>Atualiza retrato, custo e disponibilidade da carta de criatura. Fora da preparação ela fica desabilitada.</summary>
+    public void PresentCreature(CreatureDefinition species, Texture2D texture, bool canAfford, bool hasFormationSpace, bool preparing)
     {
-        foreach (Control child in GetChildren()) child.Visible = card != null || child == nameLabel;
-        if (card == null)
-        {
-            nameLabel.Text = "Summoned";
-            return;
-        }
-        var species = card.Definition;
+        runeCap.Hide();
         var edge = species.CardTint.Darkened(0.23f);
         frameStyle.BorderColor = edge;
         frame.TooltipText = $"Inspect {species.DisplayName}";
@@ -49,7 +47,41 @@ public partial class SummonCard : Control
         cost.Text = $"◆ {species.ManaCost}";
         trait.Text = species.Race;
         trait.AddThemeColorOverride("font_color", edge.Lightened(0.35f));
-        summon.Disabled = !canAfford || !hasFormationSpace;
-        summon.Text = canAfford && !hasFormationSpace ? "Formation full" : "Summon";
+        summon.Disabled = !preparing || !canAfford || !hasFormationSpace;
+        summon.Text = !preparing ? "Preparation" : canAfford && !hasFormationSpace ? "Formation full" : "Summon";
     }
+
+    /// <summary>Apresenta uma Runa. Ela pode ser conjurada na preparação e em combate, desde que haja mana.</summary>
+    public void PresentRune(RuneDefinition rune, bool canAfford, bool aiming, int caps)
+    {
+        var tint = new Color(0.55f, 0.42f, 0.85f);
+        var edge = tint.Darkened(0.23f);
+        frameStyle.BorderColor = aiming ? tint.Lightened(0.5f) : edge;
+        frame.TooltipText = $"Inspect {rune.DisplayName}";
+        etching.Tint = tint;
+        portrait.Texture = null;
+        border.Color = edge;
+        nameLabel.Text = rune.DisplayName;
+        cost.Text = $"◆ {rune.ManaCost}";
+        trait.Text = Describe(rune);
+        trait.AddThemeColorOverride("font_color", edge.Lightened(0.35f));
+        summon.Disabled = !canAfford;
+        summon.Text = aiming ? "Aiming…" : "Cast";
+        PresentRuneCaps(caps);
+    }
+
+    public void PresentRuneCaps(int count)
+    {
+        bool visible = count > 0;
+        if (runeCap.Visible != visible) runeCap.Visible = visible;
+        string text = visible ? $"Shield at cap: {count}" : "";
+        if (runeCap.Text != text) runeCap.Text = text;
+    }
+
+    internal static string Describe(RuneDefinition rune) => FormattableString.Invariant(rune.Effect switch
+    {
+        RuneEffect.DirectDamage => $"{rune.Amount:0.##} damage",
+        RuneEffect.Shield => $"Shield {rune.Amount:0.##} / {rune.Duration:0.##} s",
+        _ => $"Slow x{rune.Amount:0.##} / {rune.Duration:0.##} s"
+    });
 }

@@ -23,10 +23,6 @@ internal static class HunterShotOverlay
     /// </summary>
     public static void Draw(Arena arena, ExpeditionRun run, ShotVfx shots = null, HunterAim aim = null)
     {
-        var projectiles = run.Projectiles;
-        for (int i = 0; i < projectiles.Count; i++)
-            if (projectiles[i].Origin == ProjectileOrigin.HunterShot && shots?.HasModernHunter(projectiles[i].Id) != true)
-                DrawArrowFallback(arena, projectiles[i]);
         if (arena.Phase != ExpeditionPhase.Combat)
             return;
         for (int i = 0; i < run.Army.Count; i++)
@@ -46,12 +42,6 @@ internal static class HunterShotOverlay
         // A flecha de fallback do Disparo Preciso vale também para inimigos.
         for (int i = 0; i < run.Foes.Count; i++)
             DrawBasicArrow(arena, run.Foes[i], shots);
-    }
-
-    private static void DrawArrowFallback(Arena arena, PendingProjectile shot)
-    {
-        float progress = shot.Flight <= 0 ? 1 : Mathf.Clamp(1 - (float)(shot.TimeLeft / shot.Flight), 0, 1);
-        DrawArrow(arena, Chest(arena, shot.Caster), Chest(arena, shot.Target), arena.ReducedMotion ? 1 : progress);
     }
 
     private static void DrawArrow(Arena arena, Vector2 from, Vector2 to, float progress)

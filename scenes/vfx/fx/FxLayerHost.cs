@@ -49,7 +49,7 @@ internal sealed partial class FxLayerHost : Node2D
 	public double FlightMs { get; set; }
 	/// <summary>Progresso temporal do voo (0..1) informado pela apresentacao; alimenta o espacamento p(u).</summary>
 	public float Progress { get; set; }
-	public bool Ready => !double.IsNaN(readyStart) && !Released;
+	public bool Ready => !double.IsNaN(readyStart) && ProjectileId < 0 && !Released;
 	public double ImpactStartClock => impactStart;
 	public double ReleaseStart => releaseStart;
 	public double ChargeStart => chargeStart;
@@ -84,6 +84,8 @@ internal sealed partial class FxLayerHost : Node2D
 		shaderSeed = ordinal % 97 * 1.7f;
 		Visible = true;
 	}
+
+	public void SetAim(int id, CreatureState target) => (ProjectileId, Target) = (id, target);
 
 	public void SetRelease(int id, CreatureState target, double start)
 	{
@@ -168,7 +170,10 @@ internal sealed partial class FxLayerHost : Node2D
 			float fade = spec.Anchor == FxAnchor.Ready ? readyFade : 1;
 			if (Stopped && spec.Anchor is not (FxAnchor.Cancel or FxAnchor.Dissipate))
 				fade = (float)Math.Clamp(1 - (clock - stopAt) * 1000 / profile.StopFadeMs, 0, 1) * fade;
-			bool superseded = profile.IsShot && (spec.Phase == FxPhase.Trajectory && !double.IsNaN(impactStart) || endsAtCharge[i] && chargeOpen);
+			bool combinedReleaseAndImpact = !double.IsNaN(impactStart) && impactStart == releaseStart;
+			bool superseded = profile.IsShot && (spec.Phase == FxPhase.Trajectory && impactStart > releaseStart ||
+				combinedReleaseAndImpact && spec.Phase == FxPhase.Release && spec.Kind == FxKind.Burst ||
+				endsAtCharge[i] && chargeOpen);
 			var sample = double.IsNaN(ms) || superseded ? default : FxTimeline.Evaluate(ms, spec);
 			if (!sample.Active || mode == FxMode.Hidden || fade <= 0 || !plan.Enabled || plan.Rank >= dropRank[i])
 			{

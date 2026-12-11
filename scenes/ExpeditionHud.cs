@@ -1,19 +1,33 @@
+using System.Globalization;
 using Godot;
 
 public partial class ExpeditionHud : Control
 {
     [Signal] public delegate void StartRequestedEventHandler();
-    [Signal] public delegate void PurchaseRequestedEventHandler(int index);
+    /// <summary>Pedido para jogar a carta da mão: invocar a criatura ou iniciar a conjuração da Runa.</summary>
+    [Signal] public delegate void PlayRequestedEventHandler(int index);
     [Signal] public delegate void InspectRequestedEventHandler(CreatureState unit);
+    [Signal] public delegate void InspectRuneRequestedEventHandler(int slot);
+    [Signal] public delegate void AimConsumableRequestedEventHandler(string itemId);
+    [Signal] public delegate void CloseAimRequestedEventHandler();
+    [Signal] public delegate void RestartWithSeedRequestedEventHandler(string seed);
     [Export] public PackedScene CardScene { get; set; }
     public PhasePanel Panel { get; private set; }
-    private HBoxContainer hand, pager;
-    private Label floorLabel, manaLabel, message, pageLabel, compositionCounts;
+    private HBoxContainer hand;
+    private Label floorLabel, manaLabel, message, compositionCounts, coins, seedLabel, artifacts;
+    private Label runeName, runeDetails;
+    private LineEdit seedInput;
+    private Control runePreview;
+    private VBoxContainer consumables;
+    private readonly Dictionary<string, Button> consumableButtons = new(StringComparer.Ordinal);
     private Control composition;
     private CreatureSheet sheet;
-    private Button start, previous, next;
-    private int page;
-    private const int PageSize = 5;
+    private Button start, cancelAim, closeRune;
+    private bool preparing;
+    private readonly List<SummonCard> cards = [];
+    /// <summary>A escala conserva a mão inteira e os controles na composição de 1.152 px.</summary>
+    private const float CardScale = 0.73f;
+    private int previewSlot = -1;
     private int displayedLivingAllies;
     private ExpeditionRun run;
     private Arena board;
@@ -21,86 +35,159 @@ public partial class ExpeditionHud : Control
     public override void _Ready()
     {
         hand = GetNode<HBoxContainer>("Base/Hand");
-        pager = GetNode<HBoxContainer>("Base/Controls/Pages");
-        previous = pager.GetNode<Button>("Previous");
-        next = pager.GetNode<Button>("Next");
-        pageLabel = pager.GetNode<Label>("Index");
         floorLabel = GetNode<Label>("Header/Floor");
+        coins = GetNode<Label>("Header/Coins");
+        seedLabel = GetNode<Label>("Header/Seed");
+        seedInput = GetNode<LineEdit>("Header/SeedInput");
         manaLabel = GetNode<Label>("Base/Controls/Reserve/Mana");
         message = GetNode<Label>("Message");
         start = GetNode<Button>("Base/Controls/Start");
+        artifacts = GetNode<Label>("Base/Controls/Artifacts");
+        consumables = GetNode<VBoxContainer>("Base/Controls/Consumables");
+        cancelAim = GetNode<Button>("Base/Controls/CancelAim");
+        runePreview = GetNode<Control>("RunePreview");
+        runeName = runePreview.GetNode<Label>("Name");
+        runeDetails = runePreview.GetNode<Label>("Details");
+        closeRune = runePreview.GetNode<Button>("Close");
         sheet = GetNode<CreatureSheet>("CreatureSheet");
         Panel = GetNode<PhasePanel>("PhasePanel");
         composition = GetNode<Control>("TeamComposition");
         compositionCounts = composition.GetNode<Label>("Counts");
-        foreach (SummonCard card in hand.GetChildren()) BindCard(card);
     }
 
-    /// <summary>Conecta inspeção e compra tanto para as cartas da cena quanto para as instanciadas durante a partida.</summary>
-    private void BindCard(SummonCard card)
+    /// <summary>Carta da mão na posição indicada, ou nulo se ainda não existir.</summary>
+    public SummonCard CardAt(int slot) => slot >= 0 && slot < cards.Count ? cards[slot] : null;
+
+    /// <summary>Cria as cartas que faltam, cada uma dentro de um espaço do tamanho reduzido que ocupa na mão.</summary>
+    private void EnsureCards(int count)
     {
-        card.InspectRequested += InspectSlot;
-        card.SummonRequested += BuySlot;
+        while (cards.Count < count)
+        {
+            var card = CardScene.Instantiate<SummonCard>();
+            var space = new Control { CustomMinimumSize = card.CustomMinimumSize * CardScale, MouseFilter = MouseFilterEnum.Ignore };
+            space.AddChild(card);
+            card.Scale = Vector2.One * CardScale;
+            card.Slot = cards.Count;
+            card.InspectRequested += InspectSlot;
+            card.SummonRequested += PlaySlot;
+            hand.AddChild(space);
+            cards.Add(card);
+        }
     }
-    /// <summary>Converte a posição visível na página em um índice de oferta antes de abrir a ficha.</summary>
+
+    /// <summary>Abre a ficha apropriada à carta.</summary>
     private void InspectSlot(int slot)
     {
-        int index = page * PageSize + slot;
-        if (index < 0 || index >= run.Offers.Count) return;
-        var offer = run.Offers[index];
-        if (offer != null) EmitSignal(SignalName.InspectRequested, offer);
+        if (run == null || slot < 0 || slot >= run.Hand.Count) return;
+        if (run.Hand[slot].IsRune)
+            EmitSignal(SignalName.InspectRuneRequested, slot);
+        else if (run.PreviewCreature(slot) is { } preview)
+            EmitSignal(SignalName.InspectRequested, preview);
     }
-    private void BuySlot(int slot) => EmitSignal(SignalName.PurchaseRequested, page * PageSize + slot);
+    private void PlaySlot(int slot) => EmitSignal(SignalName.PlayRequested, slot);
     private void RequestStart() => EmitSignal(SignalName.StartRequested);
     private void CloseSheet() => EmitSignal(SignalName.InspectRequested, default(Variant));
-    private void PreviousPage() { page--; PresentHand(); }
-    private void NextPage() { page++; PresentHand(); }
-    public void ResetPage() => page = 0;
+    private void CancelAim() => EmitSignal(SignalName.CloseAimRequested);
+    private void ApplySeed() => EmitSignal(SignalName.RestartWithSeedRequested, seedInput.Text);
+
+    public void PresentSeedChoice(long configuredSeed) =>
+        seedInput.Text = configuredSeed < 0 ? string.Empty : configuredSeed.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>Atualiza os controles da HUD conforme a fase, a seleção e o saldo da partida.</summary>
     public void Present(ExpeditionRun currentRun, Arena arena, ExpeditionPhase phase, CreatureState inspected,
-        string note, int losses)
+        string note, int losses, int aimingSlot = -1, int inspectedRuneSlot = -1, bool aimingConsumable = false)
     {
         run = currentRun;
         board = arena;
-        bool preparing = phase == ExpeditionPhase.Preparation;
+        preparing = phase == ExpeditionPhase.Preparation;
+        bool inCombat = phase == ExpeditionPhase.Combat;
+        previewSlot = aimingSlot >= 0 ? aimingSlot : inspectedRuneSlot;
+        seedLabel.Text = $"Seed {run.Seed.ToString(CultureInfo.InvariantCulture)}";
+        coins.Text = $"Coins {run.Coins}/{run.Inventory.MaximumCoins}";
         floorLabel.Text = $"Floor {run.Floor:D2} / {run.Rules.FinalFloor:D2}";
         manaLabel.Text = run.Mana.ToString();
         message.Text = note;
-        composition.Visible = inspected == null && (preparing || phase == ExpeditionPhase.Combat);
-        start.Visible = hand.Visible = preparing;
-        pager.Hide();
+        composition.Visible = inspected == null && previewSlot < 0 && (preparing || inCombat);
+        cancelAim.Visible = aimingConsumable;
+        start.Visible = preparing;
+        start.Disabled = aimingConsumable || aimingSlot >= 0;
+        hand.Visible = preparing || inCombat;
         sheet.Present(run, inspected, board);
         Panel.Present(phase, run, losses, inspected != null);
         UpdateComposition(run.Army.Count(unit => unit.IsAlive));
-        if (preparing) PresentHand();
+        PresentItems(preparing || phase == ExpeditionPhase.Reward);
+        if (hand.Visible) PresentHand(aimingSlot);
+        PresentRunePreview(aimingSlot >= 0);
     }
 
-    /// <summary>Calcula a página válida e reaproveita os controles de carta para apresentar as ofertas disponíveis.</summary>
-    private void PresentHand()
+    /// <summary>Apresenta a mão inteira (sem paginação). Criaturas só ficam habilitadas na preparação; Runas, nas duas fases.</summary>
+    private void PresentHand(int aimingSlot)
     {
-        int pages = Math.Max(1, (run.Offers.Count + PageSize - 1) / PageSize);
-        page = Math.Clamp(page, 0, pages - 1);
-        pager.Visible = pages > 1;
-        previous.Disabled = page == 0;
-        next.Disabled = page == pages - 1;
-        pageLabel.Text = $"{page + 1} / {pages}";
-        int count = Math.Min(PageSize, run.Offers.Count - page * PageSize);
-        while (hand.GetChildCount() < count)
+        int count = run.Hand.Count;
+        EnsureCards(count);
+        for (int slot = 0; slot < cards.Count; slot++)
         {
-            var card = CardScene.Instantiate<SummonCard>();
-            hand.AddChild(card);
-            BindCard(card);
+            var card = cards[slot];
+            card.GetParent<Control>().Visible = slot < count;
+            if (slot >= count) continue;
+            var entry = run.Hand[slot];
+            bool canAfford = run.Mana >= entry.ManaCost;
+            if (entry.IsRune) card.PresentRune(entry.Rune, canAfford, aimingSlot == slot, ShieldCapCount(entry.Rune));
+            else card.PresentCreature(entry.Creature, board.Portrait(entry.Creature), canAfford, run.HasFormationSpace, preparing);
         }
-        for (int slot = 0; slot < hand.GetChildCount(); slot++)
+    }
+
+    private void PresentItems(bool canUseConsumables)
+    {
+        var heldArtifacts = run.Rules.Items.Where(item => run.Inventory.HasArtifact(item.Id)).ToArray();
+        artifacts.Visible = heldArtifacts.Length > 0;
+        artifacts.Text = string.Join(", ", heldArtifacts.Select(item => item.DisplayName));
+        artifacts.TooltipText = string.Join("\n", heldArtifacts.Select(MerchantPanel.Describe));
+
+        consumables.Visible = canUseConsumables && run.Inventory.TotalConsumables > 0;
+        if (!consumables.Visible) return;
+        foreach (var button in consumableButtons.Values)
+            button.Hide();
+        foreach (var item in run.Rules.Items)
         {
-            var card = hand.GetChild<SummonCard>(slot);
-            card.Visible = slot < count;
-            if (!card.Visible) continue;
-            var offer = run.Offers[page * PageSize + slot];
-            bool canAfford = offer != null && run.Mana >= offer.Definition.ManaCost;
-            card.Present(offer, offer == null ? null : board.Portrait(offer.Definition), canAfford, run.HasFormationSpace);
+            int count = run.Inventory.ConsumableCount(item.Id);
+            if (count == 0) continue;
+            if (!consumableButtons.TryGetValue(item.Id, out var button))
+            {
+                button = new Button { MouseDefaultCursorShape = CursorShape.PointingHand };
+                string itemId = item.Id;
+                button.Pressed += () => EmitSignal(SignalName.AimConsumableRequested, itemId);
+                consumableButtons.Add(itemId, button);
+                consumables.AddChild(button);
+            }
+            button.Show();
+            button.Text = $"{item.DisplayName}  ×{count}";
+            button.TooltipText = MerchantPanel.Describe(item);
         }
+    }
+
+    private int ShieldCapCount(RuneDefinition rune)
+    {
+        if (rune.Effect != RuneEffect.Shield) return 0;
+        int count = 0;
+        foreach (var target in run.Army)
+            if (BoardInteraction.ShieldCapFor(rune, target)) count++;
+        return count;
+    }
+
+    private void PresentRunePreview(bool aiming)
+    {
+        var rune = previewSlot >= 0 && previewSlot < run.Hand.Count ? run.Hand[previewSlot].Rune : null;
+        runePreview.Visible = rune != null;
+        if (!runePreview.Visible) return;
+        runeName.Text = rune.DisplayName;
+        closeRune.Text = aiming ? "Cancel aim" : "Close";
+        int caps = ShieldCapCount(rune);
+        string target = rune.Target == RuneTarget.Ally ? "living ally" : "living enemy";
+        string description = $"{SummonCard.Describe(rune)}   ·   {rune.ManaCost} mana\nTarget: {target}\nEthereal: removed from the deck when cast.";
+        if (caps > 0)
+            description += $"\nShield at cap for {caps} target(s).";
+        if (runeDetails.Text != description) runeDetails.Text = description;
     }
 
     public void UpdateCombat(CreatureState inspected)
@@ -109,6 +196,10 @@ public partial class ExpeditionHud : Control
         if (livingAllies != displayedLivingAllies)
             UpdateComposition(livingAllies);
         if (inspected != null) sheet.UpdateStats(run, inspected);
+        for (int slot = 0; slot < run.Hand.Count; slot++)
+            if (run.Hand[slot].Rune is { Effect: RuneEffect.Shield } rune)
+                cards[slot].PresentRuneCaps(ShieldCapCount(rune));
+        if (previewSlot >= 0) PresentRunePreview(aiming: false);
     }
 
     private void UpdateComposition(int livingAllies)

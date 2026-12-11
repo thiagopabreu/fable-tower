@@ -25,7 +25,6 @@ internal sealed class HunterAim
 		"outer_desat_d1", "outer_desat_d2", "outer_desat_d3", "central_desat_d1", "central_desat_d2", "central_desat_d3",
 		"rip_desat_d1", "rip_desat_d2", "rip_desat_d3", "x_desat_d1", "x_desat_d2", "x_desat_d3"
 	];
-	private static readonly Color ShadowColor = new("5C4B4D", 0.5f);
 	private static readonly float[] DissolveAlpha = [0.8f, 0.8f, 0.7f, 0.6f];
 
 	internal enum Stage { Idle, Flight, Impact, Lost }
@@ -38,8 +37,6 @@ internal sealed class HunterAim
 		public int Class, Refs;
 		public readonly int[] Ids = new int[MaxRefs];
 		// Progresso e atirador de cada flecha pendente (para a sombra da flecha no chao).
-		public readonly float[] RefU = new float[MaxRefs];
-		public readonly CreatureState[] RefCaster = new CreatureState[MaxRefs];
 		public Vector2 Latest, Drawn, ShooterDir;
 		public double LockStart, RelockStart = double.NaN, PopStart = double.NaN, ImpactStart, LostStart, LastImpact = double.NegativeInfinity;
 		public float TLeft, Flight, LostS;
@@ -63,17 +60,15 @@ internal sealed class HunterAim
 	private readonly Func<CreatureState, Vector2> piece;
 	private readonly Mark[] marks = new Mark[PoolSize];
 	private readonly Dictionary<CreatureDefinition, int> widths = [];
-	private readonly float spacingA;
 	private double lastSim = double.NegativeInfinity;
 	/// <summary>Hitstop do Cacador, lido de hunter-shot.fx.json (hold_at_ms, hold_ms): a marca congela a pose de T+17 nesse intervalo.</summary>
 	public double HoldAtMs { get; }
 	public double HoldMs { get; }
 
-	private HunterAim(Texture2D sheet, JsonElement manifest, Func<CreatureState, Vector2> piece, FxLimits limits, float spacingA)
+	private HunterAim(Texture2D sheet, JsonElement manifest, Func<CreatureState, Vector2> piece, FxLimits limits)
 	{
 		(this.sheet, this.piece) = (sheet, piece);
 		(HoldAtMs, HoldMs) = (limits.HoldAtMs, limits.HoldMs);
-		this.spacingA = spacingA;
 		string[] names = ["S", "M", "L"];
 		for (int c = 0; c < 3; c++)
 		{
@@ -105,7 +100,7 @@ internal sealed class HunterAim
 		using var profile = Godot.FileAccess.Open(ProfilePath, Godot.FileAccess.ModeFlags.Read) ??
 			throw new InvalidOperationException($"Missing VFX profile '{ProfilePath}'.");
 		var parsed = FxProfile.Parse(profile.GetAsText(), ProfilePath);
-		return new HunterAim(texture, doc.RootElement, piece, parsed.Limits, parsed.Shot.SpacingA);
+		return new HunterAim(texture, doc.RootElement, piece, parsed.Limits);
 	}
 
 	public IReadOnlyList<Mark> Marks => marks;
@@ -220,7 +215,7 @@ internal sealed class HunterAim
 	{
 		switch (e.Kind)
 		{
-			case ProjectileEventKind.Released:
+			case ProjectileEventKind.AimStarted:
 				Release(e, at);
 				break;
 			case ProjectileEventKind.Impacted:
@@ -309,16 +304,14 @@ internal sealed class HunterAim
 		float best = float.MaxValue;
 		for (int r = 0; r < m.Refs; r++)
 		{
-			m.RefU[r] = -1;
-			for (int i = 0; i < sim.Projectiles.Count; i++)
+			for (int i = 0; i < (sim.HunterAims?.Count ?? 0); i++)
 			{
-				var p = sim.Projectiles[i];
+				var p = sim.HunterAims[i];
 				if (p.Id != m.Ids[r])
 					continue;
-				(m.RefU[r], m.RefCaster[r]) = (p.Flight <= 0 ? 1 : Math.Clamp(1 - (float)(p.TimeLeft / p.Flight), 0f, 1f), p.Caster);
 				if (p.TimeLeft < best)
 				{
-					(best, m.Flight, m.Pending) = ((float)p.TimeLeft, (float)p.Flight, true);
+					(best, m.Flight, m.Pending) = ((float)p.TimeLeft, (float)p.Duration, true);
 					m.TLeft = best;
 				}
 			}
@@ -465,27 +458,6 @@ internal sealed class HunterAim
 	}
 
 	// ---- desenho ----
-
-	/// <summary>
-	/// Sombra da flecha no chao (fly-shadow): ponto de 2x1 px nativos, grit a 0,5, na projecao da flecha sobre o chao entre o atirador
-	/// e o centro da marca, onde termina. Camada de chao: chamar antes de desenhar as criaturas.
-	/// </summary>
-	public void DrawShadows(CanvasItem canvas)
-	{
-		foreach (var m in marks)
-		{
-			if (m.Stage != Stage.Flight)
-				continue;
-			for (int r = 0; r < m.Refs; r++)
-			{
-				if (m.RefU[r] < 0 || m.RefCaster[r] == null)
-					continue;
-				var at = piece(m.RefCaster[r]).Lerp(m.Drawn, ShotGeometry.Spacing(m.RefU[r], spacingA));
-				at = new Vector2(MathF.Round(at.X / Local), MathF.Round(at.Y / Local)) * Local;
-				canvas.DrawRect(new Rect2(at - new Vector2(Local, Local / 2), new Vector2(2 * Local, Local)), ShadowColor);
-			}
-		}
-	}
 
 	/// <summary>Marca no chao do alvo: chamar depois da sombra e antes do sprite da criatura.</summary>
 	public void DrawGround(CanvasItem canvas, CreatureState unit)

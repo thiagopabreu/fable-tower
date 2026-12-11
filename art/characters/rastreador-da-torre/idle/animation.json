@@ -1,0 +1,39 @@
+{
+  "name": "idle",
+  "status": "PLACEHOLDER",
+  "generator": "placeholder-generator 1.0.0",
+  "spec_sha256": "603f20fcb63924906427f6c5aa501bcc2621103ae35e7ffdca03d515b0606978",
+  "frame_size": [
+    64,
+    64
+  ],
+  "pivot": [
+    32,
+    62
+  ],
+  "loop": true,
+  "frame_files": [
+    "frames/00.png",
+    "frames/01.png",
+    "frames/02.png",
+    "frames/03.png"
+  ],
+  "durations_ms": [
+    300,
+    200,
+    220,
+    280
+  ],
+  "duration_ms": 1000,
+  "sheet": {
+    "file": "sheet.png",
+    "columns": 4,
+    "rows": 1,
+    "margin": 0,
+    "spacing": 0,
+    "order": "row_major"
+  },
+  "events": [],
+  "texture_filter": "nearest",
+  "mipmaps": false
+}

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RuneDefinition" format=3]
+
+[ext_resource type="Script" path="res://balance/RuneDefinition.cs" id="1_rune"]
+
+[resource]
+script = ExtResource("1_rune")
+Id = "rune_egide"
+DisplayName = "Égide"
+ManaCost = 1
+Effect = 1
+Target = 1
+Amount = 15.0
+Duration = 6.0

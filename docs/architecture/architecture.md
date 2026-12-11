@@ -1,6 +1,6 @@
 # Arquitetura do Fable Tower
 
-ARCH-001 · Diagnóstico do protótipo na revisão `908937a`. O levantamento considera a configuração padrão da cena principal e a documentação de Game Design e Arte disponível no workspace.
+ARCH-001 · Arquitetura da cena principal e da expedição após a integração do baralho, das Runas e dos nós de recompensa.
 
 ## Arquitetura atual
 
@@ -9,7 +9,7 @@ O jogo é uma aplicação 2D de uma cena principal. A árvore de cenas compõe a
 | Diretório ou arquivo | Papel |
 | --- | --- |
 | `project.godot`, `Fable Tower.csproj`, `main.tscn` | Configuração da aplicação e compilação, cena de entrada e composição de dependências. |
-| `expedition/` | Ciclo de vida, estado da tentativa, economia, ofertas, encontros, recompensa e fases. |
+| `expedition/` | Ciclo de vida, estado da tentativa, economia, baralho, encontros, nós de recompensa e fases. |
 | `combat/` | Grade lógica, simulação, estado individual das criaturas e rastros de ataques. |
 | `balance/` | Schemas de Resources C# e valores autorais de regras, aliados e inimigos. |
 | `scenes/` | Arena, entrada de tabuleiro, HUD, cartas, ficha, painéis, efeitos e layout responsivo. |
@@ -37,6 +37,7 @@ flowchart TD
     E -->|consulta configuração| R
     E -->|delega passos fixos| S["CombatSimulation"]
     E -->|possui| B["BoardLayout"]
+    E -->|possui| D["DeckState, Inventory e RewardNode"]
     E -->|possui| U["CreatureState e AttackTrace"]
     S -->|consulta grade| B
     S -->|atualiza| U
@@ -49,7 +50,7 @@ flowchart TD
     I -->|projeção, seleção e arraste| A
     I -->|signals de input| C
     H -->|signals da HUD| C
-    H -->|compõe| V["SummonCard, CreatureSheet e PhasePanel"]
+    H -->|compõe| V["SummonCard, CreatureSheet, PhasePanel e MerchantPanel"]
     V -->|PhasePanel: recompensa e reinício| C
     A -->|solicita redesenho| Y["Skyline"]
     A -->|valida, desloca e atualiza tiles| T["TileMapLayer"]
@@ -59,17 +60,17 @@ flowchart TD
 
 | Sistema | Classes ou Nodes e responsabilidades | Dependências de entrada |
 | --- | --- | --- |
-| Fases e ciclo de vida | `ExpeditionController` cria a tentativa, recebe intenções, decide resultado e coordena subida. `ExpeditionPhase` enumera os seis estados. | Arena, HUD e três Resources configurados em `main.tscn`. [Controlador](../../expedition/ExpeditionController.cs#L3-L43) · [Fases](../../expedition/ExpeditionPhase.cs#L1-L4) |
-| Economia, convocação e progressão | `ExpeditionRun` possui saldo, baralho, ofertas, descobertas, unidades e andar. Sorteia encontros e ofertas, aplica marcas, resolve perdas e prepara o próximo andar. | `GameRules`, `CreatureRoster`, `EnemyRoster`, célula de abertura e RNG com seed. [ExpeditionRun](../../expedition/ExpeditionRun.cs#L35-L72) · [Sorteio e economia](../../expedition/ExpeditionRun.cs#L116-L208) · [Progressão](../../expedition/ExpeditionRun.cs#L229-L262) |
+| Fases e ciclo de vida | `ExpeditionController` cria a tentativa, recebe intenções, decide resultado e coordena subida. `ExpeditionPhase` inclui preparação, combate, recompensa, subida, vitória, derrota e impasse. | Arena, HUD e três Resources configurados em `main.tscn`. [Controlador](../../expedition/ExpeditionController.cs#L3-L43) · [Fases](../../expedition/ExpeditionPhase.cs#L1-L4) |
+| Economia, convocação e progressão | `ExpeditionRun` coordena `DeckState`, `Inventory`, abertura, encontros e nós de recompensa. `RunRandom` deriva os sorteios de cada subsistema da seed. | Resources, célula de abertura e seed. [Run](../../expedition/ExpeditionRun.cs) · [ADR-RNG](decisions/ADR-RNG-derived-streams-and-run-seed.md) |
 | Grade e formação | `BoardLayout` valida dimensões e spawns e ordena vagas aliadas. `ExpeditionRun.TryPlaceAlly` aplica colocação e troca. `BoardInteraction` captura o gesto. | Grade do Resource, projeção da Arena, coordenadas do mouse. [BoardLayout](../../combat/BoardLayout.cs#L13-L40) · [Colocação](../../expedition/ExpeditionRun.cs#L173-L185) · [Entrada](../../scenes/BoardInteraction.cs#L29-L69) |
 | Combate e sinergias | `CombatSimulation` calcula movimento, ocupação, alvos, alcance, proteção frontal, sinergia, recarga, dano e golpe de sino. `CreatureState` guarda stats e movimento por unidade. `AttackTrace` guarda posição e duração do efeito. | Grade, regras, listas mutáveis da run e tempo em segundos. [CombatSimulation](../../combat/CombatSimulation.cs) · [CreatureState](../../combat/CreatureState.cs) · [AttackTrace](../../combat/AttackTrace.cs) |
-| Balanceamento | `GameRules` reúne economia, marcas, combate e tabuleiro. `CreatureDefinition` define estatísticas, tags, metadados visuais e habilidade. `CreatureRoster` armazena espécies. `EnemyRoster` acrescenta escalas e ID do chefe. | Resources do Inspetor e subrecursos por espécie. [GameRules](../../balance/GameRules.cs) · [CreatureDefinition](../../balance/CreatureDefinition.cs) · [CreatureRoster](../../balance/CreatureRoster.cs) · [EnemyRoster](../../balance/EnemyRoster.cs) |
+| Balanceamento | `GameRules` reúne economia, Runas, itens, combate e tabuleiro. `CreatureDefinition` define estatísticas, tags, metadados visuais e habilidade. `CreatureRoster` armazena espécies. `EnemyRoster` acrescenta escalas e ID do chefe. | Resources do Inspetor e subrecursos por espécie. [GameRules](../../balance/GameRules.cs) · [CreatureDefinition](../../balance/CreatureDefinition.cs) · [CreatureRoster](../../balance/CreatureRoster.cs) · [EnemyRoster](../../balance/EnemyRoster.cs) |
 | Arena e cenário | `Arena` projeta a grade, valida o piso e o atlas, recorta retratos e desenha peças, barras e rastros. `Skyline` desenha o cenário e o elevador. | `TileMapLayer`, `TileSet`, `Marker2D`, atlas e estado da tentativa. [Arena.tscn](../../scenes/Arena.tscn#L26-L62) · [Arena](../../scenes/Arena.cs#L24-L87) · [Skyline](../../scenes/Skyline.cs#L5-L35) |
-| HUD e feedback | `ExpeditionHud` exibe comandos, mão, paginação e sinergias. `SummonCard` mostra oferta e brilho. `CreatureSheet` expõe stats. `PhasePanel` exibe recompensa, subida e resultado. `SynergyBadge`, `CardEtching` e `ManaCrystal` desenham ícones e ornamentos. `ResponsiveLayout` centraliza e escala a composição. | Estado da run, retratos de `Arena`, filhos tipados de `Control`, `PackedScene`, shader e Tween. [HUD](../../scenes/ExpeditionHud.cs) · [Carta](../../scenes/SummonCard.cs) · [Ficha](../../scenes/CreatureSheet.cs) · [Painel](../../scenes/PhasePanel.cs) · [Emblema](../../scenes/SynergyBadge.cs) · [Gravura](../../scenes/CardEtching.cs) · [Cristal](../../scenes/ManaCrystal.cs) · [Layout](../../scenes/ResponsiveLayout.cs) |
+| HUD e feedback | `ExpeditionHud` exibe mão, mana, moedas, consumíveis, seed e sinergias. `SummonCard` mostra criatura ou Runa. `CreatureSheet` expõe stats. `PhasePanel` exibe nós, subida e resultado. `MerchantPanel` exibe estoque e compras. `SynergyBadge`, `CardEtching` e `ManaCrystal` desenham ícones e ornamentos. `ResponsiveLayout` centraliza e escala a composição. | Estado da run, retratos de `Arena`, filhos tipados de `Control`, `PackedScene`, shader e Tween. [HUD](../../scenes/ExpeditionHud.cs) · [Carta](../../scenes/SummonCard.cs) · [Ficha](../../scenes/CreatureSheet.cs) · [Painel](../../scenes/PhasePanel.cs) · [Emblema](../../scenes/SynergyBadge.cs) · [Gravura](../../scenes/CardEtching.cs) · [Cristal](../../scenes/ManaCrystal.cs) · [Layout](../../scenes/ResponsiveLayout.cs) |
 
 ### Organização de cenas, Nodes e Resources
 
-`Tower` é o `Control` raiz. Seu filho `Composition` usa `ResponsiveLayout` e contém `Arena` e `HUD` como cenas irmãs. A arena contém piso, céu, marcador de abertura com preview de editor e captura de entrada. As criaturas do combate são `RefCounted` desenhados pela Arena. A HUD contém três instâncias da carta padrão e pode instanciar outras pelo `PackedScene`. `CreatureSheet` e `PhasePanel` são subcenas. [main.tscn](../../main.tscn#L12-L48) · [Arena.tscn](../../scenes/Arena.tscn#L31-L62) · [CreatureState](../../combat/CreatureState.cs#L1-L23) · [ExpeditionHud.tscn](../../scenes/ExpeditionHud.tscn#L154-L254) · [ExpeditionHud.PresentHand](../../scenes/ExpeditionHud.cs#L89-L115)
+`Tower` é o `Control` raiz. Seu filho `Composition` usa `ResponsiveLayout` e contém `Arena` e `HUD` como cenas irmãs. A arena contém piso, céu, marcador de abertura com preview de editor e captura de entrada. As criaturas do combate são `RefCounted` desenhados pela Arena. A HUD instancia cartas até o tamanho da mão configurado em `GameRules`. `CreatureSheet` e `PhasePanel` são subcenas, e o painel de fase inclui `MerchantPanel`. [Cena](../../main.tscn) · [HUD](../../scenes/ExpeditionHud.tscn) · [Painel](../../scenes/PhasePanel.tscn)
 
 As regras e catálogos vivem em `GameRules.tres`, `AlliedCreatures.tres` e `EnemyCreatures.tres` e são atribuídos ao controlador na cena. Os recortes `AtlasTexture` são compartilhados por coluna entre carta e ficha. O material de brilho da carta é local à instância da cena e a moldura mutável é duplicada em `_Ready`. [main.tscn](../../main.tscn#L8-L28) · [Arena.Portrait](../../scenes/Arena.cs#L39-L50) · [SummonCard.tscn](../../scenes/SummonCard.tscn#L101-L104) · [SummonCard._Ready](../../scenes/SummonCard.cs#L17-L29)
 
@@ -82,15 +83,15 @@ As regras e catálogos vivem em `GameRules.tres`, `AlliedCreatures.tres` e `Enem
 
 ### Testabilidade e validação
 
-`dotnet build "Fable Tower.csproj" --no-restore -t:Rebuild` recompilou com 0 avisos e 0 erros. `godot --headless --path . res://tests/PrototypeBaseline.tscn` retornou código 0 e `PASS`. `godot --headless --path . --quit-after 120` abriu a cena principal e saiu com código 0. A CI codifica build, importação e execução da cena de integração. [CI](../../.github/workflows/test.yml#L33-L38)
+`dotnet build` compila o projeto. `scripts/Test.ps1` importa o projeto e executa os cenários padrão. A cena `ShotVfxScenario` exercita a mira, soltura, impacto e efeitos de disparos. [Script](../../scripts/Test.ps1) · [CI](../../.github/workflows/test.yml) · [Cenário de disparos](../../tests/ShotVfxScenario.cs)
 
 A suíte carrega `main.tscn`, emite signals reais, avança o controlador manualmente em cenários e envia eventos de mouse. Também instancia runs diretamente com seed e usa fixtures para grade, combate, catálogo e chefe. Isso exercita a composição e permite caracterizar regras sem renderização gráfica. A cena de teste usa Resources, vetores e `RefCounted` da Godot e vive no mesmo projeto. Alterações de nomes de Nodes e mudanças de regra podem falhar no mesmo cenário. Os testes existentes cobrem igualdade de replay para os cenários exercitados, sem estabelecer compatibilidade entre versões da engine. [PrototypeBaseline._Ready](../../tests/PrototypeBaseline.cs#L13-L45) · [Casos de combate e catálogo](../../tests/PrototypeBaseline.cs#L167-L312) · [Mouse](../../tests/PrototypeBaseline.cs#L314-L344)
 
 ### Leitura de Game Design e Arte
 
-- O GDD, Mecânicas e as sete decisões marcadas `IMPLEMENTED` descrevem o protótipo. Regras que merecem proteção em testes incluem a vida dos sobreviventes, o bônus único de sinergia, a defesa vinculada à formação, a baixa de cópias e a recompensa na chegada. Os documentos `balacing.md`, `progression.md` e `bug-to-report.md` estão vazios. A expressão `fixed slot` para o chefe está ambígua em relação ao embaralhamento das casas. [GDD](../game-design/game-design-document.md) · [Mecânicas](../game-design/mechanics.md) · [Decisões](../game-design/design-decisions.md) · [TD-06](technical-debt.md#dívidas-e-problemas-demonstrados)
+- O GDD e o histórico de decisões descrevem a transição das ofertas para baralho e descarte, as Runas, os nós de recompensa e a economia de moedas. O [contrato entre sistemas](system-contracts.md) descreve como essas regras aparecem no runtime. [GDD](../game-design/game-design-document.md) · [Decisões](../game-design/design-decisions.md)
 - A direção artística vigente é a [Art Bible](../art/ART_BIBLE.md): 2D estilizado e ilustrativo, com resolução, frames, direções, rig e shaders a definir no piloto do Arqueiro. Pixel art e atlas de 64 × 64 são legado preservado do runtime atual, cujos valores (projeção 144 × 68, viewport 1920 × 1080, `Nearest`) estão em [Contratos de arte e entrada](system-contracts.md#contratos-de-arte-e-entrada) e em [Padrões visuais](../art/VISUAL_STANDARDS.md). A validação visual relatada cobre piso 1 em 1280 × 720. O sinal específico do sino, movimento reduzido, dimensões mínimas e política de integração de novos assets seguem em avaliação. [Transição para 2D ilustrativo](decisions/ADR-ART-2D-illustrative-transition.md) · [Catálogo](../art/ASSET_CATALOG.md) · [Animação](../art/ANIMATION_GUIDELINES.md)
-- A pasta `docs/architecture/decisions/` registra [ADR-I2.1](decisions/ADR-I2.1-task-reservation.md), [ADR-FX](decisions/ADR-FX-layer-composition.md) e [ADR-ART-2D](decisions/ADR-ART-2D-illustrative-transition.md). Fora delas, não há decisão arquitetural formal nos documentos consultados. As práticas observadas estão em [Padrões de arquitetura](design-patterns.md) e as sugestões em [Convenções de código](coding-standards.md).
+- A pasta `docs/architecture/decisions/` registra [ADR-I2.1](decisions/ADR-I2.1-task-reservation.md), [ADR-FX](decisions/ADR-FX-layer-composition.md) e [ADR-ART-2D](decisions/ADR-ART-2D-illustrative-transition.md). O [ADR-RNG](decisions/ADR-RNG-derived-streams-and-run-seed.md) cobre a reprodutibilidade e o [ADR-DECK](decisions/ADR-DECK-fixed-hand-ethereal-runes-and-decision-pause.md) cobre a mão, a exaustão de Runas e a pausa de mira. As práticas observadas estão em [Padrões de arquitetura](design-patterns.md) e as sugestões em [Convenções de código](coding-standards.md).
 
 ## Proposta de evolução incremental · PROPOSED
 

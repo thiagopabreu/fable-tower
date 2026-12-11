@@ -54,7 +54,7 @@ internal sealed class ShotFx
 	public FxLayerHost ReadyHost(CreatureState caster)
 	{
 		foreach (var host in hosts)
-			if (host.InUse && host.Caster == caster && !host.Released && !host.Stopped)
+			if (host.InUse && host.Caster == caster && host.Ready && !host.Stopped)
 				return host;
 		return null;
 	}

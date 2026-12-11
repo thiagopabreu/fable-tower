@@ -2,10 +2,13 @@ using Godot;
 
 public partial class PhasePanel : Control
 {
-    [Signal] public delegate void RewardChosenEventHandler(bool mana);
+    [Signal] public delegate void OpenRequestedEventHandler();
+    [Signal] public delegate void ClaimRequestedEventHandler();
+    [Signal] public delegate void AscendRequestedEventHandler();
     [Signal] public delegate void RestartRequestedEventHandler();
     private Label eyebrow, heading, summary, detail, liftSummary, ending;
-    private Button discover, mana, restart;
+    private Button open, claim, ascend, restart;
+    private MerchantPanel merchant;
     private ProgressBar progress;
 
     public override void _Ready()
@@ -16,40 +19,63 @@ public partial class PhasePanel : Control
         detail = GetNode<Label>("Detail");
         liftSummary = GetNode<Label>("LiftSummary");
         ending = GetNode<Label>("Ending");
-        discover = GetNode<Button>("Discover");
-        mana = GetNode<Button>("Mana");
+        open = GetNode<Button>("Open");
+        claim = GetNode<Button>("Claim");
+        ascend = GetNode<Button>("Ascend");
         restart = GetNode<Button>("Restart");
+        merchant = GetNode<MerchantPanel>("Merchant");
         progress = GetNode<ProgressBar>("Progress");
     }
 
-    private void SelectDiscovery() => EmitSignal(SignalName.RewardChosen, false);
-    private void SelectMana() => EmitSignal(SignalName.RewardChosen, true);
+    private void RequestOpen() => EmitSignal(SignalName.OpenRequested);
+    private void RequestClaim() => EmitSignal(SignalName.ClaimRequested);
+    private void RequestAscend() => EmitSignal(SignalName.AscendRequested);
     private void RequestRestart() => EmitSignal(SignalName.RestartRequested);
     public void SetProgress(double value) => progress.Value = value;
 
-    /// <summary>Exibe os controles de recompensa, subida ou resultado final conforme a fase da partida.</summary>
+    /// <summary>Exibe os controles do nó, da subida ou do resultado conforme a fase da partida.</summary>
     public void Present(ExpeditionPhase phase, ExpeditionRun run, int losses, bool inspecting)
     {
         Visible = !inspecting && phase is not (ExpeditionPhase.Preparation or ExpeditionPhase.Combat);
         if (!Visible) return;
         bool lift = phase == ExpeditionPhase.Ascent;
         bool reward = phase == ExpeditionPhase.Reward;
-        eyebrow.Text = lift ? "LIFT" : "RESULT";
+        var node = reward ? run.CurrentNode : null;
+        eyebrow.Text = lift ? "LIFT" : reward ? "FLOOR CLEARED" : "RESULT";
         heading.Text = phase switch
         {
             ExpeditionPhase.Ascent => $"Ascending to floor {run.Floor + 1:D2}",
-            ExpeditionPhase.Reward => "Floor cleared",
+            ExpeditionPhase.Reward => node?.Kind switch
+            {
+                NodeKind.Chest => "Chest",
+                NodeKind.Merchant => "Merchant",
+                NodeKind.BonusMana => "Bonus mana",
+                _ => "Floor cleared"
+            },
             ExpeditionPhase.Victory => "The tower is yours",
             ExpeditionPhase.Stalemate => "Combat stalled",
             _ => "Your formation fell"
         };
         summary.Text = phase == ExpeditionPhase.Stalemate
             ? $"No winner   ·   {run.CombatTicks:N0} ticks"
-            : $"{run.Army.Count} survivors   ·   {losses} casualties";
+            : $"{run.Army.Count} survivors   ·   {losses} casualties" +
+                (run.LootCoins > 0 ? $"   ·   +{run.LootCoins} coins" : "");
         liftSummary.Visible = lift;
         summary.Visible = !lift;
         detail.Visible = reward;
-        detail.Text = $"Ascending grants +{run.Rules.ManaPerFloor} mana. Survivors keep their remaining health.\nChoose your reward.";
+        detail.Text = node?.State switch
+        {
+            NodeState.Resolved => "Survivors keep their remaining health.",
+            NodeState.Open => node.Kind switch
+            {
+                NodeKind.Chest when node.ChestSpeciesId != null =>
+                    $"{run.Species.First(species => species.SpeciesId == node.ChestSpeciesId).DisplayName} to discard  +  {node.ChestCoins} coins",
+                NodeKind.Chest => $"+{node.ChestMana} mana  +  {node.ChestCoins} coins",
+                NodeKind.BonusMana => $"Gain +{run.Rules.BonusMana} mana.",
+                _ => $"Available coins: {run.Coins}"
+            },
+            _ => ""
+        };
         ending.Visible = !reward && !lift;
         ending.Text = phase switch
         {
@@ -59,9 +85,13 @@ public partial class PhasePanel : Control
         };
         progress.Visible = lift;
         if (lift) progress.Value = 0;
-        discover.Visible = reward && run.UndiscoveredCount > 0;
-        mana.Visible = reward;
-        mana.Text = $"Gain +{run.Rules.BonusMana} bonus mana and ascend";
+        open.Visible = node?.State == NodeState.Closed;
+        open.Text = node?.Kind == NodeKind.Merchant ? "Visit merchant" : "Open reward";
+        claim.Visible = node is { State: NodeState.Open, Kind: not NodeKind.Merchant };
+        claim.Text = node?.Kind == NodeKind.Chest ? "Collect chest contents" : "Collect bonus mana";
+        ascend.Visible = node?.State == NodeState.Resolved;
+        ascend.Text = $"Ascend  ·  +{run.Rules.ManaPerFloor} mana";
+        merchant.Present(node, run.Inventory);
         restart.Visible = !reward && !lift;
     }
 }
